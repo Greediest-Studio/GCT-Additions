@@ -738,7 +738,7 @@ public class WorldTheNowhere {
             this.random.setSeed(x * 535358712L + z * 347539041L);
             final ChunkPrimer chunkprimer = new ChunkPrimer();
             this.setBlocksInChunk(x, z, chunkprimer);
-            this.replaceBiomeBlocks(x, z, chunkprimer, this.biomesForGeneration = this.world.getBiomeProvider().getBiomesForGeneration(this.biomesForGeneration, x * 16, z * 16, 16, 16));
+            this.replaceBiomeBlocks(x, z, chunkprimer, this.biomesForGeneration = this.world.getBiomeProvider().getBiomes(this.biomesForGeneration, x * 16, z * 16, 16, 16));
             this.caveGenerator.generate(this.world, x, z, chunkprimer);
             this.ravineGenerator.generate(this.world, x, z, chunkprimer);
             final Chunk chunk = new Chunk(this.world, chunkprimer, x, z);

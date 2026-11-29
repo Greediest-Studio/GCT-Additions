@@ -750,7 +750,7 @@ public static void registerDimension() {
       this.random.setSeed(x * 535358712L + z * 347539041L);
       ChunkPrimer chunkprimer = new ChunkPrimer();
       setBlocksInChunk(x, z, chunkprimer);
-      this.biomesForGeneration = this.world.getBiomeProvider().getBiomesForGeneration(this.biomesForGeneration, x * 16, z * 16, 16, 16);
+      this.biomesForGeneration = this.world.getBiomeProvider().getBiomes(this.biomesForGeneration, x * 16, z * 16, 16, 16);
       replaceBiomeBlocks(x, z, chunkprimer, this.biomesForGeneration);
       this.caveGenerator.generate(this.world, x, z, chunkprimer);
       this.ravineGenerator.generate(this.world, x, z, chunkprimer);
