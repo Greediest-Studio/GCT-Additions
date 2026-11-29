@@ -17,6 +17,7 @@ public class BiomeAlfheimDesertHill extends Biome {
     this.topBlock = BlockAlfSand.block.getDefaultState();
     this.fillerBlock = BlockAlfSand.block.getDefaultState();
     this.decorator.treesPerChunk = 0;
+    this.decorator.extraTreeChance = 0.0F;
     this.decorator.flowersPerChunk = 0;
     this.decorator.grassPerChunk = 0;
     this.decorator.mushroomsPerChunk = 0;

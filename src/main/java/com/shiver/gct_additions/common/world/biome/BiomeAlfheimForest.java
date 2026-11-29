@@ -18,6 +18,7 @@ public class BiomeAlfheimForest extends Biome {
     this.topBlock = BlockAlfGrass.block.getDefaultState();
     this.fillerBlock = BlockAlfDirt.block.getDefaultState();
     this.decorator.treesPerChunk = 0;
+    this.decorator.extraTreeChance = 0.0F;
     this.decorator.flowersPerChunk = 4;
     this.decorator.grassPerChunk = 4;
     this.decorator.mushroomsPerChunk = 0;

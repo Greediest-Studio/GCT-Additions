@@ -1,0 +1,9 @@
+{
+  "parent": "block/cactus",
+  "textures": {
+    "particle": "gct_additions:blocks/elven_cactus_side",
+    "side": "gct_additions:blocks/elven_cactus_side",
+    "top": "gct_additions:blocks/elven_cactus_top",
+    "bottom": "gct_additions:blocks/elven_cactus_bottom"
+  }
+}

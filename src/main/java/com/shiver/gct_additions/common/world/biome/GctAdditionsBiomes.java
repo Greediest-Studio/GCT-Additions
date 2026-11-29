@@ -41,8 +41,19 @@ public final class GctAdditionsBiomes {
                 BiomeNowhere.biome,
                 BiomeOrderPlain.biome,
                 BiomeOrderPlateu.biome,
-                BiomeOrderBasin.biome
+                BiomeOrderBasin.biome,
+                BiomeAlfheimVariants.DREAM_FIELDS,
+                BiomeAlfheimVariants.FLOWER_FIELDS,
+                BiomeAlfheimVariants.ELVEN_OASIS,
+                BiomeAlfheimVariants.ELVEN_SEA,
+                BiomeAlfheimVariants.RADIANT_HIGHLANDS,
+                BiomeAlfheimVariants.RAINBOW_FOREST,
+                BiomeAlfheimVariants.ELVEN_RIVER
         );
+        BiomeDictionary.addTypes(BiomeAlfheimVariants.ELVEN_SEA, BiomeDictionary.Type.OCEAN,
+                BiomeDictionary.Type.WATER, BiomeDictionary.Type.MAGICAL);
+        BiomeDictionary.addTypes(BiomeAlfheimVariants.ELVEN_RIVER, BiomeDictionary.Type.RIVER,
+                BiomeDictionary.Type.WATER, BiomeDictionary.Type.MAGICAL);
     }
 
     public static void init() {
@@ -63,6 +74,16 @@ public final class GctAdditionsBiomes {
         BiomeDictionary.addTypes(BiomeAlfheimForest.biome, BiomeDictionary.Type.MAGICAL, BiomeDictionary.Type.FOREST);
         BiomeDictionary.addTypes(BiomeReversedForest.biome, BiomeDictionary.Type.FOREST,
                 BiomeDictionary.Type.MUSHROOM, BiomeDictionary.Type.MAGICAL);
+        BiomeDictionary.addTypes(BiomeAlfheimVariants.DREAM_FIELDS, BiomeDictionary.Type.PLAINS,
+                BiomeDictionary.Type.MAGICAL);
+        BiomeDictionary.addTypes(BiomeAlfheimVariants.FLOWER_FIELDS, BiomeDictionary.Type.PLAINS,
+                BiomeDictionary.Type.LUSH, BiomeDictionary.Type.MAGICAL);
+        BiomeDictionary.addTypes(BiomeAlfheimVariants.ELVEN_OASIS, BiomeDictionary.Type.HOT,
+                BiomeDictionary.Type.LUSH, BiomeDictionary.Type.SANDY);
+        BiomeDictionary.addTypes(BiomeAlfheimVariants.RADIANT_HIGHLANDS, BiomeDictionary.Type.HILLS,
+                BiomeDictionary.Type.MAGICAL);
+        BiomeDictionary.addTypes(BiomeAlfheimVariants.RAINBOW_FOREST, BiomeDictionary.Type.FOREST,
+                BiomeDictionary.Type.LUSH, BiomeDictionary.Type.MAGICAL);
         BiomeDictionary.addTypes(BiomeAriesForest.biome, BiomeDictionary.Type.FOREST);
         BiomeDictionary.addTypes(BiomeCancerHills.biome, BiomeDictionary.Type.HILLS);
         BiomeDictionary.addTypes(BiomeLeoBadlands.biome, BiomeDictionary.Type.WASTELAND);

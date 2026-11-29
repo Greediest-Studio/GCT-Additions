@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=bottom,variant=default": {
+      "model": "gct_additions:orange_elven_tree_slab"
+    },
+    "half=top,variant=default": {
+      "model": "gct_additions:orange_elven_tree_slab_top"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 package com.shiver.gct_additions.common.world.structure;
 
 import com.shiver.gct_additions.common.world.biome.WorldGenAlfheimTree;
+import com.shiver.gct_additions.common.world.dimension.WorldAlfheim;
 import java.util.Random;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
@@ -24,9 +25,6 @@ public final class GctAdditionsTreeGenerator {
             tree(0, "mana_forest", "mana_log", "mana_leaves", 8, 6, 1, 2, "mana_grass"),
             tree(0, "mana_forest_hill", "livingwood_log", "livingwood_leaves", 4, 1, 1, 6, "mana_grass"),
             tree(0, "mana_forest_hill", "mana_log", "mana_leaves", 8, 6, 1, 2, "mana_grass"),
-            tree(42, "alfheim_forest", "dreamwood_log", "dreamwood_leaves", 4, 1, 1, 2, "alf_grass"),
-            tree(42, "reversed_forest", "reversed_dreamwood_log", "reversed_dreamwood_leaves", 4, 1, 1, 2,
-                    "reversed_alf_grass"),
             tree(80, "aries_forest", external("blue_skies", "starlit_log"),
                     external("blue_skies", "starlit_leaves"), 8, 8, 2, 2, "star_grass"),
             tree(80, "sagittarius_denseforest", external("blue_skies", "starlit_log"),
@@ -46,6 +44,10 @@ public final class GctAdditionsTreeGenerator {
 
     public static void generate(Random random, int blockX, int blockZ, World world, int dimensionId) {
         if (world.isRemote) {
+            return;
+        }
+        if (dimensionId == WorldAlfheim.DIMID) {
+            AlfheimTreeGenerator.generate(random, blockX, blockZ, world);
             return;
         }
 

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=lower": {
+      "model": "gct_additions:elven_tallgrass_lower"
+    },
+    "half=upper": {
+      "model": "gct_additions:elven_tallgrass_upper"
+    }
+  }
+}

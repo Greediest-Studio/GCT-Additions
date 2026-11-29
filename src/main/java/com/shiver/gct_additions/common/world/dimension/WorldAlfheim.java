@@ -4,8 +4,10 @@ import com.google.common.cache.LoadingCache;
 import java.util.List;
 import java.util.Random;
 import javax.annotation.Nullable;
+import com.shiver.gct_additions.common.blocks.BlockAlfSand;
 import com.shiver.gct_additions.common.blocks.BlockAlfStone;
 import com.shiver.gct_additions.common.blocks.BlockOrichalcosDreamwood;
+import com.shiver.gct_additions.common.blocks.BlockReversedAlfStone;
 import com.shiver.gct_additions.common.events.TeleporterDirect;
 import com.shiver.gct_additions.common.world.biome.BiomeAlfheimDesert;
 import com.shiver.gct_additions.common.world.biome.BiomeAlfheimDesertHill;
@@ -13,11 +15,11 @@ import com.shiver.gct_additions.common.world.biome.BiomeAlfheimDesertRichland;
 import com.shiver.gct_additions.common.world.biome.BiomeAlfheimForest;
 import com.shiver.gct_additions.common.world.biome.BiomeAlfheimPlain;
 import com.shiver.gct_additions.common.world.biome.BiomeAlfheimPlainHill;
+import com.shiver.gct_additions.common.world.biome.BiomeAlfheimVariants;
 import com.shiver.gct_additions.common.world.biome.BiomeReversedForest;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockFalling;
 import net.minecraft.block.BlockPortal;
-import net.minecraft.block.BlockSand;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.BlockWorldState;
@@ -58,7 +60,7 @@ import net.minecraft.world.gen.MapGenCaves;
 import net.minecraft.world.gen.MapGenRavine;
 import net.minecraft.world.gen.NoiseGeneratorOctaves;
 import net.minecraft.world.gen.NoiseGeneratorPerlin;
-import net.minecraft.world.gen.feature.WorldGenLakes;
+import net.minecraft.world.gen.NoiseGeneratorSimplex;
 import net.minecraft.world.gen.layer.GenLayer;
 import net.minecraft.world.gen.layer.GenLayerVoronoiZoom;
 import net.minecraft.world.gen.layer.GenLayerZoom;
@@ -642,15 +644,18 @@ public static class WorldProviderMod extends WorldProvider {
   public static class ChunkProviderModded implements IChunkGenerator {
     private static final IBlockState STONE = BlockAlfStone.block.getDefaultState();
 
-    private static final IBlockState STONE2 = BlockAlfStone.block.getDefaultState();
+    private static final IBlockState REVERSED_STONE = BlockReversedAlfStone.block.getDefaultState();
 
-    private static final IBlockState FLUID = Blocks.FLOWING_WATER.getDefaultState();
+    private static final IBlockState WATER = Blocks.WATER.getDefaultState();
 
     private static final IBlockState AIR = Blocks.AIR.getDefaultState();
 
     private static final IBlockState BEDROCK = Blocks.BEDROCK.getDefaultState();
 
     private static final int SEALEVEL = 63;
+
+    private static final double RICHLAND_SAND_SCALE = 0.12D;
+    private static final double RICHLAND_SAND_THRESHOLD = 0.66D;
 
     private final Random random;
 
@@ -662,6 +667,8 @@ public static class WorldProviderMod extends WorldProvider {
 
     private final NoiseGeneratorPerlin height;
 
+    private final NoiseGeneratorSimplex richlandSand;
+
     private final NoiseGeneratorOctaves depth;
 
     private final World world;
@@ -672,7 +679,12 @@ public static class WorldProviderMod extends WorldProvider {
 
     private final MapGenBase ravineGenerator;
 
-    private Biome[] biomesForGeneration;
+    private final AlfheimShoreline shoreline = new AlfheimShoreline(this::sampleShoreline);
+    private final AlfheimShoreline submergedCavities = new AlfheimShoreline(SEALEVEL, this::sampleSubmergedCavities);
+
+    private Biome[] terrainBiomes;
+    private Biome[] surfaceBiomes;
+    private Biome[] shorelineBiomes;
 
     private double[] heightMap;
 
@@ -689,7 +701,7 @@ public static class WorldProviderMod extends WorldProvider {
     private float[] biomeWeights;
 
     public ChunkProviderModded(World worldIn, long seed) {
-      worldIn.setSeaLevel(63);
+      worldIn.setSeaLevel(SEALEVEL);
       this.caveGenerator = (MapGenBase)new MapGenCaves() {
           protected boolean canReplaceBlock(IBlockState a, IBlockState b) {
             if (a.getBlock() == WorldAlfheim.ChunkProviderModded.STONE.getBlock())
@@ -719,6 +731,7 @@ public static class WorldProviderMod extends WorldProvider {
       this.perlin2 = new NoiseGeneratorOctaves(this.random, 16);
       this.perlin = new NoiseGeneratorOctaves(this.random, 8);
       this.height = new NoiseGeneratorPerlin(this.random, 4);
+      this.richlandSand = new NoiseGeneratorSimplex(new Random(seed ^ 0x414C4653414E44L));
       this.depth = new NoiseGeneratorOctaves(this.random, 16);
       this.heightMap = new double[825];
       this.biomeWeights = new float[25];
@@ -729,19 +742,75 @@ public static class WorldProviderMod extends WorldProvider {
     }
 
     public Chunk generateChunk(int x, int z) {
-      this.random.setSeed(x * 535358712L + z * 347539041L);
-      ChunkPrimer chunkprimer = new ChunkPrimer();
-      setBlocksInChunk(x, z, chunkprimer);
-      this.biomesForGeneration = this.world.getBiomeProvider().getBiomes(this.biomesForGeneration, x * 16, z * 16, 16, 16);
-      replaceBiomeBlocks(x, z, chunkprimer, this.biomesForGeneration);
-      this.caveGenerator.generate(this.world, x, z, chunkprimer);
-      this.ravineGenerator.generate(this.world, x, z, chunkprimer);
-      Chunk chunk = new Chunk(this.world, chunkprimer, x, z);
-      byte[] abyte = chunk.getBiomeArray();
-      for (int i = 0; i < abyte.length; i++)
-        abyte[i] = (byte)Biome.getIdForBiome(this.biomesForGeneration[i]);
+      Biome[] biomes = this.world.getBiomeProvider().getBiomes(null, x * 16, z * 16, 16, 16);
+      ChunkPrimer primer = generateTerrain(x, z, biomes);
+      fillSubmergedCavities(x, z, primer, biomes);
+      replaceReversedForestStone(primer, biomes);
+      Chunk chunk = new Chunk(this.world, primer, x, z);
+      byte[] biomeIds = chunk.getBiomeArray();
+      for (int i = 0; i < biomeIds.length; i++) {
+        biomeIds[i] = (byte) Biome.getIdForBiome(biomes[i]);
+      }
       chunk.generateSkylightMap();
       return chunk;
+    }
+
+    private ChunkPrimer generateTerrain(int x, int z, Biome[] biomes) {
+      this.random.setSeed(x * 535358712L + z * 347539041L);
+      ChunkPrimer primer = new ChunkPrimer();
+      byte[] shorelineColumns = this.shoreline.getCachedColumns(x, z);
+      byte[] newColumns = shorelineColumns == null ? new byte[256] : null;
+      setBlocksInChunk(x, z, primer, newColumns);
+      if (newColumns != null) {
+        markWaterSources(newColumns, biomes);
+        shorelineColumns = newColumns;
+      }
+      this.shoreline.resolve(x, z, shorelineColumns);
+      replaceBiomeBlocks(x, z, primer, biomes, shorelineColumns);
+      this.caveGenerator.generate(this.world, x, z, primer);
+      this.ravineGenerator.generate(this.world, x, z, primer);
+      return primer;
+    }
+
+    private byte[] sampleSubmergedCavities(int x, int z) {
+      this.surfaceBiomes = this.world.getBiomeProvider().getBiomes(this.surfaceBiomes, x * 16, z * 16, 16, 16, false);
+      return sampleSubmergedCavities(generateTerrain(x, z, this.surfaceBiomes));
+    }
+
+    private static byte[] sampleSubmergedCavities(ChunkPrimer primer) {
+      byte[] cells = new byte[SEALEVEL * 256];
+      for (int x = 0; x < 16; x++) {
+        for (int z = 0; z < 16; z++) {
+          for (int y = 0; y < SEALEVEL; y++) {
+            Material material = primer.getBlockState(x, y, z).getMaterial();
+            cells[AlfheimShoreline.cellIndex(x, y, z)] = material == Material.AIR ? AlfheimShoreline.LOW_GROUND
+                : material == Material.WATER ? AlfheimShoreline.WATER : AlfheimShoreline.HIGH_GROUND;
+          }
+        }
+      }
+      return cells;
+    }
+
+    private void fillSubmergedCavities(int chunkX, int chunkZ, ChunkPrimer primer, Biome[] biomes) {
+      byte[] cells = this.submergedCavities.getCachedColumns(chunkX, chunkZ);
+      if (cells == null) {
+        cells = sampleSubmergedCavities(primer);
+      }
+      // Sample adjacent terrain without loading chunks so underwater openings continue across chunk borders.
+      this.submergedCavities.resolve(chunkX, chunkZ, cells);
+      for (int i = 0; i < cells.length; i++) {
+        if (cells[i] == AlfheimShoreline.WATER) {
+          int x = i & 15;
+          int y = i >> 8;
+          int z = (i >> 4) & 15;
+          if (primer.getBlockState(x, y, z).getMaterial() == Material.AIR) {
+            primer.setBlockState(x, y, z, WATER);
+            if (y > 0 && primer.getBlockState(x, y - 1, z).getMaterial() == Material.GRASS) {
+              primer.setBlockState(x, y - 1, z, biomes[x + z * 16].fillerBlock);
+            }
+          }
+        }
+      }
     }
 
     public void populate(int x, int z) {
@@ -755,13 +824,6 @@ public static class WorldProviderMod extends WorldProvider {
       long l = this.random.nextLong() / 2L * 2L + 1L;
       this.random.setSeed(x * k + z * l ^ this.world.getSeed());
       ForgeEventFactory.onChunkPopulate(true, this, this.world, this.random, x, z, false);
-      if (this.random.nextInt(4) == 0 &&
-        TerrainGen.populate(this, this.world, this.random, x, z, false, PopulateChunkEvent.Populate.EventType.LAKE)) {
-        int i1 = this.random.nextInt(16) + 8;
-        int j1 = this.random.nextInt(256);
-        int k1 = this.random.nextInt(16) + 8;
-        (new WorldGenLakes(FLUID.getBlock())).generate(this.world, this.random, blockpos.add(i1, j1, k1));
-      }
       MinecraftForge.EVENT_BUS
         .post((Event)new DecorateBiomeEvent.Pre(this.world, this.random, blockpos));
       biome.decorate(this.world, this.random, new BlockPos(i, 0, j));
@@ -792,8 +854,31 @@ public static class WorldProviderMod extends WorldProvider {
     }
 
     public void setBlocksInChunk(int x, int z, ChunkPrimer primer) {
-      this.biomesForGeneration = this.world.getBiomeProvider().getBiomesForGeneration(this.biomesForGeneration, x * 4 - 2, z * 4 - 2, 10, 10);
+      setBlocksInChunk(x, z, primer, null);
+    }
+
+    private byte[] sampleShoreline(int x, int z) {
+      byte[] columns = new byte[256];
+      setBlocksInChunk(x, z, null, columns);
+      this.shorelineBiomes = this.world.getBiomeProvider().getBiomes(this.shorelineBiomes, x * 16, z * 16, 16, 16, false);
+      markWaterSources(columns, this.shorelineBiomes);
+      return columns;
+    }
+
+    private void markWaterSources(byte[] columns, Biome[] biomes) {
+      for (int column = 0; column < columns.length; column++) {
+        Biome biome = biomes[column];
+        if (biome == BiomeAlfheimVariants.ELVEN_RIVER
+            || (biome == BiomeAlfheimVariants.ELVEN_SEA && columns[column] == AlfheimShoreline.LOW_GROUND)) {
+          columns[column] = AlfheimShoreline.WATER;
+        }
+      }
+    }
+
+    private void setBlocksInChunk(int x, int z, @Nullable ChunkPrimer primer, @Nullable byte[] shorelineColumns) {
+      this.terrainBiomes = this.world.getBiomeProvider().getBiomesForGeneration(this.terrainBiomes, x * 4 - 2, z * 4 - 2, 10, 10);
       generateHeightmap(x * 4, 0, z * 4);
+      int firstCell = primer == null ? (SEALEVEL - 1) / 8 : 0;
       for (int i = 0; i < 4; i++) {
         int j = i * 5;
         int k = (i + 1) * 5;
@@ -802,7 +887,7 @@ public static class WorldProviderMod extends WorldProvider {
           int j1 = (j + l + 1) * 33;
           int k1 = (k + l) * 33;
           int l1 = (k + l + 1) * 33;
-          for (int i2 = 0; i2 < 32; i2++) {
+          for (int i2 = firstCell; i2 < 32; i2++) {
             double d0 = 0.125D;
             double d1 = this.heightMap[i1 + i2];
             double d2 = this.heightMap[j1 + i2];
@@ -813,6 +898,7 @@ public static class WorldProviderMod extends WorldProvider {
             double d7 = (this.heightMap[k1 + i2 + 1] - d3) * 0.125D;
             double d8 = (this.heightMap[l1 + i2 + 1] - d4) * 0.125D;
             for (int j2 = 0; j2 < 8; j2++) {
+              int y = i2 * 8 + j2;
               double d9 = 0.25D;
               double d10 = d1;
               double d11 = d2;
@@ -824,9 +910,14 @@ public static class WorldProviderMod extends WorldProvider {
                 double lvt_45_1_ = d10 - d16;
                 for (int l2 = 0; l2 < 4; l2++) {
                   if ((lvt_45_1_ += d16) > 0.0D) {
-                    primer.setBlockState(i * 4 + k2, i2 * 8 + j2, l * 4 + l2, STONE);
-                  } else if (i2 * 8 + j2 < 63) {
-                    primer.setBlockState(i * 4 + k2, i2 * 8 + j2, l * 4 + l2, FLUID);
+                    int localX = i * 4 + k2;
+                    int localZ = l * 4 + l2;
+                    if (primer != null) {
+                      primer.setBlockState(localX, y, localZ, STONE);
+                    }
+                    if (shorelineColumns != null && y >= SEALEVEL - 1) {
+                      shorelineColumns[localX + localZ * 16] = AlfheimShoreline.HIGH_GROUND;
+                    }
                   }
                 }
                 d10 += d12;
@@ -857,10 +948,10 @@ public static class WorldProviderMod extends WorldProvider {
           float f3 = 0.0F;
           float f4 = 0.0F;
           int i1 = 2;
-          Biome biome = this.biomesForGeneration[k + 2 + (l + 2) * 10];
+          Biome biome = this.terrainBiomes[k + 2 + (l + 2) * 10];
           for (int j1 = -2; j1 <= 2; j1++) {
             for (int k1 = -2; k1 <= 2; k1++) {
-              Biome biome1 = this.biomesForGeneration[k + j1 + 2 + (l + k1 + 2) * 10];
+              Biome biome1 = this.terrainBiomes[k + j1 + 2 + (l + k1 + 2) * 10];
               float f5 = 0.0F + biome1.getBaseHeight() * 1.0F;
               float f6 = 0.0F + biome1.getHeightVariation() * 1.0F;
               if (this.terrainType == WorldType.AMPLIFIED && f5 > 0.0F) {
@@ -919,73 +1010,92 @@ public static class WorldProviderMod extends WorldProvider {
       }
     }
 
-    private void replaceBiomeBlocks(int x, int z, ChunkPrimer primer, Biome[] biomesIn) {
-      this.depthbuff = this.height.getRegion(this.depthbuff, (x * 16), (z * 16), 16, 16, 0.0625D, 0.0625D, 1.0D);
-      for (int i = 0; i < 16; i++) {
-        for (int j = 0; j < 16; j++)
-          generateBiomeTerrain(this.world, this.random, primer, x * 16 + i, z * 16 + j, this.depthbuff[j + i * 16], biomesIn[j + i * 16]);
-      }
-    }
-
-    public final void generateBiomeTerrain(World worldIn, Random rand, ChunkPrimer chunkPrimerIn, int x, int z, double noiseVal, Biome biome) {
-      int i = 63;
-      IBlockState iblockstate = biome.topBlock;
-      IBlockState iblockstate1 = biome.fillerBlock;
-      int j = -1;
-      int k = (int)(noiseVal / 3.0D + 3.0D + rand.nextDouble() * 0.25D);
-      int l = x & 0xF;
-      int i1 = z & 0xF;
-      BlockPos.MutableBlockPos blockpos$mutableblockpos = new BlockPos.MutableBlockPos();
-      for (int j1 = 255; j1 >= 0; j1--) {
-        if (j1 <= rand.nextInt(5)) {
-          chunkPrimerIn.setBlockState(i1, j1, l, BEDROCK);
-        } else {
-          IBlockState iblockstate2 = chunkPrimerIn.getBlockState(i1, j1, l);
-          if (iblockstate2.getMaterial() == Material.AIR) {
-            j = -1;
-          } else if (iblockstate2.getBlock() == STONE.getBlock()) {
-            if (j == -1) {
-              if (k <= 0) {
-                iblockstate = AIR;
-                iblockstate1 = STONE;
-              } else if (j1 >= i - 4 && j1 <= i + 1) {
-                iblockstate = biome.topBlock;
-                iblockstate1 = biome.fillerBlock;
-              }
-              if (j1 < i && (iblockstate == null || iblockstate.getMaterial() == Material.AIR))
-                if (biome.getTemperature((BlockPos)blockpos$mutableblockpos.setPos(x, j1, z)) < 0.15F) {
-                  iblockstate = FLUID;
-                } else {
-                  iblockstate = FLUID;
-                }
-              j = k;
-              if (j1 >= i - 1) {
-                chunkPrimerIn.setBlockState(i1, j1, l, iblockstate);
-              } else if (j1 < i - 7 - k) {
-                iblockstate = AIR;
-                iblockstate1 = STONE;
-                chunkPrimerIn.setBlockState(i1, j1, l, STONE2);
-              } else {
-                chunkPrimerIn.setBlockState(i1, j1, l, iblockstate1);
-              }
-            } else if (j > 0) {
-              j--;
-              chunkPrimerIn.setBlockState(i1, j1, l, iblockstate1);
-              if (j == 0 && iblockstate1.getBlock() == Blocks.SAND && k > 1) {
-                j = rand.nextInt(4) + Math.max(0, j1 - 63);
-                iblockstate1 = (iblockstate1.getValue((IProperty)BlockSand.VARIANT) == BlockSand.EnumType.RED_SAND) ? STONE2 : STONE2;
+    private void replaceReversedForestStone(ChunkPrimer primer, Biome[] biomes) {
+      for (int z = 0; z < 16; z++) {
+        for (int x = 0; x < 16; x++) {
+          if (biomes[x + z * 16] == BiomeReversedForest.biome) {
+            for (int y = 0; y < 256; y++) {
+              if (primer.getBlockState(x, y, z).getBlock() == STONE.getBlock()) {
+                primer.setBlockState(x, y, z, REVERSED_STONE);
               }
             }
           }
         }
       }
     }
+
+    private void replaceBiomeBlocks(int x, int z, ChunkPrimer primer, Biome[] biomesIn, byte[] shorelineColumns) {
+      this.depthbuff = this.height.getRegion(this.depthbuff, (x * 16), (z * 16), 16, 16, 0.0625D, 0.0625D, 1.0D);
+      for (int localX = 0; localX < 16; localX++) {
+        for (int localZ = 0; localZ < 16; localZ++) {
+          int column = localX + localZ * 16;
+          generateBiomeTerrain(this.random, primer, x * 16 + localX, z * 16 + localZ,
+              this.depthbuff[column], biomesIn[column], shorelineColumns[column] == AlfheimShoreline.WATER);
+        }
+      }
+    }
+
+    private void generateBiomeTerrain(Random rand, ChunkPrimer chunkPrimerIn, int x, int z, double noiseVal, Biome biome,
+        boolean flooded) {
+      int localX = x & 15;
+      int localZ = z & 15;
+      int depth = Math.max(1, (int)(noiseVal / 3.0D + 3.0D + rand.nextDouble() * 0.25D));
+      boolean sea = biome == BiomeAlfheimVariants.ELVEN_SEA;
+      boolean river = biome == BiomeAlfheimVariants.ELVEN_RIVER;
+      int riverBed = SEALEVEL - 4 - MathHelper.clamp((int) Math.round(noiseVal), -1, 1);
+      IBlockState top = biome.topBlock;
+      if (biome == BiomeAlfheimDesertRichland.biome
+          && this.richlandSand.getValue(x * RICHLAND_SAND_SCALE, z * RICHLAND_SAND_SCALE) > RICHLAND_SAND_THRESHOLD) {
+        top = BlockAlfSand.block.getDefaultState();
+      } else if ((sea || river) && noiseVal < -0.5D) {
+        top = biome.fillerBlock;
+      }
+      if (flooded && top.getMaterial() == Material.GRASS) {
+        top = biome.fillerBlock;
+      }
+      boolean surfaced = false;
+      for (int y = 255; y >= 0; y--) {
+        if (y <= rand.nextInt(5)) {
+          chunkPrimerIn.setBlockState(localX, y, localZ, BEDROCK);
+          continue;
+        }
+        IBlockState state = chunkPrimerIn.getBlockState(localX, y, localZ);
+        if (!surfaced && river && y > riverBed) {
+          if (y < SEALEVEL) {
+            chunkPrimerIn.setBlockState(localX, y, localZ, WATER);
+          } else if (state.getBlock() == STONE.getBlock()) {
+            chunkPrimerIn.setBlockState(localX, y, localZ, AIR);
+          }
+          continue;
+        }
+        if (state.getBlock() != STONE.getBlock()) {
+          if (!surfaced && flooded && y < SEALEVEL) {
+            chunkPrimerIn.setBlockState(localX, y, localZ, WATER);
+          }
+          continue;
+        }
+        if (!surfaced) {
+          chunkPrimerIn.setBlockState(localX, y, localZ, top);
+          surfaced = true;
+        } else if (depth > 0) {
+          chunkPrimerIn.setBlockState(localX, y, localZ, biome.fillerBlock);
+          depth--;
+        }
+      }
+    }
   }
 
   public static class GenLayerBiomesCustom extends GenLayer {
-    private Biome[] allowedBiomes = new Biome[] { BiomeAlfheimPlain.biome, BiomeAlfheimPlainHill.biome,
-        BiomeAlfheimDesert.biome, BiomeAlfheimDesertHill.biome, BiomeAlfheimDesertRichland.biome,
-        BiomeAlfheimForest.biome, BiomeReversedForest.biome };
+    private final Biome[] weightedBiomes = {
+        BiomeAlfheimPlain.biome, BiomeAlfheimPlain.biome, BiomeAlfheimPlain.biome, BiomeAlfheimPlain.biome,
+        BiomeAlfheimPlainHill.biome, BiomeAlfheimPlainHill.biome, BiomeAlfheimPlainHill.biome,
+        BiomeAlfheimDesert.biome, BiomeAlfheimDesert.biome, BiomeAlfheimDesert.biome,
+        BiomeAlfheimDesertHill.biome, BiomeAlfheimDesertRichland.biome,
+        BiomeAlfheimForest.biome, BiomeAlfheimForest.biome, BiomeAlfheimForest.biome,
+        BiomeAlfheimForest.biome, BiomeAlfheimForest.biome,
+        BiomeReversedForest.biome,
+        BiomeAlfheimVariants.ELVEN_SEA, BiomeAlfheimVariants.ELVEN_SEA, BiomeAlfheimVariants.ELVEN_SEA
+    };
 
     public GenLayerBiomesCustom(long seed) {
       super(seed);
@@ -996,11 +1106,82 @@ public static class WorldProviderMod extends WorldProvider {
       for (int dz = 0; dz < depth; dz++) {
         for (int dx = 0; dx < width; dx++) {
           initChunkSeed((dx + x), (dz + z));
-          Biome biome = this.allowedBiomes[nextInt(this.allowedBiomes.length)];
+          Biome biome = this.weightedBiomes[nextInt(this.weightedBiomes.length)];
           dest[dx + dz * width] = Biome.getIdForBiome((biome == null) ? Biomes.DEFAULT : biome);
         }
       }
       return dest;
+    }
+  }
+
+  private static final class GenLayerAlfheimVariants extends GenLayer {
+    private GenLayerAlfheimVariants(long seed, GenLayer parent) {
+      super(seed);
+      this.parent = parent;
+    }
+
+    @Override
+    public int[] getInts(int x, int z, int width, int depth) {
+      int[] parentBiomes = this.parent.getInts(x, z, width, depth);
+      int[] variants = IntCache.getIntCache(width * depth);
+      for (int dz = 0; dz < depth; dz++) {
+        for (int dx = 0; dx < width; dx++) {
+          int index = dx + dz * width;
+          int parentId = parentBiomes[index];
+          Biome biome = Biome.getBiome(parentId);
+          initChunkSeed(x + dx, z + dz);
+
+          if (biome == BiomeAlfheimPlain.biome) {
+            int roll = nextInt(6);
+            if (roll == 0) {
+              biome = BiomeAlfheimVariants.DREAM_FIELDS;
+            } else if (roll == 1) {
+              biome = BiomeAlfheimVariants.FLOWER_FIELDS;
+            }
+          } else if (biome == BiomeAlfheimDesert.biome && nextInt(5) == 0) {
+            biome = BiomeAlfheimVariants.ELVEN_OASIS;
+          } else if (biome == BiomeAlfheimPlainHill.biome && nextInt(4) == 0) {
+            biome = BiomeAlfheimVariants.RADIANT_HIGHLANDS;
+          } else if (biome == BiomeAlfheimForest.biome && nextInt(3) == 0) {
+            biome = BiomeAlfheimVariants.RAINBOW_FOREST;
+          }
+          variants[index] = biome == null ? parentId : Biome.getIdForBiome(biome);
+        }
+      }
+      return variants;
+    }
+  }
+
+  private static final class GenLayerAlfheimRivers extends GenLayer {
+    GenLayerAlfheimRivers(GenLayer parent) {
+      super(35L);
+      this.parent = parent;
+    }
+
+    @Override
+    public int[] getInts(int x, int z, int width, int depth) {
+      int stride = width + 2;
+      int[] land = parent.getInts(x - 1, z - 1, stride, depth + 2);
+      int[] result = IntCache.getIntCache(width * depth);
+      int sea = Biome.getIdForBiome(BiomeAlfheimVariants.ELVEN_SEA);
+      int river = Biome.getIdForBiome(BiomeAlfheimVariants.ELVEN_RIVER);
+      for (int dz = 0; dz < depth; dz++) {
+        for (int dx = 0; dx < width; dx++) {
+          int idx = dx + 1 + (dz + 1) * stride;
+          int center = land[idx];
+          // Mark both sides of a land boundary so diagonal turns remain connected.
+          boolean boundary = isLandBoundary(center, land[idx - 1], sea)
+              || isLandBoundary(center, land[idx + 1], sea)
+              || isLandBoundary(center, land[idx - stride], sea)
+              || isLandBoundary(center, land[idx + stride], sea);
+          result[dx + dz * width] = center != sea && boundary ? river : center;
+        }
+      }
+      return result;
+    }
+
+    private boolean isLandBoundary(int center, int neighbor, int sea) {
+      return center != neighbor && neighbor != sea;
     }
   }
 
@@ -1024,16 +1205,13 @@ public static class WorldProviderMod extends WorldProvider {
 
     private GenLayer[] makeTheWorld(long seed) {
       GenLayer biomes = new WorldAlfheim.GenLayerBiomesCustom(1L);
-      GenLayerZoom genLayerZoom = new GenLayerZoom(1000L, biomes);
-      genLayerZoom = new GenLayerZoom(1001L, (GenLayer)genLayerZoom);
-      genLayerZoom = new GenLayerZoom(1002L, (GenLayer)genLayerZoom);
-      genLayerZoom = new GenLayerZoom(1003L, (GenLayer)genLayerZoom);
-      genLayerZoom = new GenLayerZoom(1004L, (GenLayer)genLayerZoom);
-      genLayerZoom = new GenLayerZoom(1005L, (GenLayer)genLayerZoom);
-      GenLayerVoronoiZoom genLayerVoronoiZoom = new GenLayerVoronoiZoom(10L, (GenLayer)genLayerZoom);
-      genLayerZoom.initWorldGenSeed(seed);
-      genLayerVoronoiZoom.initWorldGenSeed(seed);
-      return new GenLayer[] { (GenLayer)genLayerZoom, (GenLayer)genLayerVoronoiZoom };
+      biomes = GenLayerZoom.magnify(1000L, biomes, 2);
+      biomes = new GenLayerAlfheimVariants(4123L, biomes);
+      biomes = GenLayerZoom.magnify(1002L, biomes, 4);
+      biomes = new GenLayerAlfheimRivers(biomes);
+      GenLayer blockBiomes = new GenLayerVoronoiZoom(10L, biomes);
+      blockBiomes.initWorldGenSeed(seed);
+      return new GenLayer[] { biomes, blockBiomes };
     }
 
     public BiomeProviderCustom(World world) {

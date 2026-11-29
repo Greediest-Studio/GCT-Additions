@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "group": "gct_additions:alfheim_planks",
+  "ingredients": [
+    {
+      "item": "gct_additions:elven_bush_log",
+      "data": 32767
+    }
+  ],
+  "result": {
+    "item": "gct_additions:elven_bush_plank",
+    "count": 4
+  }
+}

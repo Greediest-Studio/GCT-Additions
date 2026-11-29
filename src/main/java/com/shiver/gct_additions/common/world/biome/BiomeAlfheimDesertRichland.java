@@ -20,7 +20,8 @@ public class BiomeAlfheimDesertRichland extends Biome {
     setRegistryName("alfheim_desert_richland");
     this.topBlock = BlockAlfGrass.block.getDefaultState();
     this.fillerBlock = BlockAlfDirt.block.getDefaultState();
-    this.decorator.treesPerChunk = 1;
+    this.decorator.treesPerChunk = 0;
+    this.decorator.extraTreeChance = 0.0F;
     this.decorator.flowersPerChunk = 4;
     this.decorator.grassPerChunk = 6;
     this.decorator.mushroomsPerChunk = 0;

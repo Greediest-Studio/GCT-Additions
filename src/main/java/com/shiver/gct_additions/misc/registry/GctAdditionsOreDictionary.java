@@ -1,6 +1,7 @@
 package com.shiver.gct_additions.misc.registry;
 
 import com.shiver.gct_additions.Tags;
+import com.shiver.gct_additions.common.blocks.GctAdditionsAlfheimWood;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.item.Item;
@@ -60,6 +61,7 @@ public final class GctAdditionsOreDictionary {
             entry("rodBninz", "bninz_rod"),
             entry("rodBthdz", "bthdz_rod"),
             entry("sandAlf", "alf_sand"),
+            entry("sand", "alf_sand"),
             entry("scrapApocalypsium", "apocalypsium_scrap"),
             entry("slabWood", "evileye_slab"),
             entry("stairWood", "evileye_stair"),
@@ -228,6 +230,7 @@ public final class GctAdditionsOreDictionary {
     }
 
     public static void register() {
+        GctAdditionsAlfheimWood.registerOreDictionary();
         for (Entry entry : ENTRIES) {
             ItemStack stack = stack(entry.itemName);
             if (!stack.isEmpty()) {

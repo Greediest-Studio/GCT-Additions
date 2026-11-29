@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "gct_additions:alfheim_slab",
+  "pattern": [
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "gct_additions:yellow_elven_tree_plank"
+    }
+  },
+  "result": {
+    "item": "gct_additions:yellow_elven_tree_slab",
+    "count": 6
+  }
+}

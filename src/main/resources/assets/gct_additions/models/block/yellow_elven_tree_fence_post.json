@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/fence_post",
+  "textures": {
+    "texture": "gct_additions:blocks/yellow_elven_tree_plank",
+    "particle": "gct_additions:blocks/yellow_elven_tree_plank"
+  }
+}

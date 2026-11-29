@@ -1,0 +1,7 @@
+{
+  "parent": "block/carpet",
+  "textures": {
+    "wool": "gct_additions:blocks/elven_moss",
+    "particle": "gct_additions:blocks/elven_moss"
+  }
+}

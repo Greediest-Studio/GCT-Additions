@@ -1,5 +1,6 @@
 package com.shiver.gct_additions.common.world.structure;
 
+import com.shiver.gct_additions.common.world.dimension.WorldAlfheim;
 import java.util.Random;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.IChunkProvider;
@@ -56,10 +57,17 @@ public class GctAdditionsStructureGenerator implements IWorldGenerator {
         int blockZ = chunkZ * 16;
         int dimensionId = world.provider.getDimension();
 
+        if (dimensionId == WorldAlfheim.DIMID) {
+            AlfheimVegetation.generateOasisLake(new Random(random.nextLong()), blockX, blockZ, world);
+        }
         for (StructureFeature structure : structures) {
             structure.generateWorld(random, blockX, blockZ, world, dimensionId, chunkGenerator, chunkProvider);
         }
         GctAdditionsTreeGenerator.generate(random, blockX, blockZ, world, dimensionId);
         GctAdditionsOreGenerator.generate(random, blockX, blockZ, world, dimensionId);
+        if (dimensionId == WorldAlfheim.DIMID) {
+            AlfheimVegetation.generate(random, blockX, blockZ, world);
+            AlfheimSeafloor.generate(world, blockX, blockZ);
+        }
     }
 }

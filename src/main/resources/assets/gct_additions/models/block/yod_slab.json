@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/half_slab",
+  "textures": {
+    "top": "gct_additions:blocks/yod_plank",
+    "bottom": "gct_additions:blocks/yod_plank",
+    "side": "gct_additions:blocks/yod_plank"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "gct_additions:elven_bush_log"
+    },
+    "axis=x": {
+      "model": "gct_additions:elven_bush_log",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "gct_additions:elven_bush_log",
+      "x": 90
+    },
+    "axis=none": {
+      "model": "gct_additions:elven_bush_bark"
+    }
+  }
+}

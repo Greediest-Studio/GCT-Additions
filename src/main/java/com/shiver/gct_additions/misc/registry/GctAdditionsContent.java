@@ -1,5 +1,7 @@
 package com.shiver.gct_additions.misc.registry;
 
+import com.shiver.gct_additions.common.blocks.AlfheimCorals;
+import com.shiver.gct_additions.common.blocks.AlfheimPlants;
 import com.shiver.gct_additions.common.blocks.GctAdditionsAddonBlocks;
 import com.shiver.gct_additions.common.blocks.GctAdditionsBlocks;
 import com.shiver.gct_additions.common.blocks.MachineBlock;
@@ -37,6 +39,8 @@ public final class GctAdditionsContent {
         GctAdditionsBlocks.registerBlocks(event);
         GctAdditionsAddonBlocks.registerBlocks(event);
         GctAdditionsDimensions.registerBlocks(event);
+        AlfheimPlants.registerBlocks(event);
+        AlfheimCorals.registerBlocks(event);
         event.getRegistry().registerAll(
                 ATOMIC_VIBRATOR,
                 ATOMIC_DECAYER,
@@ -50,6 +54,8 @@ public final class GctAdditionsContent {
         GctAdditionsItems.registerItems(event);
         GctAdditionsAddonItems.registerItems(event);
         GctAdditionsDimensions.registerItems(event);
+        AlfheimPlants.registerItems(event);
+        AlfheimCorals.registerItems(event);
         event.getRegistry().registerAll(
                 itemBlock(ATOMIC_VIBRATOR),
                 itemBlock(ATOMIC_DECAYER),
@@ -64,6 +70,8 @@ public final class GctAdditionsContent {
         GctAdditionsItems.registerModels();
         GctAdditionsAddonItems.registerModels();
         GctAdditionsDimensions.registerModels(event);
+        AlfheimPlants.registerModels();
+        AlfheimCorals.registerModels();
 
         GctAdditionsModels.block(ATOMIC_VIBRATOR);
         GctAdditionsModels.block(ATOMIC_DECAYER);

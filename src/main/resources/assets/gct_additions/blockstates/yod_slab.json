@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "half=bottom,variant=default": {
+      "model": "gct_additions:yod_slab"
+    },
+    "half=top,variant=default": {
+      "model": "gct_additions:yod_slab_top"
+    }
+  }
+}

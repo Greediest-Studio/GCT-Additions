@@ -9,7 +9,7 @@ public class StructureReversedDungeon extends DeterministicRegionStructure {
     public static final long SALT = 42001L;
     public static final int ORIGIN_RANGE_X = 14;
     public static final int ORIGIN_RANGE_Z = 15;
-    public static final int Y_OFFSET = -50;
+    public static final int Y_OFFSET = -47;
 
     public StructureReversedDungeon() {
         super(

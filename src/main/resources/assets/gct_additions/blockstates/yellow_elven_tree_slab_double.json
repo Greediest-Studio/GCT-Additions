@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "variant=default": {
+      "model": "gct_additions:yellow_elven_tree_plank"
+    }
+  }
+}

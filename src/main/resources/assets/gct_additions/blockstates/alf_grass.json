@@ -1,7 +1,10 @@
 {
   "variants": {
-    "normal": {
+    "snowy=false": {
       "model": "gct_additions:alf_grass"
+    },
+    "snowy=true": {
+      "model": "gct_additions:alf_grass_snowy"
     }
   }
 }

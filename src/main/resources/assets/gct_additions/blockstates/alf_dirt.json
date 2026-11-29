@@ -1,7 +1,7 @@
 {
-  "variants": {
-    "normal": {
-      "model": "gct_additions:alf_dirt"
+  "multipart": [
+    {
+      "apply": { "model": "gct_additions:alf_dirt" }
     }
-  }
+  ]
 }

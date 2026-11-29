@@ -114,7 +114,7 @@ public final class StructureGenerationHelper {
         .setRotation(rotation)
         .setMirror(mirror)
         .setChunk((ChunkPos)null)
-        .setReplacedBlock((Block)null)
+        .setReplacedBlock(Blocks.STRUCTURE_VOID)
         .setIgnoreStructureBlock(false)
         .setIgnoreEntities(false);
     StructureBoundingBox bounds = getTemplateBounds(templateId, template, origin, settings);
@@ -217,10 +217,10 @@ public final class StructureGenerationHelper {
     }
 
     NBTTagList palette = templateNbt.getTagList("palette", 10);
-    boolean[] airStates = new boolean[palette.tagCount()];
+    boolean[] emptyStates = new boolean[palette.tagCount()];
     for (int i = 0; i < palette.tagCount(); i++) {
       IBlockState state = NBTUtil.readBlockState(palette.getCompoundTagAt(i));
-      airStates[i] = state.getBlock() == Blocks.AIR;
+      emptyStates[i] = state.getBlock() == Blocks.AIR || state.getBlock() == Blocks.STRUCTURE_VOID;
     }
 
     StructureBoundingBox bounds = null;
@@ -228,7 +228,7 @@ public final class StructureGenerationHelper {
     for (int i = 0; i < blocks.tagCount(); i++) {
       NBTTagCompound blockTag = blocks.getCompoundTagAt(i);
       int stateId = blockTag.getInteger("state");
-      if (stateId >= 0 && stateId < airStates.length && airStates[stateId]) {
+      if (stateId >= 0 && stateId < emptyStates.length && emptyStates[stateId]) {
         continue;
       }
 
