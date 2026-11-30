@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "top": "gct_additions:blocks/moonstrain_plank",
+    "bottom": "gct_additions:blocks/moonstrain_plank",
+    "side": "gct_additions:blocks/moonstrain_plank"
+  }
+}

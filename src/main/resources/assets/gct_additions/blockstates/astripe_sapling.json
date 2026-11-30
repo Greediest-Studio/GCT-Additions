@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "stage=0,type=oak": {
+      "model": "gct_additions:astripe_sapling"
+    },
+    "stage=1,type=oak": {
+      "model": "gct_additions:astripe_sapling"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "group": "gct_additions:starland_planks",
+  "ingredients": [
+    {
+      "item": "gct_additions:faded_lidues_log",
+      "data": 32767
+    }
+  ],
+  "result": {
+    "item": "gct_additions:faded_lidues_plank",
+    "count": 4
+  }
+}

@@ -4,6 +4,7 @@ import com.shiver.gct_additions.common.entity.GctAdditionsEntities;
 import com.shiver.gct_additions.client.gui.overlay.OverlayBlueScreenOverlay;
 import com.shiver.gct_additions.client.gui.overlay.OverlaySanityRender;
 import com.shiver.gct_additions.client.gui.overlay.OverlayTconState;
+import com.shiver.gct_additions.client.render.StarlandRenderers;
 import net.minecraftforge.client.model.obj.OBJLoader;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
@@ -16,6 +17,7 @@ public final class GctAdditionsClientLifecycle {
     public static void preInit(FMLPreInitializationEvent event, String modId) {
         OBJLoader.INSTANCE.addDomain(modId);
         GctAdditionsEntities.registerRenderers(event);
+        StarlandRenderers.register();
         com.shiver.gct_additions.client.ReplacementEntityRenderers.register();
     }
 

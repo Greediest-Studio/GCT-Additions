@@ -1,6 +1,7 @@
 package com.shiver.gct_additions.common.world.structure;
 
 import com.shiver.gct_additions.common.world.dimension.WorldAlfheim;
+import com.shiver.gct_additions.common.world.dimension.WorldStarland;
 import java.util.Random;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.IChunkProvider;
@@ -28,8 +29,6 @@ public class GctAdditionsStructureGenerator implements IWorldGenerator {
             new StructureHeavenPortal(),
             new StructureReversedDungeon(),
             new StructureElvenPost(),
-            new StructureLibraIsland1(),
-            new StructureLibraIsland2(),
             new StructureEndWitheriumComet(),
             new StructureMeteoriteBall(),
             new StructureObsidioriteBig(),
@@ -65,6 +64,10 @@ public class GctAdditionsStructureGenerator implements IWorldGenerator {
         }
         GctAdditionsTreeGenerator.generate(random, blockX, blockZ, world, dimensionId);
         GctAdditionsOreGenerator.generate(random, blockX, blockZ, world, dimensionId);
+        if (dimensionId == WorldStarland.DIMID) {
+            StarlandTrees.decorate(world, random, blockX, blockZ);
+            StarlandVegetation.generate(world, random, blockX, blockZ);
+        }
         if (dimensionId == WorldAlfheim.DIMID) {
             AlfheimVegetation.generate(random, blockX, blockZ, world);
             AlfheimSeafloor.generate(world, blockX, blockZ);

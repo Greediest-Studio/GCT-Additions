@@ -122,7 +122,7 @@ public final class GctAdditionsAlfheimWood {
         }
     }
 
-    private static <T extends Block> T woodBlock(T block, String id) {
+    static <T extends Block> T woodBlock(T block, String id) {
         block.setRegistryName(Tags.MOD_ID, id);
         block.setTranslationKey(id);
         block.setCreativeTab(GctAdditionsCreativeTab.TAB);
@@ -132,34 +132,34 @@ public final class GctAdditionsAlfheimWood {
         return block;
     }
 
-    private static final class ElvenPlank extends Block {
+    static final class ElvenPlank extends Block {
         ElvenPlank() {
             super(Material.WOOD);
             setSoundType(SoundType.WOOD);
         }
     }
 
-    private static final class ElvenFence extends BlockFence {
+    static final class ElvenFence extends BlockFence {
         ElvenFence() {
             super(Material.WOOD, Material.WOOD.getMaterialMapColor());
             setSoundType(SoundType.WOOD);
         }
     }
 
-    private static final class ElvenFenceGate extends BlockFenceGate {
+    static final class ElvenFenceGate extends BlockFenceGate {
         ElvenFenceGate() {
             super(BlockPlanks.EnumType.OAK);
             setSoundType(SoundType.WOOD);
         }
     }
 
-    private static final class ElvenStairs extends BlockStairs {
+    static final class ElvenStairs extends BlockStairs {
         ElvenStairs(IBlockState plank) {
             super(plank);
         }
     }
 
-    private static class ElvenSlab extends BlockSlab {
+    static class ElvenSlab extends BlockSlab {
         private static final PropertyEnum<Variant> VARIANT = PropertyEnum.create("variant", Variant.class);
 
         ElvenSlab() {
@@ -216,7 +216,7 @@ public final class GctAdditionsAlfheimWood {
         }
     }
 
-    private static final class DoubleElvenSlab extends ElvenSlab {
+    static final class DoubleElvenSlab extends ElvenSlab {
         private final ElvenSlab single;
 
         DoubleElvenSlab(ElvenSlab single) {
@@ -239,8 +239,8 @@ public final class GctAdditionsAlfheimWood {
         }
     }
 
-    private static final class ElvenLog extends BlockLog {
-        private ElvenLog(String name) {
+    static final class ElvenLog extends BlockLog {
+        ElvenLog(String name) {
             setTranslationKey(name);
             setCreativeTab(GctAdditionsCreativeTab.TAB);
             setDefaultState(blockState.getBaseState().withProperty(LOG_AXIS, EnumAxis.Y));

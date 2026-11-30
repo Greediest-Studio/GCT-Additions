@@ -1,24 +1,16 @@
 package com.shiver.gct_additions.common.world.dimension;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
 import javax.annotation.Nullable;
 import com.shiver.gct_additions.common.blocks.BlockPolarisite;
-import com.shiver.gct_additions.common.world.biome.BiomeAquariusIceplain;
-import com.shiver.gct_additions.common.world.biome.BiomeAriesForest;
-import com.shiver.gct_additions.common.world.biome.BiomeCancerHills;
-import com.shiver.gct_additions.common.world.biome.BiomeCapricornsCliffs;
-import com.shiver.gct_additions.common.world.biome.BiomeGeminiValley;
-import com.shiver.gct_additions.common.world.biome.BiomeLeoBadlands;
-import com.shiver.gct_additions.common.world.biome.BiomeLibraIsland;
-import com.shiver.gct_additions.common.world.biome.BiomeSagittariusDenseforest;
-import com.shiver.gct_additions.common.world.biome.BiomeScorpioDesert;
-import com.shiver.gct_additions.common.world.biome.BiomeTaurusPlataeu;
-import com.shiver.gct_additions.common.world.biome.BiomeVirgoPlain;
+import com.shiver.gct_additions.common.world.biome.StarlandBiomes;
+import com.shiver.gct_additions.common.world.structure.StarlandStructures;
 import net.minecraft.block.BlockFalling;
-import net.minecraft.block.BlockSand;
-import net.minecraft.block.material.Material;
-import net.minecraft.block.properties.IProperty;
+import net.minecraft.block.BlockSnow;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
@@ -29,6 +21,7 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.DimensionType;
@@ -47,7 +40,6 @@ import net.minecraft.world.gen.MapGenCaves;
 import net.minecraft.world.gen.MapGenRavine;
 import net.minecraft.world.gen.NoiseGeneratorOctaves;
 import net.minecraft.world.gen.NoiseGeneratorPerlin;
-import net.minecraft.world.gen.feature.WorldGenLakes;
 import net.minecraft.world.gen.layer.GenLayer;
 import net.minecraft.world.gen.layer.GenLayerVoronoiZoom;
 import net.minecraft.world.gen.layer.GenLayerZoom;
@@ -58,7 +50,6 @@ import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.terraingen.DecorateBiomeEvent;
 import net.minecraftforge.event.terraingen.PopulateChunkEvent;
 import net.minecraftforge.event.terraingen.TerrainGen;
-import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -130,15 +121,14 @@ public static void registerDimension() {
   public static class ChunkProviderModded implements IChunkGenerator {
     private static final IBlockState STONE = BlockPolarisite.block.getDefaultState();
 
-    private static final IBlockState STONE2 = BlockPolarisite.block.getDefaultState();
-
-    private static final IBlockState FLUID = Blocks.FLOWING_WATER.getDefaultState();
+    private static final IBlockState FLUID = Blocks.WATER.getDefaultState();
 
     private static final IBlockState AIR = Blocks.AIR.getDefaultState();
 
     private static final IBlockState BEDROCK = Blocks.BEDROCK.getDefaultState();
 
-    private static final int SEALEVEL = 63;
+    private static final int SEA_LEVEL = 63;
+    private static final int SNOW_LINE = 103;
 
     private final Random random;
 
@@ -177,7 +167,7 @@ public static void registerDimension() {
     private float[] biomeWeights;
 
     public ChunkProviderModded(World worldIn, long seed) {
-      worldIn.setSeaLevel(63);
+      worldIn.setSeaLevel(SEA_LEVEL);
       this.caveGenerator = (MapGenBase)new MapGenCaves() {
           protected boolean canReplaceBlock(IBlockState a, IBlockState b) {
             if (a.getBlock() == WorldStarland.ChunkProviderModded.STONE.getBlock())
@@ -221,44 +211,60 @@ public static void registerDimension() {
       ChunkPrimer chunkprimer = new ChunkPrimer();
       setBlocksInChunk(x, z, chunkprimer);
       this.biomesForGeneration = this.world.getBiomeProvider().getBiomes(this.biomesForGeneration, x * 16, z * 16, 16, 16);
-      replaceBiomeBlocks(x, z, chunkprimer, this.biomesForGeneration);
       this.caveGenerator.generate(this.world, x, z, chunkprimer);
       this.ravineGenerator.generate(this.world, x, z, chunkprimer);
+      replaceBiomeBlocks(x, z, chunkprimer, this.biomesForGeneration);
+      Biome[] surfaceBiomes = this.biomesForGeneration.clone();
+      Map<BlockPos, ResourceLocation> tiles = StarlandStructures.generateTerrain(
+          this.world, x, z, chunkprimer, this::sampleStructureSurface);
       Chunk chunk = new Chunk(this.world, chunkprimer, x, z);
+      StarlandStructures.configureTiles(chunk, tiles);
       byte[] abyte = chunk.getBiomeArray();
       for (int i = 0; i < abyte.length; i++)
-        abyte[i] = (byte)Biome.getIdForBiome(this.biomesForGeneration[i]);
+        abyte[i] = (byte)Biome.getIdForBiome(surfaceBiomes[i]);
       chunk.generateSkylightMap();
       return chunk;
     }
 
-    public void populate(int x, int z) {
-      BlockFalling.fallInstantly = true;
-      int i = x * 16;
-      int j = z * 16;
-      BlockPos blockpos = new BlockPos(i, 0, j);
-      Biome biome = this.world.getBiome(blockpos.add(16, 0, 16));
-      this.random.setSeed(this.world.getSeed());
-      long k = this.random.nextLong() / 2L * 2L + 1L;
-      long l = this.random.nextLong() / 2L * 2L + 1L;
-      this.random.setSeed(x * k + z * l ^ this.world.getSeed());
-      ForgeEventFactory.onChunkPopulate(true, this, this.world, this.random, x, z, false);
-      if (this.random.nextInt(4) == 0 &&
-        TerrainGen.populate(this, this.world, this.random, x, z, false, PopulateChunkEvent.Populate.EventType.LAKE)) {
-        int i1 = this.random.nextInt(16) + 8;
-        int j1 = this.random.nextInt(256);
-        int k1 = this.random.nextInt(16) + 8;
-        (new WorldGenLakes(FLUID.getBlock())).generate(this.world, this.random, blockpos.add(i1, j1, k1));
+    private final Cache<Long, Integer> structureHeights = CacheBuilder.newBuilder().maximumSize(256).build();
+
+    private int sampleStructureSurface(int x, int z) {
+      long key = ChunkPos.asLong(x, z);
+      Integer cached = this.structureHeights.getIfPresent(key);
+      if (cached != null) {
+        return cached;
       }
-      MinecraftForge.EVENT_BUS
-        .post((Event)new DecorateBiomeEvent.Pre(this.world, this.random, blockpos));
-      biome.decorate(this.world, this.random, new BlockPos(i, 0, j));
-      MinecraftForge.EVENT_BUS
-        .post((Event)new DecorateBiomeEvent.Post(this.world, this.random, blockpos));
-      if (TerrainGen.populate(this, this.world, this.random, x, z, false, PopulateChunkEvent.Populate.EventType.ANIMALS))
-        WorldEntitySpawner.performWorldGenSpawning(this.world, biome, i + 8, j + 8, 16, 16, this.random);
-      ForgeEventFactory.onChunkPopulate(false, this, this.world, this.random, x, z, false);
-      BlockFalling.fallInstantly = false;
+      ChunkPrimer terrain = new ChunkPrimer();
+      setBlocksInChunk(x >> 4, z >> 4, terrain);
+      int height = terrain.findGroundBlockIdx(x & 15, z & 15);
+      this.structureHeights.put(key, height);
+      return height;
+    }
+
+    public void populate(int x, int z) {
+      boolean wasFallingInstantly = BlockFalling.fallInstantly;
+      BlockFalling.fallInstantly = true;
+      try {
+        int blockX = x * 16;
+        int blockZ = z * 16;
+        BlockPos origin = new BlockPos(blockX, 0, blockZ);
+        Biome biome = this.world.getBiome(origin.add(16, 0, 16));
+        Random populateRandom = new Random(this.world.getSeed());
+        long chunkSaltX = populateRandom.nextLong() / 2L * 2L + 1L;
+        long chunkSaltZ = populateRandom.nextLong() / 2L * 2L + 1L;
+        populateRandom.setSeed((x * chunkSaltX + z * chunkSaltZ) ^ this.world.getSeed());
+        ForgeEventFactory.onChunkPopulate(true, this, this.world, populateRandom, x, z, false);
+        MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Pre(this.world, populateRandom, origin));
+        biome.decorate(this.world, populateRandom, origin);
+        MinecraftForge.EVENT_BUS.post(new DecorateBiomeEvent.Post(this.world, populateRandom, origin));
+        if (TerrainGen.populate(this, this.world, populateRandom, x, z, false,
+            PopulateChunkEvent.Populate.EventType.ANIMALS)) {
+          WorldEntitySpawner.performWorldGenSpawning(this.world, biome, blockX + 8, blockZ + 8, 16, 16, populateRandom);
+        }
+        ForgeEventFactory.onChunkPopulate(false, this, this.world, populateRandom, x, z, false);
+      } finally {
+        BlockFalling.fallInstantly = wasFallingInstantly;
+      }
     }
 
     public List<Biome.SpawnListEntry> getPossibleCreatures(EnumCreatureType creatureType, BlockPos pos) {
@@ -313,7 +319,7 @@ public static void registerDimension() {
                 for (int l2 = 0; l2 < 4; l2++) {
                   if ((lvt_45_1_ += d16) > 0.0D) {
                     primer.setBlockState(i * 4 + k2, i2 * 8 + j2, l * 4 + l2, STONE);
-                  } else if (i2 * 8 + j2 < 63) {
+                  } else if (i2 * 8 + j2 < SEA_LEVEL) {
                     primer.setBlockState(i * 4 + k2, i2 * 8 + j2, l * 4 + l2, FLUID);
                   }
                 }
@@ -409,73 +415,44 @@ public static void registerDimension() {
 
     private void replaceBiomeBlocks(int x, int z, ChunkPrimer primer, Biome[] biomesIn) {
       this.depthbuff = this.height.getRegion(this.depthbuff, (x * 16), (z * 16), 16, 16, 0.0625D, 0.0625D, 1.0D);
-      for (int i = 0; i < 16; i++) {
-        for (int j = 0; j < 16; j++)
-          generateBiomeTerrain(this.world, this.random, primer, x * 16 + i, z * 16 + j, this.depthbuff[j + i * 16], biomesIn[j + i * 16]);
+      for (int localZ = 0; localZ < 16; localZ++) {
+        for (int localX = 0; localX < 16; localX++) {
+          int column = localX + localZ * 16;
+          generateBiomeTerrain(primer, localX, localZ, this.depthbuff[column], biomesIn[column]);
+        }
       }
     }
 
-    public final void generateBiomeTerrain(World worldIn, Random rand, ChunkPrimer chunkPrimerIn, int x, int z, double noiseVal, Biome biome) {
-      int i = 63;
-      IBlockState iblockstate = biome.topBlock;
-      IBlockState iblockstate1 = biome.fillerBlock;
-      int j = -1;
-      int k = (int)(noiseVal / 3.0D + 3.0D + rand.nextDouble() * 0.25D);
-      int l = x & 0xF;
-      int i1 = z & 0xF;
-      BlockPos.MutableBlockPos blockpos$mutableblockpos = new BlockPos.MutableBlockPos();
-      for (int j1 = 255; j1 >= 0; j1--) {
-        if (j1 <= rand.nextInt(5)) {
-          chunkPrimerIn.setBlockState(i1, j1, l, BEDROCK);
-        } else {
-          IBlockState iblockstate2 = chunkPrimerIn.getBlockState(i1, j1, l);
-          if (iblockstate2.getMaterial() == Material.AIR) {
-            j = -1;
-          } else if (iblockstate2.getBlock() == STONE.getBlock()) {
-            if (j == -1) {
-              if (k <= 0) {
-                iblockstate = AIR;
-                iblockstate1 = STONE;
-              } else if (j1 >= i - 4 && j1 <= i + 1) {
-                iblockstate = biome.topBlock;
-                iblockstate1 = biome.fillerBlock;
-              }
-              if (j1 < i && (iblockstate == null || iblockstate.getMaterial() == Material.AIR))
-                if (biome.getTemperature((BlockPos)blockpos$mutableblockpos.setPos(x, j1, z)) < 0.15F) {
-                  iblockstate = FLUID;
-                } else {
-                  iblockstate = FLUID;
-                }
-              j = k;
-              if (j1 >= i - 1) {
-                chunkPrimerIn.setBlockState(i1, j1, l, iblockstate);
-              } else if (j1 < i - 7 - k) {
-                iblockstate = AIR;
-                iblockstate1 = STONE;
-                chunkPrimerIn.setBlockState(i1, j1, l, STONE2);
-              } else {
-                chunkPrimerIn.setBlockState(i1, j1, l, iblockstate1);
-              }
-            } else if (j > 0) {
-              j--;
-              chunkPrimerIn.setBlockState(i1, j1, l, iblockstate1);
-              if (j == 0 && iblockstate1.getBlock() == Blocks.SAND && k > 1) {
-                j = rand.nextInt(4) + Math.max(0, j1 - 63);
-                iblockstate1 = (iblockstate1.getValue((IProperty)BlockSand.VARIANT) == BlockSand.EnumType.RED_SAND) ? STONE2 : STONE2;
-              }
-            }
-          }
+    private void generateBiomeTerrain(ChunkPrimer primer, int x, int z, double noise, Biome biome) {
+      int fillerDepth = MathHelper.clamp((int) (noise / 3.0D + 3.0D + this.random.nextDouble() * 0.25D), 2, 6);
+      for (int y = 0; y < 5; y++) {
+        if (y <= this.random.nextInt(5)) {
+          primer.setBlockState(x, y, z, BEDROCK);
         }
+      }
+
+      for (int y = 254; y >= 5; y--) {
+        if (primer.getBlockState(x, y, z) != STONE) {
+          continue;
+        }
+        primer.setBlockState(x, y, z, biome.topBlock);
+        for (int down = 1; down <= fillerDepth && y - down >= 5; down++) {
+          if (primer.getBlockState(x, y - down, z) != STONE) {
+            break;
+          }
+          primer.setBlockState(x, y - down, z, biome.fillerBlock);
+        }
+        if (biome == StarlandBiomes.MOONLIGHT_CLIFFS && y >= SNOW_LINE + noise
+            && primer.getBlockState(x, y + 1, z) == AIR) {
+          int layers = MathHelper.clamp((y - SNOW_LINE) / 9 + 1, 1, 4);
+          primer.setBlockState(x, y + 1, z, Blocks.SNOW_LAYER.getDefaultState().withProperty(BlockSnow.LAYERS, layers));
+        }
+        break;
       }
     }
   }
 
   public static class GenLayerBiomesCustom extends GenLayer {
-    private Biome[] allowedBiomes = new Biome[] { BiomeAriesForest.biome, BiomeTaurusPlataeu.biome,
-        BiomeGeminiValley.biome, BiomeCancerHills.biome, BiomeLeoBadlands.biome, BiomeVirgoPlain.biome,
-        BiomeCapricornsCliffs.biome, BiomeAquariusIceplain.biome, BiomeSagittariusDenseforest.biome,
-        BiomeScorpioDesert.biome, BiomeLibraIsland.biome };
-
     public GenLayerBiomesCustom(long seed) {
       super(seed);
     }
@@ -485,11 +462,57 @@ public static void registerDimension() {
       for (int dz = 0; dz < depth; dz++) {
         for (int dx = 0; dx < width; dx++) {
           initChunkSeed((dx + x), (dz + z));
-          Biome biome = this.allowedBiomes[nextInt(this.allowedBiomes.length)];
-          dest[dx + dz * width] = Biome.getIdForBiome((biome == null) ? Biomes.DEFAULT : biome);
+          int choice = nextInt(167);
+          Biome biome;
+          if (choice < 55) {
+            biome = StarlandBiomes.STARLIT_WOODLAND;
+          } else if (choice < 110) {
+            biome = StarlandBiomes.MOONLIGHT_MOUNTAINS;
+          } else if (choice < 135) {
+            biome = StarlandBiomes.CRYSTAL_MOON_DESERT;
+          } else {
+            biome = StarlandBiomes.MIDNIGHT_RAINFOREST;
+          }
+          dest[dx + dz * width] = Biome.getIdForBiome(biome);
         }
       }
       return dest;
+    }
+  }
+
+  private static class GenLayerStarlandVariants extends GenLayer {
+    GenLayerStarlandVariants(long seed, GenLayer parent) {
+      super(seed);
+      this.parent = parent;
+    }
+
+    @Override
+    public int[] getInts(int x, int z, int width, int depth) {
+      int[] biomeIds = this.parent.getInts(x, z, width, depth);
+      int[] variants = IntCache.getIntCache(width * depth);
+      for (int dz = 0; dz < depth; dz++) {
+        for (int dx = 0; dx < width; dx++) {
+          int index = dx + dz * width;
+          Biome biome = Biome.getBiome(biomeIds[index]);
+          initChunkSeed(x + dx, z + dz);
+          if (biome == StarlandBiomes.STARLIT_WOODLAND && nextInt(11) == 0) {
+            biome = StarlandBiomes.STAR_CLUSTER_WOODLAND;
+          } else if (biome == StarlandBiomes.MOONLIGHT_MOUNTAINS) {
+            int variant = nextInt(11);
+            if (variant == 0) {
+              biome = StarlandBiomes.MOONLIGHT_CLIFFS;
+            } else if (variant == 1) {
+              biome = StarlandBiomes.LUSH_MOONLIGHT_MOUNTAINS;
+            }
+          } else if (biome == StarlandBiomes.CRYSTAL_MOON_DESERT && nextInt(5) == 0) {
+            biome = StarlandBiomes.FLOATING_ISLAND_DESERT;
+          } else if (biome == StarlandBiomes.MIDNIGHT_RAINFOREST && nextInt(16) == 0) {
+            biome = StarlandBiomes.PALE_RAINFOREST;
+          }
+          variants[index] = biome == null ? biomeIds[index] : Biome.getIdForBiome(biome);
+        }
+      }
+      return variants;
     }
   }
 
@@ -513,16 +536,12 @@ public static void registerDimension() {
 
     private GenLayer[] makeTheWorld(long seed) {
       GenLayer biomes = new WorldStarland.GenLayerBiomesCustom(1L);
-      GenLayerZoom genLayerZoom = new GenLayerZoom(1000L, biomes);
-      genLayerZoom = new GenLayerZoom(1001L, (GenLayer)genLayerZoom);
-      genLayerZoom = new GenLayerZoom(1002L, (GenLayer)genLayerZoom);
-      genLayerZoom = new GenLayerZoom(1003L, (GenLayer)genLayerZoom);
-      genLayerZoom = new GenLayerZoom(1004L, (GenLayer)genLayerZoom);
-      genLayerZoom = new GenLayerZoom(1005L, (GenLayer)genLayerZoom);
-      GenLayerVoronoiZoom genLayerVoronoiZoom = new GenLayerVoronoiZoom(10L, (GenLayer)genLayerZoom);
-      genLayerZoom.initWorldGenSeed(seed);
-      genLayerVoronoiZoom.initWorldGenSeed(seed);
-      return new GenLayer[] { (GenLayer)genLayerZoom, (GenLayer)genLayerVoronoiZoom };
+      biomes = GenLayerZoom.magnify(1000L, biomes, 2);
+      biomes = new GenLayerStarlandVariants(4124L, biomes);
+      biomes = GenLayerZoom.magnify(1002L, biomes, 4);
+      GenLayer blockBiomes = new GenLayerVoronoiZoom(10L, biomes);
+      blockBiomes.initWorldGenSeed(seed);
+      return new GenLayer[] { biomes, blockBiomes };
     }
 
     public BiomeProviderCustom(World world) {
@@ -625,9 +644,10 @@ public static void registerDimension() {
         int i2 = i + l1 % i1 << 2;
         int j2 = j + l1 / i1 << 2;
         Biome biome = Biome.getBiome(aint[l1]);
-        if (biomes.contains(biome) && (blockpos == null || random.nextInt(k1 + 1) == 0)) {
-          blockpos = new BlockPos(i2, 0, j2);
-          k1++;
+          if (biomes.contains(biome)) {
+            if (random.nextInt(++k1) == 0) {
+              blockpos = new BlockPos(i2, 0, j2);
+            }
         }
       }
       return blockpos;

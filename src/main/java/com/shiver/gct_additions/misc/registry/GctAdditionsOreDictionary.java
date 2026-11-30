@@ -2,6 +2,7 @@ package com.shiver.gct_additions.misc.registry;
 
 import com.shiver.gct_additions.Tags;
 import com.shiver.gct_additions.common.blocks.GctAdditionsAlfheimWood;
+import com.shiver.gct_additions.common.blocks.GctAdditionsStarlandWood;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.item.Item;
@@ -231,6 +232,7 @@ public final class GctAdditionsOreDictionary {
 
     public static void register() {
         GctAdditionsAlfheimWood.registerOreDictionary();
+        GctAdditionsStarlandWood.registerOreDictionary();
         for (Entry entry : ENTRIES) {
             ItemStack stack = stack(entry.itemName);
             if (!stack.isEmpty()) {

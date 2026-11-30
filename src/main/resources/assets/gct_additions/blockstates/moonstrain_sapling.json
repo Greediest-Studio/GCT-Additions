@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "stage=0,type=oak": {
+      "model": "gct_additions:moonstrain_sapling"
+    },
+    "stage=1,type=oak": {
+      "model": "gct_additions:moonstrain_sapling"
+    }
+  }
+}

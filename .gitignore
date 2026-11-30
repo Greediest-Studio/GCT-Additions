@@ -24,4 +24,9 @@ build
 eclipse
 run
 /logs
-/tools
+/tools/*
+!/tools/draw_starland_plants.py
+!/tools/draw_starland_stone.py
+!/tools/draw_starland_wood.py
+!/tools/build_starland_mobs.py
+!/tools/starland_models/

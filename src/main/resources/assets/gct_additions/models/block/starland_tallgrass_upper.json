@@ -1,0 +1,6 @@
+{
+  "parent": "block/cross",
+  "textures": {
+    "cross": "gct_additions:blocks/starland_tallgrass_upper"
+  }
+}

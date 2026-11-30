@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "gct_additions:blocks/faded_lidues_vine"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "gct_additions:blocks/moonstrain_sapling"
+  }
+}

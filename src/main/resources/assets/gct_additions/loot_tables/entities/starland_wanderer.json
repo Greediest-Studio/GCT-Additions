@@ -1,0 +1,21 @@
+{
+  "pools": [
+    {
+      "name": "stardust_wanderer",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "loot_table",
+          "name": "gct_additions:entities/optional/stardust_wanderer",
+          "weight": 1,
+          "conditions": [
+            {
+              "condition": "gct_additions:item_present",
+              "item": "astralsorcery:itemcraftingcomponent"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

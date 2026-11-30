@@ -1,0 +1,21 @@
+{
+  "pools": [
+    {
+      "name": "dragonfly_wing",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "loot_table",
+          "name": "gct_additions:entities/optional/dragonfly_wing",
+          "weight": 1,
+          "conditions": [
+            {
+              "condition": "gct_additions:item_present",
+              "item": "thebetweenlands:items_misc"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

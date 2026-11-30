@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/wall_gate_closed",
+  "textures": {
+    "texture": "gct_additions:blocks/faded_lidues_plank"
+  }
+}

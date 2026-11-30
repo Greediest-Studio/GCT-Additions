@@ -50,6 +50,7 @@ public final class GctAdditionsBiomes {
                 BiomeAlfheimVariants.RAINBOW_FOREST,
                 BiomeAlfheimVariants.ELVEN_RIVER
         );
+        StarlandBiomes.register(event.getRegistry());
         BiomeDictionary.addTypes(BiomeAlfheimVariants.ELVEN_SEA, BiomeDictionary.Type.OCEAN,
                 BiomeDictionary.Type.WATER, BiomeDictionary.Type.MAGICAL);
         BiomeDictionary.addTypes(BiomeAlfheimVariants.ELVEN_RIVER, BiomeDictionary.Type.RIVER,
@@ -57,6 +58,7 @@ public final class GctAdditionsBiomes {
     }
 
     public static void init() {
+        StarlandBiomes.init();
         BiomeDictionary.addTypes(BiomeDarkerRealm.biome, BiomeDictionary.Type.PLAINS, BiomeDictionary.Type.DRY);
         BiomeDictionary.addTypes(BiomeWarped.biome, BiomeDictionary.Type.HOT, BiomeDictionary.Type.PLAINS,
                 BiomeDictionary.Type.SAVANNA, BiomeDictionary.Type.DRY);

@@ -1,0 +1,55 @@
+{
+  "pools": [
+    {
+      "name": "stardust_elite",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "loot_table",
+          "name": "gct_additions:entities/optional/stardust_elite",
+          "weight": 1,
+          "conditions": [
+            {
+              "condition": "gct_additions:item_present",
+              "item": "astralsorcery:itemcraftingcomponent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "nasalum",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "loot_table",
+          "name": "gct_additions:entities/optional/nasalum",
+          "weight": 1,
+          "conditions": [
+            {
+              "condition": "gct_additions:item_present",
+              "item": "additions:nasalum_ingot"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lunarine",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "loot_table",
+          "name": "gct_additions:entities/optional/lunarine",
+          "weight": 1,
+          "conditions": [
+            {
+              "condition": "gct_additions:item_present",
+              "item": "additions:lunarine_ingot"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

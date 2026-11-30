@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "gct_additions:starland_slab",
+  "pattern": [
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "gct_additions:moonstrain_plank"
+    }
+  },
+  "result": {
+    "item": "gct_additions:moonstrain_slab",
+    "count": 6
+  }
+}
