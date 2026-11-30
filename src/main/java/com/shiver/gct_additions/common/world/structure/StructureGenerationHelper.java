@@ -13,6 +13,7 @@ import javax.annotation.Nullable;
 import com.shiver.gct_additions.GctAdditions;
 import com.shiver.gct_additions.Tags;
 import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.CompressedStreamTools;
@@ -23,6 +24,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Rotation;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
@@ -123,6 +125,12 @@ public final class StructureGenerationHelper {
     }
     if (requireLoadedArea) {
       if (!world.isAreaLoaded(bounds, false)) {
+        return false;
+      }
+      if ((templateId.equals(GctAdditionsStructureTemplates.ELVEN_POST.getResourceLocation())
+          || templateId.equals(GctAdditionsStructureTemplates.REVERSED_DUNGEON.getResourceLocation()))
+          && world.isMaterialInBB(new AxisAlignedBB(bounds.minX, bounds.minY, bounds.minZ,
+              bounds.maxX + 1, Math.max(bounds.maxY + 1, world.getSeaLevel()), bounds.maxZ + 1), Material.WATER)) {
         return false;
       }
       if (checkGeneratedOverlap && hasGeneratedStructure(world, bounds)) {
