@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Random;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBush;
+import net.minecraft.block.BlockCactus;
 import net.minecraft.block.BlockDoublePlant;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.state.IBlockState;
@@ -19,6 +20,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.init.Items;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
@@ -26,6 +28,7 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.model.ModelLoader;
+import net.minecraftforge.common.IPlantable;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -39,7 +42,12 @@ public final class StarlandPlants {
     public static final Block DIFFUSA = plant(new Plant(), "diffusa");
     public static final Block METERA = plant(new Plant(), "metera");
     public static final Block LUNA_FERN = plant(new Plant(), "luna_fern");
-    private static final Block[] PLANTS = {SHORTGRASS, TALLGRASS, DIFFUSA, METERA, LUNA_FERN};
+    public static final Block CRYSTAL_TUSSOCK = plant(new Plant(BlockCrystalsand.block), "crystal_tussock");
+    public static final Block DUNE_MOONFLOWER = plant(new Plant(BlockCrystalsand.block), "dune_moonflower");
+    public static final Block CRYSTAL_CACTUS = plant(new CrystalCactus(), "crystal_cactus");
+    private static final Block[] PLANTS = {
+            SHORTGRASS, TALLGRASS, DIFFUSA, METERA, LUNA_FERN, CRYSTAL_TUSSOCK, DUNE_MOONFLOWER, CRYSTAL_CACTUS
+    };
 
     private StarlandPlants() {}
 
@@ -74,27 +82,52 @@ public final class StarlandPlants {
         }
         ModelLoader.setCustomStateMapper(TALLGRASS, new StateMap.Builder()
                 .ignore(BlockDoublePlant.VARIANT, BlockDoublePlant.FACING).build());
+        ModelLoader.setCustomStateMapper(CRYSTAL_CACTUS, new StateMap.Builder().ignore(BlockCactus.AGE).build());
+    }
+
+    private static final class CrystalCactus extends BlockCactus {
+        CrystalCactus() {
+            setHardness(0.4F);
+            setSoundType(SoundType.CLOTH);
+        }
+
+        @Override
+        public boolean canSustainPlant(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing direction,
+                IPlantable plant) {
+            return direction == EnumFacing.UP && plant == this;
+        }
     }
 
     private static final class Plant extends BlockBush {
+        private final Block extraSoil;
+
         Plant() {
+            this(null);
+        }
+
+        Plant(Block extraSoil) {
+            this.extraSoil = extraSoil;
             setSoundType(SoundType.PLANT);
         }
 
         @Override
         protected boolean canSustainBush(IBlockState soil) {
-            return isStarlandGrass(soil) || super.canSustainBush(soil);
+            return supportsStarlandSoil(soil) || super.canSustainBush(soil);
         }
 
         @Override
         public boolean canPlaceBlockAt(World world, BlockPos pos) {
-            return (isStarlandGrass(world.getBlockState(pos.down()))
+            return (supportsStarlandSoil(world.getBlockState(pos.down()))
                     && world.getBlockState(pos).getBlock().isReplaceable(world, pos)) || super.canPlaceBlockAt(world, pos);
         }
 
         @Override
         public boolean canBlockStay(World world, BlockPos pos, IBlockState state) {
-            return isStarlandGrass(world.getBlockState(pos.down())) || super.canBlockStay(world, pos, state);
+            return supportsStarlandSoil(world.getBlockState(pos.down())) || super.canBlockStay(world, pos, state);
+        }
+
+        private boolean supportsStarlandSoil(IBlockState soil) {
+            return isStarlandGrass(soil) || soil.getBlock() == extraSoil;
         }
     }
 

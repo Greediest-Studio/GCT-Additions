@@ -1,0 +1,9 @@
+{
+  "parent": "block/cactus",
+  "textures": {
+    "side": "gct_additions:blocks/crystal_cactus_side",
+    "top": "gct_additions:blocks/crystal_cactus_top",
+    "bottom": "gct_additions:blocks/crystal_cactus_bottom",
+    "particle": "gct_additions:blocks/crystal_cactus_side"
+  }
+}
