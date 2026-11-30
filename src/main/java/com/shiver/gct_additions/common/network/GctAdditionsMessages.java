@@ -11,5 +11,7 @@ public final class GctAdditionsMessages {
     public static void register() {
         GctAdditionsNetwork.register(GctAdditionsVariables.WorldSavedDataSyncMessageHandler.class,
                 GctAdditionsVariables.WorldSavedDataSyncMessage.class, Side.SERVER, Side.CLIENT);
+        GctAdditionsNetwork.register(SanitySyncMessage.Handler.class,
+                SanitySyncMessage.class, Side.CLIENT);
     }
 }

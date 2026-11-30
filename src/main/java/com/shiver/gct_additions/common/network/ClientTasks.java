@@ -1,5 +1,6 @@
 package com.shiver.gct_additions.common.network;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.world.World;
 
 public final class ClientTasks {
@@ -20,10 +21,16 @@ public final class ClientTasks {
         return scheduler.getClientWorld();
     }
 
+    public static EntityPlayer getClientPlayer() {
+        return scheduler.getClientPlayer();
+    }
+
     public interface Scheduler {
         void schedule(Runnable task);
 
         World getClientWorld();
+
+        EntityPlayer getClientPlayer();
     }
 
     private static final class NoopScheduler implements Scheduler {
@@ -33,6 +40,11 @@ public final class ClientTasks {
 
         @Override
         public World getClientWorld() {
+            return null;
+        }
+
+        @Override
+        public EntityPlayer getClientPlayer() {
             return null;
         }
     }

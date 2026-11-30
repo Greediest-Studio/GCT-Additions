@@ -7,6 +7,8 @@ import com.shiver.gct_additions.common.entity.EntityDarkerLesserShoggoth;
 import com.shiver.gct_additions.common.entity.EntityMixtureShoggoth;
 import com.shiver.gct_additions.common.entity.EntityRemnantWandering;
 import com.shiver.gct_additions.common.entity.EntityShadowBase;
+import com.shiver.gct_additions.common.network.SanitySyncMessage;
+import com.shiver.gct_additions.network.GctAdditionsNetwork;
 import com.shinoow.abyssalcraft.api.entity.IAntiEntity;
 import com.shinoow.abyssalcraft.api.entity.ICoraliumEntity;
 import com.shinoow.abyssalcraft.api.entity.IDreadEntity;
@@ -20,10 +22,12 @@ import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TextComponentString;
+import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -39,12 +43,16 @@ import java.util.UUID;
 
 public final class SanityEvents {
     private static final String FINAL_STAGE = "final";
-    private static final String SANITY_KEY = "sanityAbyss";
+    public static final String SANITY_KEY = "sanityAbyss";
+    public static final float DEFAULT_SANITY = 100.0F;
+    public static final float MIN_SANITY = -100.0F;
+    public static final float MAX_SANITY = 100.0F;
     private static final float ATTACK_SANITY_COST = 0.5F;
     private static final float FRIENDLY_SANITY_THRESHOLD = -30.0F;
     private static final int FRIENDLY_TARGET_CLEAR_INTERVAL = 10;
     private static final double FRIENDLY_TARGET_CLEAR_RANGE = 32.0D;
     private static final UUID SANITY_MOVEMENT_SPEED_UUID = UUID.fromString("ab781730-70d4-4b2e-8b19-19eac979a8f6");
+    private static final UUID LEGACY_SCRIPT_MOVEMENT_SPEED_UUID = UUID.fromString("f47ac10b-58cc-4372-a567-0e02b2c3d47e");
     private static final String SANITY_MOVEMENT_SPEED_NAME = "gct_additions.sanity_movement_speed";
     private static final double ATTRIBUTE_AMOUNT_EPSILON = 1.0E-6D;
     private static final Class<?>[] GCT_SANITY_TARGETS = {
@@ -64,6 +72,82 @@ public final class SanityEvents {
             "sacthoth"
     };
 
+    public static boolean hasSanity(EntityPlayer player) {
+        return player.getEntityData().hasKey(SANITY_KEY, Constants.NBT.TAG_ANY_NUMERIC);
+    }
+
+    public static float getSanity(EntityPlayer player) {
+        if (!hasSanity(player)) {
+            return DEFAULT_SANITY;
+        }
+        return player.getEntityData().getFloat(SANITY_KEY);
+    }
+
+    public static void setSanity(EntityPlayer player, float value) {
+        float clamped = MathHelper.clamp(value, MIN_SANITY, MAX_SANITY);
+        player.getEntityData().setFloat(SANITY_KEY, clamped);
+        syncSanity(player);
+    }
+
+    public static void addSanity(EntityPlayer player, float delta) {
+        setSanity(player, getSanity(player) + delta);
+    }
+
+    public static void ensureSanityInitialized(EntityPlayer player) {
+        if (!hasSanity(player)) {
+            player.getEntityData().setFloat(SANITY_KEY, DEFAULT_SANITY);
+        }
+    }
+
+    public static void syncSanity(EntityPlayer player) {
+        if (!player.world.isRemote && player instanceof EntityPlayerMP) {
+            GctAdditionsNetwork.CHANNEL.sendTo(new SanitySyncMessage(getSanity(player)), (EntityPlayerMP) player);
+        }
+    }
+
+    @SubscribeEvent
+    public void onPlayerLoggedIn(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent event) {
+        EntityPlayer player = event.player;
+        if (player.world.isRemote) {
+            return;
+        }
+        ensureSanityInitialized(player);
+        removeLegacyMovementSpeedModifier(player);
+        syncSanity(player);
+    }
+
+    @SubscribeEvent
+    public void onPlayerClone(PlayerEvent.Clone event) {
+        EntityPlayer original = event.getOriginal();
+        EntityPlayer player = event.getEntityPlayer();
+        if (hasSanity(original)) {
+            player.getEntityData().setFloat(SANITY_KEY, original.getEntityData().getFloat(SANITY_KEY));
+        } else {
+            ensureSanityInitialized(player);
+        }
+    }
+
+    @SubscribeEvent
+    public void onPlayerRespawn(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerRespawnEvent event) {
+        EntityPlayer player = event.player;
+        if (player.world.isRemote) {
+            return;
+        }
+        ensureSanityInitialized(player);
+        removeLegacyMovementSpeedModifier(player);
+        syncSanity(player);
+    }
+
+    @SubscribeEvent
+    public void onPlayerChangedDimension(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerChangedDimensionEvent event) {
+        EntityPlayer player = event.player;
+        if (player.world.isRemote) {
+            return;
+        }
+        ensureSanityInitialized(player);
+        syncSanity(player);
+    }
+
     @SubscribeEvent
     public void onAttackEntity(AttackEntityEvent event) {
         EntityPlayer player = event.getEntityPlayer();
@@ -74,9 +158,9 @@ public final class SanityEvents {
             return;
         }
 
-        float sanity = player.getEntityData().getFloat(SANITY_KEY);
+        float sanity = getSanity(player);
         if (sanity >= ATTACK_SANITY_COST) {
-            player.getEntityData().setFloat(SANITY_KEY, MathHelper.clamp(sanity - ATTACK_SANITY_COST, -100.0F, 100.0F));
+            setSanity(player, sanity - ATTACK_SANITY_COST);
         }
     }
 
@@ -146,7 +230,7 @@ public final class SanityEvents {
         if (event.isCanceled() || player.world.isRemote || !GameStageHelper.hasStage(player, FINAL_STAGE)) {
             return;
         }
-        if (player.getEntityData().getFloat(SANITY_KEY) <= -50.0F) {
+        if (getSanity(player) <= -50.0F) {
             player.sendStatusMessage(new TextComponentString("\u00a7e\u4f60\u611f\u5230\u4e00\u9635\u7cbe\u795e\u604d\u60da\uff0c\u8fd9\u8ba9\u4f60\u65e0\u6cd5\u601d\u8003\u63a5\u4e0b\u6765\u7684\u884c\u52a8\u3002"), true);
             event.setCanceled(true);
         }
@@ -157,7 +241,7 @@ public final class SanityEvents {
         if (event.getEntityLiving() instanceof EntityPlayer) {
             EntityPlayer player = (EntityPlayer) event.getEntityLiving();
             if (GameStageHelper.hasStage(player, FINAL_STAGE)) {
-                float sanity = player.getEntityData().getFloat(SANITY_KEY);
+                float sanity = getSanity(player);
                 float mtp = (100.0F - sanity) / 200.0F;
                 event.setAmount(event.getAmount() * (1.0F + mtp * 4.0F));
             }
@@ -167,7 +251,7 @@ public final class SanityEvents {
         if (source instanceof EntityPlayer) {
             EntityPlayer player = (EntityPlayer) source;
             if (GameStageHelper.hasStage(player, FINAL_STAGE)) {
-                float sanity = player.getEntityData().getFloat(SANITY_KEY);
+                float sanity = getSanity(player);
                 float mtp = (100.0F - sanity) / 200.0F;
                 event.setAmount(event.getAmount() * (1.0F + mtp * 2.0F));
             }
@@ -178,7 +262,7 @@ public final class SanityEvents {
     public void onPlayerBreakSpeed(PlayerEvent.BreakSpeed event) {
         EntityPlayer player = event.getEntityPlayer();
         if (GameStageHelper.hasStage(player, FINAL_STAGE)) {
-            float sanity = player.getEntityData().getFloat(SANITY_KEY);
+            float sanity = getSanity(player);
             float mtp = (100.0F - sanity) / 200.0F;
             event.setNewSpeed(event.getNewSpeed() * (1.0F - mtp));
         }
@@ -186,6 +270,17 @@ public final class SanityEvents {
 
     private static boolean isFriendlyToSanityPlayer(Entity target, EntityPlayer player) {
         return isSanityFriendlyPlayer(player) && isSanityTarget(target);
+    }
+
+    private static void removeLegacyMovementSpeedModifier(EntityPlayer player) {
+        IAttributeInstance movementSpeed = player.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED);
+        if (movementSpeed == null) {
+            return;
+        }
+        AttributeModifier legacy = movementSpeed.getModifier(LEGACY_SCRIPT_MOVEMENT_SPEED_UUID);
+        if (legacy != null) {
+            movementSpeed.removeModifier(legacy);
+        }
     }
 
     private static void updateMovementSpeedModifier(EntityPlayer player) {
@@ -202,7 +297,7 @@ public final class SanityEvents {
             return;
         }
 
-        float sanity = player.getEntityData().getFloat(SANITY_KEY);
+        float sanity = getSanity(player);
         double amount = (100.0F - sanity) / 200.0F;
         if (current != null && Math.abs(current.getAmount() - amount) <= ATTRIBUTE_AMOUNT_EPSILON) {
             return;
@@ -221,7 +316,7 @@ public final class SanityEvents {
     private static boolean isSanityFriendlyPlayer(EntityPlayer player) {
         return !player.world.isRemote
                 && GameStageHelper.hasStage(player, FINAL_STAGE)
-                && player.getEntityData().getFloat(SANITY_KEY) <= FRIENDLY_SANITY_THRESHOLD;
+                && getSanity(player) <= FRIENDLY_SANITY_THRESHOLD;
     }
 
     public static boolean canSanityTargetPlayer(EntityPlayer player) {

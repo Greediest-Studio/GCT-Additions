@@ -1,6 +1,7 @@
 package com.shiver.gct_additions.common.items;
 
 import com.shiver.gct_additions.Tags;
+import com.shiver.gct_additions.common.events.SanityEvents;
 import com.shiver.gct_additions.misc.GctAdditionsCreativeTab;
 import net.darkhax.gamestages.GameStageHelper;
 import net.minecraft.entity.EntityLivingBase;
@@ -13,7 +14,6 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 
 public class ItemShoggothTancale extends ItemFood {
@@ -61,9 +61,8 @@ public class ItemShoggothTancale extends ItemFood {
     @Override
     protected void onFoodEaten(ItemStack stack, World world, EntityPlayer player) {
       super.onFoodEaten(stack, world, player);
-      if (GameStageHelper.hasStage(player, "final")) {
-        float sanity = player.getEntityData().getFloat("sanityAbyss") + SANITY_CHANGE;
-        player.getEntityData().setFloat("sanityAbyss", MathHelper.clamp(sanity, -100.0F, 100.0F));
+      if (!world.isRemote && GameStageHelper.hasStage(player, "final")) {
+        SanityEvents.addSanity(player, SANITY_CHANGE);
       }
     }
   }

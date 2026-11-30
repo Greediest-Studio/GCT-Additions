@@ -1,5 +1,6 @@
 package com.shiver.gct_additions.client.gui.overlay;
 
+import com.shiver.gct_additions.common.events.SanityEvents;
 import com.shiver.gct_additions.common.events.SanityRenderDisplayOverlayIngame;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -29,7 +30,7 @@ public final class OverlaySanityRender {
         int z = (int)((EntityPlayer)entityPlayerSP).posZ;
         if (SanityRenderDisplayOverlayIngame.run(entityPlayerSP)) {
           (Minecraft.getMinecraft()).fontRenderer.drawString("San", posX + -9, posY + -94, -1);
-          (Minecraft.getMinecraft()).fontRenderer.drawString("" + entityPlayerSP.getEntityData().getFloat("sanityAbyss") + "", posX + -7, posY + -85, -1);
+          (Minecraft.getMinecraft()).fontRenderer.drawString("" + SanityEvents.getSanity(entityPlayerSP) + "", posX + -7, posY + -85, -1);
         }
       }
     }
