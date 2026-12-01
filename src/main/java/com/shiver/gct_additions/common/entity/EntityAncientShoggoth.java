@@ -40,6 +40,7 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.registry.RegistryNamespaced;
@@ -402,6 +403,15 @@ public final class EntityAncientShoggoth {
   }
 
   public static class ModelAncientShoggoth extends ModelBase {
+    private final float leftArmRestPitch;
+    private final float rightArmRestPitch;
+    private final float leftFrontTentacleRestPitch;
+    private final float rightFrontTentacleRestPitch;
+    private final float leftHindTentacleRestYaw;
+    private final float rightHindTentacleRestYaw;
+    private final float tailRestYaw;
+    private final float tailMiddleRestYaw;
+
     public ModelRenderer headJoint;
 
     public ModelRenderer bodyBase;
@@ -1460,6 +1470,15 @@ public final class EntityAncientShoggoth {
       this.headJointChildChild_10.addChild(this.headJointChildChildChild_27);
       this.bodyBaseChildChild_29.addChild(this.bodyBaseChildChildChild_29);
       this.bodyBaseChildChildChild_10.addChild(this.bodyBaseChildChildChildChild_4);
+
+      leftArmRestPitch = bodyBaseChildChild_7.rotateAngleX;
+      rightArmRestPitch = bodyBaseChildChild_9.rotateAngleX;
+      leftFrontTentacleRestPitch = bodyBaseChild_1.rotateAngleX;
+      rightFrontTentacleRestPitch = bodyBaseChild_3.rotateAngleX;
+      leftHindTentacleRestYaw = bodyBaseChild.rotateAngleY;
+      rightHindTentacleRestYaw = bodyBaseChild_5.rotateAngleY;
+      tailRestYaw = bodyBaseChild_9.rotateAngleY;
+      tailMiddleRestYaw = bodyBaseChildChild_28.rotateAngleY;
     }
 
     public void render(Entity entity, float f, float f1, float f2, float f3, float f4, float f5) {
@@ -1487,14 +1506,35 @@ public final class EntityAncientShoggoth {
       modelRenderer.rotateAngleZ = z;
     }
 
-    public void setRotationAngles(float f, float f1, float f2, float f3, float f4, float f5, Entity e) {
-      super.setRotationAngles(f, f1, f2, f3, f4, f5, e);
-      this.headJoint.rotateAngleY = f3 / 57.295776F;
-      this.headJoint.rotateAngleX = f4 / 57.295776F;
-      if (e instanceof AncientShoggothEntity) {
-        AncientShoggothEntity shoggoth = (AncientShoggothEntity) e;
-        this.headJoint.rotateAngleX -= shoggoth.getSpitHeadLift(f2 - shoggoth.ticksExisted);
+    @Override
+    public void setRotationAngles(float limbSwing, float limbSwingAmount, float ageInTicks,
+        float netHeadYaw, float headPitch, float scale, Entity entity) {
+      super.setRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale, entity);
+      headJoint.rotateAngleY = netHeadYaw / 57.295776F;
+      headJoint.rotateAngleX = headPitch / 57.295776F;
+      if (entity instanceof AncientShoggothEntity) {
+        AncientShoggothEntity shoggoth = (AncientShoggothEntity) entity;
+        headJoint.rotateAngleX -= shoggoth.getSpitHeadLift(ageInTicks - shoggoth.ticksExisted);
       }
+
+      animateWalk(limbSwing, limbSwingAmount);
+    }
+
+    private void animateWalk(float limbSwing, float limbSwingAmount) {
+      float phase = limbSwing * 0.6662F;
+      float amount = MathHelper.clamp(limbSwingAmount, 0.0F, 1.0F);
+      float stride = MathHelper.cos(phase) * amount;
+      float sway = MathHelper.sin(phase) * amount;
+
+      // The enlarged limbs need more travel upward than downward to clear the ground.
+      bodyBaseChildChild_7.rotateAngleX = leftArmRestPitch + stride * (0.25F - 0.17F * stride);
+      bodyBaseChildChild_9.rotateAngleX = rightArmRestPitch - stride * (0.25F + 0.17F * stride);
+      bodyBaseChild_1.rotateAngleX = leftFrontTentacleRestPitch - 0.28F * Math.max(0.0F, -stride);
+      bodyBaseChild_3.rotateAngleX = rightFrontTentacleRestPitch - 0.28F * Math.max(0.0F, stride);
+      bodyBaseChild.rotateAngleY = leftHindTentacleRestYaw + sway * 0.09F;
+      bodyBaseChild_5.rotateAngleY = rightHindTentacleRestYaw + sway * 0.09F;
+      bodyBaseChild_9.rotateAngleY = tailRestYaw + sway * 0.11F;
+      bodyBaseChildChild_28.rotateAngleY = tailMiddleRestYaw + sway * 0.08F;
     }
   }
 }
