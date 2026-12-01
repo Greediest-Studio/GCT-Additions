@@ -37,4 +37,9 @@ public class BlockOrderStoneBrickStair extends BlockStairs {
     return false;
     }
 
+    @Override
+    public float getExplosionResistance(net.minecraft.entity.Entity exploder) {
+    return this.blockResistance / 5.0F;
+    }
+
 }

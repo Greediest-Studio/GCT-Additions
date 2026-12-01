@@ -34,11 +34,11 @@ public class BiomeDarkerRealm extends Biome {
     this.spawnableCreatureList.clear();
     this.spawnableWaterCreatureList.clear();
     this.spawnableCaveCreatureList.clear();
-    this.spawnableCreatureList.add(new Biome.SpawnListEntry(EntityCreeper.class, 15, 1, 15));
-    this.spawnableCreatureList.add(new Biome.SpawnListEntry(EntityZombie.class, 15, 1, 15));
-    this.spawnableCreatureList.add(new Biome.SpawnListEntry(EntitySkeleton.class, 15, 1, 15));
-    this.spawnableCreatureList.add(new Biome.SpawnListEntry(EntityEnderman.class, 15, 1, 15));
-    this.spawnableCreatureList.add(new Biome.SpawnListEntry(EntitySpider.class, 15, 1, 15));
+    this.spawnableMonsterList.add(new Biome.SpawnListEntry(EntityCreeper.class, 15, 1, 15));
+    this.spawnableMonsterList.add(new Biome.SpawnListEntry(EntityZombie.class, 15, 1, 15));
+    this.spawnableMonsterList.add(new Biome.SpawnListEntry(EntitySkeleton.class, 15, 1, 15));
+    this.spawnableMonsterList.add(new Biome.SpawnListEntry(EntityEnderman.class, 15, 1, 15));
+    this.spawnableMonsterList.add(new Biome.SpawnListEntry(EntitySpider.class, 15, 1, 15));
   }
 
   @SideOnly(Side.CLIENT)

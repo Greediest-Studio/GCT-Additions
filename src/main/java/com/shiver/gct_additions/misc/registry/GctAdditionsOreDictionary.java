@@ -14,9 +14,9 @@ import net.minecraftforge.oredict.OreDictionary;
 public final class GctAdditionsOreDictionary {
     private static final List<Entry> ENTRIES = Arrays.asList(
             entry("tinyNuggetPlasmarite", "tinyplasmariumdust"),
-            entry("oreSanite", "sanite_ore"),
-            entry("oreEthaxium", "ethauxium_ore"),
-            entry("oreDreadium", "dreadium_ore"),
+            entry("oreSanite", "saniteore"),
+            entry("oreEthaxium", "ethauxiumore"),
+            entry("oreDreadium", "dreadiumore"),
             entry("blockPe", "solid_pot_energy"),
             entry("oreDawnium", "dawnium_ore"),
             entry("oreAzathothium", "azathothium_ore"),
@@ -113,6 +113,7 @@ public final class GctAdditionsOreDictionary {
             entry("dustWitheriumEquipment", "equipment_witherium_dust"),
             entry("dustWitheriumRelifed", "relifed_witherium_dust"),
             entry("dustWitheriumStormy", "stormy_witherium_dust"),
+            entry("gearDensite", "densite_gear"),
             entry("Geardensite", "densite_gear"),
             entry("gearDraconiumChaotic", "chaotic_draconium_gear"),
             entry("gearDraconiumRuled", "ruled_draconium_gear"),

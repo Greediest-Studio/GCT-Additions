@@ -76,6 +76,7 @@ public class GctAdditionsSimpleBlock extends Block {
         return super.shouldSideBeRendered(blockState, blockAccess, pos, side);
     }
 
+    @SideOnly(Side.CLIENT)
     @Override
     public void addInformation(ItemStack stack, @Nullable World worldIn, List<String> tooltip, ITooltipFlag flagIn) {
         super.addInformation(stack, worldIn, tooltip, flagIn);

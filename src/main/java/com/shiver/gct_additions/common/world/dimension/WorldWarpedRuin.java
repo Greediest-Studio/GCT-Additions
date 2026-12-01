@@ -140,6 +140,9 @@ public static void registerDimension() {
   }
 
   public static class TeleporterDimensionMod extends Teleporter {
+    private static final java.util.Map<WorldServer, TeleporterDimensionMod> TELEPORTER_CACHE =
+        DimensionPortalHelper.createTeleporterCache();
+
     private Vec3d lastPortalVec;
 
     private EnumFacing teleportDirection;
@@ -148,6 +151,14 @@ public static void registerDimension() {
       super(worldServer);
       this.lastPortalVec = lastPortalVec;
       this.teleportDirection = teleportDirection;
+    }
+
+    public static TeleporterDimensionMod getForWorld(WorldServer worldServer, Vec3d lastPortalVec, EnumFacing teleportDirection) {
+      TeleporterDimensionMod teleporter = DimensionPortalHelper.getOrCreateTeleporter(
+          TELEPORTER_CACHE, worldServer, ws -> new TeleporterDimensionMod(ws, lastPortalVec, teleportDirection));
+      teleporter.lastPortalVec = lastPortalVec;
+      teleporter.teleportDirection = teleportDirection;
+      return teleporter;
     }
 
     public boolean makePortal(Entity entityIn) {
@@ -185,13 +196,11 @@ public static void registerDimension() {
                       int j5 = j3 + l4;
                       int k5 = l2 + (k4 - 1) * i4 - j4 * l3;
                       blockpos$mutableblockpos.setPos(i5, j5, k5);
-                      if (l4 >= 0 || this.world.getBlockState((BlockPos)blockpos$mutableblockpos).getMaterial().isSolid()) {
-                        if (l4 >= 0 &&
-                          !this.world.isAirBlock((BlockPos)blockpos$mutableblockpos))
-                          continue label173;
-                        l4++;
+                      if ((l4 < 0 && !this.world.getBlockState((BlockPos)blockpos$mutableblockpos).getMaterial().isSolid())
+                          || (l4 >= 0 && !this.world.isAirBlock((BlockPos)blockpos$mutableblockpos))) {
+                        continue label173;
                       }
-                      continue label173;
+                      l4++;
                     }
                   }
                 }
@@ -228,13 +237,11 @@ public static void registerDimension() {
                       int i13 = i7 + j11;
                       int j13 = j6 + (j10 - 1) * j9;
                       blockpos$mutableblockpos.setPos(j12, i13, j13);
-                      if (j11 >= 0 || this.world.getBlockState((BlockPos)blockpos$mutableblockpos).getMaterial().isSolid()) {
-                        if (j11 >= 0 &&
-                          !this.world.isAirBlock((BlockPos)blockpos$mutableblockpos))
-                          continue label170;
-                        j11++;
+                      if ((j11 < 0 && !this.world.getBlockState((BlockPos)blockpos$mutableblockpos).getMaterial().isSolid())
+                          || (j11 >= 0 && !this.world.isAirBlock((BlockPos)blockpos$mutableblockpos))) {
+                        continue label170;
                       }
-                      continue label170;
+                      j11++;
                     }
                   }
                   double d6 = i7 + 0.5D - entityIn.posY;
@@ -298,6 +305,9 @@ public static void registerDimension() {
           }
         }
       }
+      this.destinationCoordinateCache.put(
+          ChunkPos.asLong(j, l),
+          new Teleporter.PortalPosition(new BlockPos(i6, k2, k6), this.world.getTotalWorldTime()));
       return true;
     }
 
@@ -333,44 +343,9 @@ public static void registerDimension() {
     }
 
     public boolean placeInExistingPortal(Entity entityIn, float rotationYaw) {
-      int i = 128;
-      double d0 = -1.0D;
-      int j = MathHelper.floor(entityIn.posX);
-      int k = MathHelper.floor(entityIn.posZ);
-      boolean flag = true;
-      BlockPos blockpos = BlockPos.ORIGIN;
-      long l = ChunkPos.asLong(j, k);
-      if (this.destinationCoordinateCache.containsKey(l)) {
-        Teleporter.PortalPosition teleporter$portalposition = (Teleporter.PortalPosition)this.destinationCoordinateCache.get(l);
-        d0 = 0.0D;
-        Teleporter.PortalPosition portalPosition1 = teleporter$portalposition;
-        teleporter$portalposition.lastUpdateTime = this.world.getTotalWorldTime();
-        flag = false;
-      } else {
-        BlockPos blockpos3 = new BlockPos(entityIn);
-        for (int i1 = -128; i1 <= 128; i1++) {
-          for (int j1 = -128; j1 <= 128; j1++) {
-            BlockPos blockpos1 = blockpos3.add(i1, this.world.getActualHeight() - 1 - blockpos3.getY(), j1);
-            while (blockpos1.getY() >= 0) {
-              BlockPos blockpos2 = blockpos1.down();
-              if (this.world.getBlockState(blockpos1).getBlock() == WorldWarpedRuin.portal) {
-                for (blockpos2 = blockpos1.down(); this.world.getBlockState(blockpos2).getBlock() == WorldWarpedRuin.portal;
-                  blockpos2 = blockpos2.down())
-                  blockpos1 = blockpos2;
-                double d1 = blockpos1.distanceSq((Vec3i)blockpos3);
-                if (d0 < 0.0D || d1 < d0) {
-                  d0 = d1;
-                  blockpos = blockpos1;
-                }
-              }
-              blockpos1 = blockpos2;
-            }
-          }
-        }
-      }
-      if (d0 >= 0.0D) {
-        if (flag)
-          this.destinationCoordinateCache.put(l, new Teleporter.PortalPosition(blockpos, this.world.getTotalWorldTime()));
+      BlockPos blockpos = DimensionPortalHelper.findOrCacheExistingPortal(
+          this, this.world, this.destinationCoordinateCache, WorldWarpedRuin.portal, entityIn);
+      if (blockpos != null) {
         double d5 = blockpos.getX() + 0.5D;
         double d7 = blockpos.getZ() + 0.5D;
         BlockPattern.PatternHelper blockpattern$patternhelper = WorldWarpedRuin.portal.createPatternHelper((World)this.world, blockpos);
@@ -539,7 +514,7 @@ public static void registerDimension() {
             .getWidth()));
       double d2 = MathHelper.pct(entity.posY - 1.0D, bph.getFrontTopLeft().getY(), (bph
           .getFrontTopLeft().getY() - bph.getHeight()));
-      return new WorldWarpedRuin.TeleporterDimensionMod(entity.getServer().getWorld(dimid), new Vec3d(d1, d2, 0.0D), bph.getForwards());
+      return WorldWarpedRuin.TeleporterDimensionMod.getForWorld(entity.getServer().getWorld(dimid), new Vec3d(d1, d2, 0.0D), bph.getForwards());
     }
 
     public static class Size {

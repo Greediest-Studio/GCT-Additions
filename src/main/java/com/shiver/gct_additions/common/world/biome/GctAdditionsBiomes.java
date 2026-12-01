@@ -2,6 +2,7 @@ package com.shiver.gct_additions.common.world.biome;
 
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
+import net.minecraftforge.common.BiomeManager;
 import net.minecraftforge.event.RegistryEvent;
 
 public final class GctAdditionsBiomes {
@@ -59,6 +60,8 @@ public final class GctAdditionsBiomes {
 
     public static void init() {
         StarlandBiomes.init();
+        BiomeManager.addBiome(BiomeManager.BiomeType.WARM, new BiomeManager.BiomeEntry(BiomeManaForest.biome, 8));
+        BiomeManager.addBiome(BiomeManager.BiomeType.WARM, new BiomeManager.BiomeEntry(BiomeManaForestHill.biome, 2));
         BiomeDictionary.addTypes(BiomeDarkerRealm.biome, BiomeDictionary.Type.PLAINS, BiomeDictionary.Type.DRY);
         BiomeDictionary.addTypes(BiomeWarped.biome, BiomeDictionary.Type.HOT, BiomeDictionary.Type.PLAINS,
                 BiomeDictionary.Type.SAVANNA, BiomeDictionary.Type.DRY);

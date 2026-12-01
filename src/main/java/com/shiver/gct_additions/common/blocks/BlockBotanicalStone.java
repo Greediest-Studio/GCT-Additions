@@ -14,6 +14,8 @@ import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 
   public class BlockBotanicalStone extends Block {
   public static final Block block = new BlockBotanicalStone();
@@ -30,6 +32,7 @@ import net.minecraft.world.World;
     setCreativeTab(GctAdditionsCreativeTab.TAB);
   }
 
+  @SideOnly(Side.CLIENT)
   public void addInformation(ItemStack itemstack, World world, List<String> list, ITooltipFlag flag) {
     super.addInformation(itemstack, world, list, flag);
     list.add("§e蕴含着自然的庞大能量。");

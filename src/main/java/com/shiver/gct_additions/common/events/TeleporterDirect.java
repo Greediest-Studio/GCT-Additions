@@ -12,14 +12,20 @@ import net.minecraftforge.common.DimensionManager;
 
 public class TeleporterDirect extends Teleporter {
   private static final int SEARCH_RADIUS = 32;
+  private final BlockPos fixedTarget;
 
   public TeleporterDirect(WorldServer world) {
+    this(world, null);
+  }
+
+  public TeleporterDirect(WorldServer world, BlockPos fixedTarget) {
     super(world);
+    this.fixedTarget = fixedTarget;
   }
 
   @Override
   public void placeInPortal(Entity entity, float rotationYaw) {
-    BlockPos pos = findSafeTeleportPos(this.world, new BlockPos(entity));
+    BlockPos pos = this.fixedTarget != null ? this.fixedTarget : findSafeTeleportPos(this.world, new BlockPos(entity));
     entity.setLocationAndAngles(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, entity.rotationYaw, entity.rotationPitch);
     entity.motionX = 0.0D;
     entity.motionY = 0.0D;
@@ -54,7 +60,7 @@ public class TeleporterDirect extends Teleporter {
       return false;
     }
     BlockPos safePos = findSafeTeleportPos(targetWorld, target);
-    player.changeDimension(dimension, new TeleporterDirect(targetWorld));
+    player.changeDimension(dimension, new TeleporterDirect(targetWorld, safePos));
     if (player.dimension != dimension) {
       return false;
     }
@@ -136,7 +142,12 @@ public class TeleporterDirect extends Teleporter {
 
   private static boolean isEmptyForPlayer(World world, BlockPos pos) {
     IBlockState state = world.getBlockState(pos);
-    return state.getBlock().isAir(state, world, pos) || state.getBlock() instanceof net.minecraft.block.BlockPortal;
+    if (state.getMaterial().isLiquid()) {
+      return false;
+    }
+    return state.getBlock().isAir(state, world, pos)
+        || state.getBlock() instanceof net.minecraft.block.BlockPortal
+        || (!state.getMaterial().blocksMovement() && state.getBlock().isReplaceable(world, pos));
   }
 
   private static BlockPos createSafePlatform(WorldServer world, BlockPos preferred) {

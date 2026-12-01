@@ -132,8 +132,9 @@ public final class EntityApocalypseCube {
     }
 
     public void onDeath(DamageSource source) {
+      boolean wasDead = this.dead;
       super.onDeath(source);
-      if (!this.world.isRemote) {
+      if (!wasDead && !this.world.isRemote) {
         spawnApocalypsiumScraps();
       }
     }
@@ -172,7 +173,7 @@ public final class EntityApocalypseCube {
         applyEffectToNearbyPlayers(32.0D, MobEffects.SLOWNESS, 100, 4);
         applyEffectToNearbyPlayers(32.0D, PotionCurseOfTwilight.potion, 100, 0);
       }
-      if (this.rand.nextDouble() < 0.005D && this.getHealth() <= 40.0F) {
+      if (this.isEntityAlive() && this.getHealth() > 0.0F && this.rand.nextDouble() < 0.005D && this.getHealth() <= 40.0F) {
         sendMessageToNearbyPlayers(8.0D, "天启不死……");
         setHealth(1000.0F);
       }

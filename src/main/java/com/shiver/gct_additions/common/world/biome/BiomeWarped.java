@@ -30,7 +30,7 @@ public class BiomeWarped extends Biome {
     this.spawnableCreatureList.clear();
     this.spawnableWaterCreatureList.clear();
     this.spawnableCaveCreatureList.clear();
-    this.spawnableCreatureList.add(new Biome.SpawnListEntry(EntityRemnantWandering.RemnantWanderingEntity.class, 20, 4, 4));
+    this.spawnableMonsterList.add(new Biome.SpawnListEntry(EntityRemnantWandering.RemnantWanderingEntity.class, 20, 4, 4));
   }
 
   @SideOnly(Side.CLIENT)

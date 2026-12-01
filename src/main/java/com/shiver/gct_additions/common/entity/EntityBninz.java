@@ -20,7 +20,6 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.IRangedAttackMob;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIAttackMelee;
 import net.minecraft.entity.ai.EntityAIAttackRanged;
 import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
@@ -90,40 +89,8 @@ public final class EntityBninz {
 
     protected void initEntityAI() {
       super.initEntityAI();
-      this.tasks.addTask(1, new EntityAIBase() {
-            public boolean shouldExecute() {
-              if (EntityBninz.BninzEntity.this.getAttackTarget() != null && !EntityBninz.BninzEntity.this.getMoveHelper().isUpdating())
-                return true;
-              return false;
-            }
-
-            public boolean shouldContinueExecuting() {
-              return (EntityBninz.BninzEntity.this.getMoveHelper().isUpdating() && EntityBninz.BninzEntity.this.getAttackTarget() != null && EntityBninz.BninzEntity.this
-                .getAttackTarget().isEntityAlive());
-            }
-
-            public void startExecuting() {
-              EntityLivingBase livingentity = EntityBninz.BninzEntity.this.getAttackTarget();
-              Vec3d vec3d = livingentity.getPositionEyes(1.0F);
-              EntityBninz.BninzEntity.this.moveHelper.setMoveTo(vec3d.x, vec3d.y, vec3d.z, 1.0D);
-            }
-
-            public void updateTask() {
-              EntityLivingBase livingentity = EntityBninz.BninzEntity.this.getAttackTarget();
-              double d0 = EntityBninz.BninzEntity.this.getDistanceSq((Entity)livingentity);
-              if (d0 <= getAttackReachSq(livingentity)) {
-                EntityBninz.BninzEntity.this.attackEntityAsMob((Entity)livingentity);
-              } else if (d0 < 16.0D) {
-                Vec3d vec3d = livingentity.getPositionEyes(1.0F);
-                EntityBninz.BninzEntity.this.moveHelper.setMoveTo(vec3d.x, vec3d.y, vec3d.z, 1.0D);
-              }
-            }
-
-            protected double getAttackReachSq(EntityLivingBase attackTarget) {
-              return EntityBninz.BninzEntity.this.width * 1.5D * EntityBninz.BninzEntity.this.height * 1.5D + attackTarget.height;
-            }
-          });
-      this.tasks.addTask(2, (EntityAIBase)new EntityAIWander((EntityCreature)this, 0.8D, 20) {
+      this.tasks.addTask(1, new EntityAIFlyingChaseAttack(this, 1.0D, 16.0D));
+      this.tasks.addTask(3, (EntityAIBase)new EntityAIWander((EntityCreature)this, 0.8D, 20) {
             protected Vec3d getPosition() {
               Random random = EntityBninz.BninzEntity.this.getRNG();
               double dir_x = EntityBninz.BninzEntity.this.posX + ((random.nextFloat() * 2.0F - 1.0F) * 16.0F);
@@ -132,11 +99,10 @@ public final class EntityBninz {
               return new Vec3d(dir_x, dir_y, dir_z);
             }
           });
-      this.tasks.addTask(3, (EntityAIBase)new EntityAIAttackMelee((EntityCreature)this, 1.2D, false));
       this.tasks.addTask(4, (EntityAIBase)new EntityAILookIdle((EntityLiving)this));
       this.targetTasks.addTask(5, (EntityAIBase)new EntityAINearestAttackableTarget((EntityCreature)this, EntityPlayer.class, false, false));
       this.targetTasks.addTask(6, (EntityAIBase)new EntityAIHurtByTarget((EntityCreature)this, false, new Class[0]));
-      this.tasks.addTask(1, (EntityAIBase)new EntityAIAttackRanged(this, 1.25D, 20, 10.0F));
+      this.tasks.addTask(2, (EntityAIBase)new EntityAIAttackRanged(this, 1.25D, 20, 10.0F));
     }
 
     public EnumCreatureAttribute getCreatureAttribute() {

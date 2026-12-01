@@ -16,6 +16,8 @@ import net.minecraft.block.material.Material;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.Item;
 import net.minecraft.block.Block;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 public class BlockSenterianBuilderLab extends Block {
     public static final Block block = new BlockSenterianBuilderLab();
 
@@ -34,6 +36,7 @@ public class BlockSenterianBuilderLab extends Block {
 
 
 
+    @SideOnly(Side.CLIENT)
     public void addInformation(final ItemStack itemstack, final World world, final List<String> list, final ITooltipFlag flag) {
     super.addInformation(itemstack, world, (List)list, flag);
     list.add("\u53ea\u80fd\u5728\u9ed1\u5ca9\u8ff7\u5baby=21\u683c\u5904\u4f7f\u7528\uff01");

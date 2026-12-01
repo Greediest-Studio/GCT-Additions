@@ -33,6 +33,7 @@ public class InfoItem extends Item {
         setCreativeTab(GctAdditionsCreativeTab.TAB);
     }
 
+    @SideOnly(Side.CLIENT)
     @Override
     public void addInformation(ItemStack stack, World world, List<String> tooltip, ITooltipFlag flag) {
         super.addInformation(stack, world, tooltip, flag);

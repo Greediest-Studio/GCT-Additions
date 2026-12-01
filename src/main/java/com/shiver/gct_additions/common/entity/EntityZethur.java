@@ -19,7 +19,6 @@ import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIAttackMelee;
 import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
 import net.minecraft.entity.ai.EntityAILookIdle;
@@ -93,38 +92,7 @@ public final class EntityZethur {
 
     protected void initEntityAI() {
       super.initEntityAI();
-      this.tasks.addTask(1, new EntityAIBase() {
-            public boolean shouldExecute() {
-              if (EntityZethur.ZethurEntity.this.getAttackTarget() != null && !EntityZethur.ZethurEntity.this.getMoveHelper().isUpdating())
-                return true;
-              return false;
-            }
-
-            public boolean shouldContinueExecuting() {
-              return (EntityZethur.ZethurEntity.this.getMoveHelper().isUpdating() && EntityZethur.ZethurEntity.this.getAttackTarget() != null && EntityZethur.ZethurEntity.this.getAttackTarget().isEntityAlive());
-            }
-
-            public void startExecuting() {
-              EntityLivingBase livingentity = EntityZethur.ZethurEntity.this.getAttackTarget();
-              Vec3d vec3d = livingentity.getPositionEyes(1.0F);
-              EntityZethur.ZethurEntity.this.moveHelper.setMoveTo(vec3d.x, vec3d.y, vec3d.z, 7.0D);
-            }
-
-            public void updateTask() {
-              EntityLivingBase livingentity = EntityZethur.ZethurEntity.this.getAttackTarget();
-              double d0 = EntityZethur.ZethurEntity.this.getDistanceSq((Entity)livingentity);
-              if (d0 <= getAttackReachSq(livingentity)) {
-                EntityZethur.ZethurEntity.this.attackEntityAsMob((Entity)livingentity);
-              } else if (d0 < 128.0D) {
-                Vec3d vec3d = livingentity.getPositionEyes(1.0F);
-                EntityZethur.ZethurEntity.this.moveHelper.setMoveTo(vec3d.x, vec3d.y, vec3d.z, 7.0D);
-              }
-            }
-
-            protected double getAttackReachSq(EntityLivingBase attackTarget) {
-              return EntityZethur.ZethurEntity.this.width * 1.5D * EntityZethur.ZethurEntity.this.height * 1.5D + attackTarget.height;
-            }
-          });
+      this.tasks.addTask(1, new EntityAIFlyingChaseAttack(this, 7.0D, Double.POSITIVE_INFINITY));
       this.tasks.addTask(2, (EntityAIBase)new EntityAIWander((EntityCreature)this, 5.0D, 20) {
             protected Vec3d getPosition() {
               Random random = EntityZethur.ZethurEntity.this.getRNG();
@@ -134,7 +102,6 @@ public final class EntityZethur {
               return new Vec3d(dir_x, dir_y, dir_z);
             }
           });
-      this.tasks.addTask(3, (EntityAIBase)new EntityAIAttackMelee((EntityCreature)this, 5.0D, false));
       this.tasks.addTask(4, (EntityAIBase)new EntityAILookIdle((EntityLiving)this));
       this.targetTasks.addTask(5, (EntityAIBase)new EntityAINearestAttackableTarget((EntityCreature)this, EntityPlayer.class, false, false));
       this.targetTasks.addTask(6, (EntityAIBase)new EntityAIHurtByTarget((EntityCreature)this, false, new Class[0]));
@@ -199,7 +166,9 @@ public final class EntityZethur {
     private void runZethurSkills() {
       keepThunderstormActive();
       BlockPos center = getPosition();
-      empowerNearbyZephyrs(center);
+      if (this.ticksExisted % 40 == 0) {
+        empowerNearbyZephyrs(center);
+      }
 
       if (this.rand.nextDouble() < 0.003D) {
         teleportPlayersToGroundBelow(center, 16.0D);
@@ -228,14 +197,18 @@ public final class EntityZethur {
 
     private void empowerNearbyZephyrs(BlockPos center) {
       AxisAlignedBB area = new AxisAlignedBB(center).grow(64.0D);
-      for (Entity nearby : this.world.getEntitiesWithinAABB(Entity.class, area,
+      for (EntityLivingBase living : this.world.getEntitiesWithinAABB(EntityLivingBase.class, area,
           entity -> entity.getDistanceSq(center) <= 4096.0D)) {
-        ResourceLocation name = EntityList.getKey(nearby);
-        if (name != null && "aether_legacy".equals(name.getNamespace()) && "zephyr".equals(name.getPath())
-            && nearby instanceof EntityLivingBase) {
-          EntityLivingBase living = (EntityLivingBase)nearby;
-          living.addPotionEffect(new PotionEffect(MobEffects.RESISTANCE, 300, 2));
-          living.addPotionEffect(new PotionEffect(MobEffects.REGENERATION, 300, 0));
+        ResourceLocation name = EntityList.getKey(living);
+        if (name != null && "aether_legacy".equals(name.getNamespace()) && "zephyr".equals(name.getPath())) {
+          PotionEffect res = living.getActivePotionEffect(MobEffects.RESISTANCE);
+          if (res == null || res.getDuration() <= 60) {
+            living.addPotionEffect(new PotionEffect(MobEffects.RESISTANCE, 300, 2));
+          }
+          PotionEffect reg = living.getActivePotionEffect(MobEffects.REGENERATION);
+          if (reg == null || reg.getDuration() <= 60) {
+            living.addPotionEffect(new PotionEffect(MobEffects.REGENERATION, 300, 0));
+          }
         }
       }
     }

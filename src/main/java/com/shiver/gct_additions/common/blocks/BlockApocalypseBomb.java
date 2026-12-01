@@ -7,8 +7,6 @@ import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
@@ -33,11 +31,6 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     setLightOpacity(255);
     setCreativeTab(GctAdditionsCreativeTab.TAB);
     setBlockUnbreakable();
-  }
-
-  public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
-    super.onBlockAdded(world, pos, state);
-    explode(world, pos);
   }
 
   public void neighborChanged(IBlockState state, World world, BlockPos pos, Block neighborBlock, BlockPos fromPos) {
@@ -67,7 +60,9 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
   public void onExplosionDestroy(World world, BlockPos pos, Explosion e) {
     super.onExplosionDestroy(world, pos, e);
-    explode(world, pos);
+    if (!world.isRemote) {
+      world.createExplosion(null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 3.0F, true);
+    }
   }
 
   public void onBlockClicked(World world, BlockPos pos, EntityPlayer entity) {
@@ -86,8 +81,9 @@ import net.minecraftforge.fml.relauncher.SideOnly;
   }
 
   private void explode(World world, BlockPos pos) {
-    if (!world.isRemote) {
-      world.createExplosion(null, pos.getX(), pos.getY(), pos.getZ(), 3.0F, true);
+    if (!world.isRemote && world.getBlockState(pos).getBlock() == this) {
+      world.setBlockToAir(pos);
+      world.createExplosion(null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 3.0F, true);
     }
   }
 }

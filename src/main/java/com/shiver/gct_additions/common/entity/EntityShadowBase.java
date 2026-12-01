@@ -86,10 +86,15 @@ public final class EntityShadowBase {
       }
     }
 
+    @Override
+    public boolean isPotionApplicable(net.minecraft.potion.PotionEffect potioneffectIn) {
+      return false;
+    }
+
     public void onEntityUpdate() {
       super.onEntityUpdate();
-      if (!this.world.isRemote) {
-        clearNearbyShadowBasePotions();
+      if (!this.world.isRemote && !this.getActivePotionEffects().isEmpty()) {
+        this.clearActivePotions();
       }
     }
 
@@ -108,14 +113,6 @@ public final class EntityShadowBase {
       if (entity != null) {
         entity.setLocationAndAngles(this.posX, this.posY + 1.0D, this.posZ, this.rotationYaw, this.rotationPitch);
         this.world.spawnEntity(entity);
-      }
-    }
-
-    private void clearNearbyShadowBasePotions() {
-      AxisAlignedBB area = new AxisAlignedBB(getPosition()).grow(64.0D);
-      for (ShadowBaseEntity entity : this.world.getEntitiesWithinAABB(ShadowBaseEntity.class, area,
-          entity -> entity.getDistanceSq(this) <= 4096.0D)) {
-        entity.clearActivePotions();
       }
     }
 

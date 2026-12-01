@@ -44,7 +44,7 @@ public final class GctAdditionsAddonBlocks {
     public static final Block ORDERED_FUSION_CORE = new GctAdditionsSimpleBlock("ordered_fusion_core", Material.ROCK, SoundType.STONE, 50.0F, 200000.0F, "pickaxe", 13, 1.0F, 0, true, false, "用它来聚合秩序之物！");
     public static final Block ORDERED_METAL_BLOCK = new GctAdditionsSimpleBlock("ordered_metal_block", Material.IRON, SoundType.METAL, 15.0F, 10.0F, "pickaxe", 4, 0.0F, 255, false, false, null);
     public static final Block ORICHALCOS_MACHINE_FRAME = new GctAdditionsSimpleBlock("orichalcos_machine_frame", Material.IRON, SoundType.METAL, 1.5F, 20.0F, "pickaxe", 2, 0.0F, 0, true, false, null);
-    public static final Block REDITRITE_BLOCK = new GctAdditionsSimpleBlock("reditrite_block", Material.IRON, SoundType.METAL, 15.0F, 10.0F, "pickaxe", 4, 0.0F, 255, false, false, null);
+    public static final Block REDITRITE_BLOCK = BlockReditriteBlock.block;
     public static final Block RELIFED_METAL_BLOCK = new GctAdditionsSimpleBlock("relifed_metal_block", Material.IRON, SoundType.METAL, 15.0F, 10.0F, "pickaxe", 4, 0.0F, 255, false, false, null);
     public static final Block RELIFED_WITHERIUM_BLOCK = new GctAdditionsSimpleBlock("relifed_witherium_block", Material.IRON, SoundType.METAL, 15.0F, 10.0F, "pickaxe", 4, 0.0F, 255, false, false, null);
     public static final Block RULED_DRACONIUM_BLOCK = new GctAdditionsSimpleBlock("ruled_draconium_block", Material.IRON, SoundType.METAL, 15.0F, 10.0F, "pickaxe", 4, 0.0F, 255, false, false, null);

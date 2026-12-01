@@ -21,6 +21,7 @@ import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
 import net.minecraft.entity.ai.EntityAIWander;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.util.DamageSource;
@@ -30,6 +31,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.registry.RegistryNamespaced;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -125,7 +127,9 @@ public final class EntityWeatherWaterRod {
     public void onEntityUpdate() {
       super.onEntityUpdate();
       if (!this.world.isRemote) {
-        clearColumn();
+        if (this.ticksExisted % 5 == 0) {
+          clearColumn();
+        }
         if (this.rand.nextDouble() < 0.001D) {
           setHealth(0.0F);
         }
@@ -133,12 +137,31 @@ public final class EntityWeatherWaterRod {
     }
 
     private void clearColumn() {
+      if (!ForgeEventFactory.getMobGriefingEvent(this.world, this)) {
+        return;
+      }
       BlockPos center = getPosition();
+      BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
       for (int dx = -1; dx <= 1; dx++) {
         for (int dz = -1; dz <= 1; dz++) {
+          int x = center.getX() + dx;
+          int z = center.getZ() + dz;
           for (int dy = 0; dy <= 16; dy++) {
-            if (this.world.getBlockState(new BlockPos(dx, dy, dz)).getBlockHardness(this.world, new BlockPos(dx, dy, dz)) != -1) {
-              this.world.setBlockToAir(center.add(dx, dy, dz));
+            int y = center.getY() + dy;
+            if (y < 0 || y >= 256) {
+              continue;
+            }
+            pos.setPos(x, y, z);
+            if (!this.world.isBlockLoaded(pos)) {
+              continue;
+            }
+            IBlockState state = this.world.getBlockState(pos);
+            if (state.getBlock().isAir(state, this.world, pos)) {
+              continue;
+            }
+            if (state.getBlockHardness(this.world, pos) >= 0.0F
+                && state.getBlock().canEntityDestroy(state, this.world, pos, this)) {
+              this.world.setBlockToAir(pos.toImmutable());
             }
           }
         }

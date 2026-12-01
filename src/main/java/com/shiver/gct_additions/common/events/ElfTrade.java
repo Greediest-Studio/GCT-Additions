@@ -15,16 +15,20 @@ public final class ElfTrade {
   }
 
   public static void run(Entity entity, World world, int x, int y, int z) {
+    if (world.isRemote) {
+      return;
+    }
     if (((entity instanceof EntityLivingBase) ? ((EntityLivingBase)entity).getHeldItemMainhand() : ItemStack.EMPTY)
-      .getItem() == (new ItemStack(GctAdditionsItems.ELF_PASSES, 1)).getItem()) {
-      if (entity instanceof EntityPlayer)
-        ((EntityPlayer)entity).inventory.clearMatchingItems((new ItemStack(GctAdditionsItems.ELF_PASSES, 1)).getItem(), -1, 1, null);
-      messageNearbyPlayers(world, x, y, z, "<精灵>这东西真不错！");
+      .getItem() == GctAdditionsItems.ELF_PASSES) {
       if (entity instanceof EntityPlayer) {
-        ItemStack _setstack = new ItemStack(GctAdditionsItems.NATURALLINE_SCRAP, 1);
-        _setstack.setCount(1);
-        ItemHandlerHelper.giveItemToPlayer((EntityPlayer)entity, _setstack);
+        EntityPlayer player = (EntityPlayer)entity;
+        if (!player.capabilities.isCreativeMode) {
+          player.inventory.clearMatchingItems(GctAdditionsItems.ELF_PASSES, -1, 1, null);
+        }
+        ItemStack reward = new ItemStack(GctAdditionsItems.NATURALLINE_SCRAP, 1);
+        ItemHandlerHelper.giveItemToPlayer(player, reward);
       }
+      messageNearbyPlayers(world, x, y, z, "<精灵>这东西真不错！");
     } else {
       messageNearbyPlayers(world, x, y, z, "<精灵>你似乎不能不劳而获呢。");
     }

@@ -146,7 +146,9 @@ public static class WorldProviderMod extends WorldProvider {
   }
 
   public static class TeleporterDimensionMod extends Teleporter {
-    private static final int PORTAL_SEARCH_RADIUS = 32;
+    private static final java.util.Map<WorldServer, TeleporterDimensionMod> TELEPORTER_CACHE =
+        DimensionPortalHelper.createTeleporterCache();
+    private static final int PORTAL_SEARCH_RADIUS = DimensionPortalHelper.PORTAL_SEARCH_RADIUS;
     private Vec3d lastPortalVec;
 
     private EnumFacing teleportDirection;
@@ -155,6 +157,14 @@ public static class WorldProviderMod extends WorldProvider {
       super(worldServer);
       this.lastPortalVec = lastPortalVec;
       this.teleportDirection = teleportDirection;
+    }
+
+    public static TeleporterDimensionMod getForWorld(WorldServer worldServer, Vec3d lastPortalVec, EnumFacing teleportDirection) {
+      TeleporterDimensionMod teleporter = DimensionPortalHelper.getOrCreateTeleporter(
+          TELEPORTER_CACHE, worldServer, ws -> new TeleporterDimensionMod(ws, lastPortalVec, teleportDirection));
+      teleporter.lastPortalVec = lastPortalVec;
+      teleporter.teleportDirection = teleportDirection;
+      return teleporter;
     }
 
     public boolean makePortal(Entity entityIn) {
@@ -192,13 +202,11 @@ public static class WorldProviderMod extends WorldProvider {
                       int j5 = j3 + l4;
                       int k5 = l2 + (k4 - 1) * i4 - j4 * l3;
                       blockpos$mutableblockpos.setPos(i5, j5, k5);
-                      if (l4 >= 0 || this.world.getBlockState((BlockPos)blockpos$mutableblockpos).getMaterial().isSolid()) {
-                        if (l4 >= 0 &&
-                          !this.world.isAirBlock((BlockPos)blockpos$mutableblockpos))
-                          continue label173;
-                        l4++;
+                      if ((l4 < 0 && !this.world.getBlockState((BlockPos)blockpos$mutableblockpos).getMaterial().isSolid())
+                          || (l4 >= 0 && !this.world.isAirBlock((BlockPos)blockpos$mutableblockpos))) {
+                        continue label173;
                       }
-                      continue label173;
+                      l4++;
                     }
                   }
                 }
@@ -235,13 +243,11 @@ public static class WorldProviderMod extends WorldProvider {
                       int i13 = i7 + j11;
                       int j13 = j6 + (j10 - 1) * j9;
                       blockpos$mutableblockpos.setPos(j12, i13, j13);
-                      if (j11 >= 0 || this.world.getBlockState((BlockPos)blockpos$mutableblockpos).getMaterial().isSolid()) {
-                        if (j11 >= 0 &&
-                          !this.world.isAirBlock((BlockPos)blockpos$mutableblockpos))
-                          continue label170;
-                        j11++;
+                      if ((j11 < 0 && !this.world.getBlockState((BlockPos)blockpos$mutableblockpos).getMaterial().isSolid())
+                          || (j11 >= 0 && !this.world.isAirBlock((BlockPos)blockpos$mutableblockpos))) {
+                        continue label170;
                       }
-                      continue label170;
+                      j11++;
                     }
                   }
                   double d6 = i7 + 0.5D - entityIn.posY;
@@ -344,70 +350,9 @@ public static class WorldProviderMod extends WorldProvider {
     }
 
     public boolean placeInExistingPortal(Entity entityIn, float rotationYaw) {
-      double d0 = -1.0D;
-      int j = MathHelper.floor(entityIn.posX);
-      int k = MathHelper.floor(entityIn.posZ);
-      boolean flag = true;
-      BlockPos blockpos = BlockPos.ORIGIN;
-      long l = ChunkPos.asLong(j, k);
-      if (this.destinationCoordinateCache.containsKey(l)) {
-        Teleporter.PortalPosition teleporter$portalposition = (Teleporter.PortalPosition)this.destinationCoordinateCache.get(l);
-        d0 = 0.0D;
-        blockpos = teleporter$portalposition;
-        teleporter$portalposition.lastUpdateTime = this.world.getTotalWorldTime();
-        flag = false;
-      } else {
-        BlockPos blockpos3 = new BlockPos(entityIn);
-        int minChunkX = (j - PORTAL_SEARCH_RADIUS) >> 4;
-        int maxChunkX = (j + PORTAL_SEARCH_RADIUS) >> 4;
-        int minChunkZ = (k - PORTAL_SEARCH_RADIUS) >> 4;
-        int maxChunkZ = (k + PORTAL_SEARCH_RADIUS) >> 4;
-
-        BlockPos.MutableBlockPos mpos = new BlockPos.MutableBlockPos();
-        for (int cx = minChunkX; cx <= maxChunkX; cx++) {
-          for (int cz = minChunkZ; cz <= maxChunkZ; cz++) {
-            if (!this.world.getChunkProvider().chunkExists(cx, cz)) {
-              continue;
-            }
-            Chunk chunk = this.world.getChunk(cx, cz);
-            ExtendedBlockStorage[] storage = chunk.getBlockStorageArray();
-            int startX = Math.max(j - PORTAL_SEARCH_RADIUS, cx << 4);
-            int endX = Math.min(j + PORTAL_SEARCH_RADIUS, (cx << 4) + 15);
-            int startZ = Math.max(k - PORTAL_SEARCH_RADIUS, cz << 4);
-            int endZ = Math.min(k + PORTAL_SEARCH_RADIUS, (cz << 4) + 15);
-
-            for (int bx = startX; bx <= endX; bx++) {
-              for (int bz = startZ; bz <= endZ; bz++) {
-                for (int sec = storage.length - 1; sec >= 0; sec--) {
-                  if (storage[sec] == Chunk.NULL_BLOCK_STORAGE) {
-                    continue;
-                  }
-                  int topY = (sec << 4) + 15;
-                  int botY = sec << 4;
-                  for (int by = topY; by >= botY; by--) {
-                    mpos.setPos(bx, by, bz);
-                    if (chunk.getBlockState(mpos).getBlock() == WorldEverheaven.portal) {
-                      while (by > 0 && chunk.getBlockState(bx, by - 1, bz).getBlock() == WorldEverheaven.portal) {
-                        by--;
-                      }
-                      BlockPos portalBottom = new BlockPos(bx, by, bz);
-                      double dist = portalBottom.distanceSq(blockpos3);
-                      if (d0 < 0.0D || dist < d0) {
-                        d0 = dist;
-                        blockpos = portalBottom;
-                      }
-                      break;
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-      if (d0 >= 0.0D) {
-        if (flag)
-          this.destinationCoordinateCache.put(l, new Teleporter.PortalPosition(blockpos, this.world.getTotalWorldTime()));
+      BlockPos blockpos = DimensionPortalHelper.findOrCacheExistingPortal(
+          this, this.world, this.destinationCoordinateCache, WorldEverheaven.portal, entityIn);
+      if (blockpos != null) {
         double d5 = blockpos.getX() + 0.5D;
         double d7 = blockpos.getZ() + 0.5D;
         BlockPattern.PatternHelper blockpattern$patternhelper = WorldEverheaven.portal.createPatternHelper((World)this.world, blockpos);
@@ -582,7 +527,7 @@ public static class WorldProviderMod extends WorldProvider {
         DimensionManager.initDimension(dimid);
         targetWorld = DimensionManager.getWorld(dimid);
       }
-      return new WorldEverheaven.TeleporterDimensionMod(targetWorld, new Vec3d(d1, d2, 0.0D), bph.getForwards());
+      return WorldEverheaven.TeleporterDimensionMod.getForWorld(targetWorld, new Vec3d(d1, d2, 0.0D), bph.getForwards());
     }
 
     public static class Size {
@@ -865,7 +810,7 @@ public static class WorldProviderMod extends WorldProvider {
             d4 += f;
             int k1 = 2;
             if (j1 > p_185963_6_ / 2 - k1) {
-              double d6 = ((j1 - p_185963_6_ / 2 - k1) / 64.0F);
+              double d6 = ((j1 - (p_185963_6_ / 2 - k1)) / 64.0F);
               d6 = MathHelper.clamp(d6, 0.0D, 1.0D);
               d4 = d4 * (1.0D - d6) + -3000.0D * d6;
             }

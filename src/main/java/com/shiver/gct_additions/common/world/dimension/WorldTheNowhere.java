@@ -138,6 +138,8 @@ public class WorldTheNowhere {
 
   public static class TeleporterDimensionMod extends Teleporter
     {
+        private static final java.util.Map<WorldServer, TeleporterDimensionMod> TELEPORTER_CACHE =
+            DimensionPortalHelper.createTeleporterCache();
         private Vec3d lastPortalVec;
         private EnumFacing teleportDirection;
         
@@ -145,6 +147,14 @@ public class WorldTheNowhere {
             super(worldServer);
             this.lastPortalVec = lastPortalVec;
             this.teleportDirection = teleportDirection;
+        }
+
+        public static TeleporterDimensionMod getForWorld(final WorldServer worldServer, final Vec3d lastPortalVec, final EnumFacing teleportDirection) {
+            final TeleporterDimensionMod teleporter = DimensionPortalHelper.getOrCreateTeleporter(
+                TELEPORTER_CACHE, worldServer, ws -> new TeleporterDimensionMod(ws, lastPortalVec, teleportDirection));
+            teleporter.lastPortalVec = lastPortalVec;
+            teleporter.teleportDirection = teleportDirection;
+            return teleporter;
         }
         
         public boolean makePortal(final Entity entityIn) {
@@ -293,6 +303,9 @@ public class WorldTheNowhere {
                     }
                 }
             }
+            this.destinationCoordinateCache.put(
+                ChunkPos.asLong(j, l),
+                new Teleporter.PortalPosition(new BlockPos(i8, k7, k8), this.world.getTotalWorldTime()));
             return true;
         }
         
@@ -328,45 +341,9 @@ public class WorldTheNowhere {
         }
         
         public boolean placeInExistingPortal(final Entity entityIn, final float rotationYaw) {
-            final int i = 128;
-            double d0 = -1.0;
-            final int j = MathHelper.floor(entityIn.posX);
-            final int k = MathHelper.floor(entityIn.posZ);
-            boolean flag = true;
-            BlockPos blockpos = BlockPos.ORIGIN;
-            final long l = ChunkPos.asLong(j, k);
-            if (this.destinationCoordinateCache.containsKey(l)) {
-                final Teleporter.PortalPosition teleporter$portalposition = (Teleporter.PortalPosition)this.destinationCoordinateCache.get(l);
-                d0 = 0.0;
-                blockpos = (BlockPos)teleporter$portalposition;
-                teleporter$portalposition.lastUpdateTime = this.world.getTotalWorldTime();
-                flag = false;
-            }
-            else {
-                final BlockPos blockpos2 = new BlockPos(entityIn);
-                for (int i2 = -128; i2 <= 128; ++i2) {
-                    for (int j2 = -128; j2 <= 128; ++j2) {
-                        BlockPos blockpos4;
-                        for (BlockPos blockpos3 = blockpos2.add(i2, this.world.getActualHeight() - 1 - blockpos2.getY(), j2); blockpos3.getY() >= 0; blockpos3 = blockpos4) {
-                            blockpos4 = blockpos3.down();
-                            if (this.world.getBlockState(blockpos3).getBlock() == WorldTheNowhere.portal) {
-                                for (blockpos4 = blockpos3.down(); this.world.getBlockState(blockpos4).getBlock() == WorldTheNowhere.portal; blockpos4 = blockpos4.down()) {
-                                    blockpos3 = blockpos4;
-                                }
-                                final double d2 = blockpos3.distanceSq((Vec3i)blockpos2);
-                                if (d0 < 0.0 || d2 < d0) {
-                                    d0 = d2;
-                                    blockpos = blockpos3;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if (d0 >= 0.0) {
-                if (flag) {
-                    this.destinationCoordinateCache.put(l, new Teleporter.PortalPosition(blockpos, this.world.getTotalWorldTime()));
-                }
+            final BlockPos blockpos = DimensionPortalHelper.findOrCacheExistingPortal(
+                this, this.world, this.destinationCoordinateCache, WorldTheNowhere.portal, entityIn);
+            if (blockpos != null) {
                 double d3 = blockpos.getX() + 0.5;
                 double d4 = blockpos.getZ() + 0.5;
                 final BlockPattern.PatternHelper blockpattern$patternhelper = WorldTheNowhere.portal.createPatternHelper((World)this.world, blockpos);
@@ -541,7 +518,7 @@ public class WorldTheNowhere {
             double d2 = (bph.getForwards().getAxis() == EnumFacing.Axis.X) ? entity.posZ : entity.posX;
             d2 = Math.abs(MathHelper.pct(d2 - (double)((bph.getForwards().rotateY().getAxisDirection() == EnumFacing.AxisDirection.NEGATIVE) ? 1 : 0), d0, d0 - bph.getWidth()));
             final double d3 = MathHelper.pct(entity.posY - 1.0, (double)bph.getFrontTopLeft().getY(), (double)(bph.getFrontTopLeft().getY() - bph.getHeight()));
-            return new TeleporterDimensionMod(entity.getServer().getWorld(dimid), new Vec3d(d2, d3, 0.0), bph.getForwards());
+            return TeleporterDimensionMod.getForWorld(entity.getServer().getWorld(dimid), new Vec3d(d2, d3, 0.0), bph.getForwards());
         }
         
         public static class Size

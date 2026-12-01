@@ -20,9 +20,14 @@ public final class SeekAltarOnBlockRightClicked {
     }
 
     public static void run(Entity entity, World world, int x, int y, int z) {
+        if (world.isRemote) {
+            return;
+        }
         BlockPos altarPos = new BlockPos(x, y, z);
         TileEntity altar = world.getTileEntity(altarPos);
-        if (altar == null || !altar.getTileData().getBoolean("active") || altar.getTileData().getBoolean("work")) {
+        if (altar == null || altar.getTileData().getBoolean("work")
+                || !altar.getTileData().getString("recipeName").isEmpty()
+                || !SeekAltarUpdateTick.hasSeekFinders(world, altarPos)) {
             return;
         }
 
@@ -30,13 +35,17 @@ public final class SeekAltarOnBlockRightClicked {
         String recipeName = getOreRecipe(blockAbove);
         if (recipeName == null && isHolding(entity, GctAdditionsItems.SOUL_STEALER_SCROLL)) {
             recipeName = "zjarugoth_summon";
-            if (!world.isRemote && entity instanceof EntityPlayer) {
-                ((EntityPlayer) entity).inventory.clearMatchingItems(GctAdditionsItems.SOUL_STEALER_SCROLL, -1, 1, null);
+            if (entity instanceof EntityPlayer && !((EntityPlayer) entity).capabilities.isCreativeMode) {
+                ((EntityPlayer) entity).getHeldItemMainhand().shrink(1);
             }
         }
 
-        if (recipeName != null && !world.isRemote) {
+        if (recipeName != null) {
+            altar.getTileData().setBoolean("active", true);
+            altar.getTileData().setBoolean("work", true);
+            altar.getTileData().setDouble("timer", 0.0D);
             altar.getTileData().setString("recipeName", recipeName);
+            altar.markDirty();
             world.notifyBlockUpdate(altarPos, world.getBlockState(altarPos), world.getBlockState(altarPos), 3);
         }
     }

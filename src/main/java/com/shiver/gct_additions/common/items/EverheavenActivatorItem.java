@@ -51,19 +51,16 @@ public class EverheavenActivatorItem extends Item {
             return EnumActionResult.SUCCESS;
         }
 
-        for (EnumFacing direction : EnumFacing.values()) {
-            WorldEverheaven.portal.portalSpawn(world, clickedPos.offset(direction));
-        }
-        return hasPortalNear(world, clickedPos) ? EnumActionResult.SUCCESS : EnumActionResult.FAIL;
-    }
-
-    private boolean hasPortalNear(World world, BlockPos center) {
         Block portal = WorldEverheaven.portal;
-        for (BlockPos pos : BlockPos.getAllInBox(center.add(-24, -2, -24), center.add(24, 22, 24))) {
-            if (world.getBlockState(pos).getBlock() == portal) {
-                return true;
+        boolean spawned = false;
+        for (EnumFacing direction : EnumFacing.values()) {
+            BlockPos offset = clickedPos.offset(direction);
+            boolean hadPortal = world.getBlockState(offset).getBlock() == portal;
+            WorldEverheaven.portal.portalSpawn(world, offset);
+            if (!hadPortal && world.getBlockState(offset).getBlock() == portal) {
+                spawned = true;
             }
         }
-        return false;
+        return spawned ? EnumActionResult.SUCCESS : EnumActionResult.FAIL;
     }
 }

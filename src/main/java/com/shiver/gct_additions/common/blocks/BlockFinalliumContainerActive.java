@@ -60,6 +60,7 @@ public class BlockFinalliumContainerActive extends Block implements ITileEntityP
                 new ModelResourceLocation("gct_additions:finallium_container_active", "inventory"));
     }
 
+    @SideOnly(Side.CLIENT)
     @Override
     public void addInformation(ItemStack itemstack, World world, List<String> list, ITooltipFlag flag) {
         super.addInformation(itemstack, world, list, flag);

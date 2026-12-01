@@ -42,13 +42,30 @@ public final class SenterianSummonerSummon
     }
 
     private static void clearSummonArea(World world, BlockPos center) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        net.minecraft.block.state.IBlockState air = Blocks.AIR.getDefaultState();
         for (int dx = -5; dx <= 5; dx++) {
             for (int dy = -1; dy <= 17; dy++) {
+                int y = center.getY() + dy;
+                if (y < 0 || y >= 256) {
+                    continue;
+                }
                 for (int dz = -5; dz <= 5; dz++) {
-                    BlockPos pos = center.add(dx, dy, dz);
-                    if (world.getBlockState(pos).getBlock() != Blocks.AIR) {
-                        world.setBlockToAir(pos);
+                    if (dx == 0 && dy == 0 && dz == 0) {
+                        continue;
                     }
+                    pos.setPos(center.getX() + dx, y, center.getZ() + dz);
+                    if (!world.isBlockLoaded(pos)) {
+                        continue;
+                    }
+                    net.minecraft.block.state.IBlockState state = world.getBlockState(pos);
+                    if (state.getBlock().isAir(state, world, pos)) {
+                        continue;
+                    }
+                    if (state.getBlockHardness(world, pos) < 0.0F || world.getTileEntity(pos) != null) {
+                        continue;
+                    }
+                    world.setBlockState(pos.toImmutable(), air, 2);
                 }
             }
         }

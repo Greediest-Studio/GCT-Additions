@@ -30,25 +30,30 @@ public class BlockReditriteCobblestone extends Block {
 
 
 
+    @Override
+    public boolean canSilkHarvest(World world, BlockPos pos, IBlockState state, EntityPlayer player) {
+        return false;
+    }
+
     public int quantityDropped(final Random random) {
     return 0;
     }
 
     public boolean removedByPlayer(final IBlockState state, final World world, final BlockPos pos, final EntityPlayer entity, final boolean willHarvest) {
     final boolean retval = super.removedByPlayer(state, world, pos, entity, willHarvest);
-    if (world.rand.nextDouble() < 0.9D) {
-        if (!world.isRemote && !entity.capabilities.isCreativeMode) {
-            EntityItem item = new EntityItem(world, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
-                    new ItemStack(BlockReditriteCobblestone.block));
-            item.setPickupDelay(10);
-            world.spawnEntity(item);
+    if (!world.isRemote && retval && (entity == null || !entity.capabilities.isCreativeMode)) {
+        if (world.rand.nextDouble() < 0.9D) {
+            if (willHarvest) {
+                EntityItem item = new EntityItem(world, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
+                        new ItemStack(BlockReditriteCobblestone.block));
+                item.setPickupDelay(10);
+                world.spawnEntity(item);
+            }
+        } else if (world.rand.nextDouble() < 0.5D) {
+            world.createExplosion(null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 4.0F, true);
+        } else {
+            world.setBlockState(pos, Blocks.LAVA.getDefaultState(), 3);
         }
-    } else if (world.rand.nextDouble() < 0.5D) {
-        if (!world.isRemote) {
-            world.createExplosion(null, pos.getX(), pos.getY(), pos.getZ(), 4.0F, true);
-        }
-    } else {
-        world.setBlockState(pos, Blocks.LAVA.getDefaultState(), 3);
     }
     return retval;
     }

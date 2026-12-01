@@ -45,7 +45,7 @@ public class CommandGamemode0 implements ICommand {
 
     @Override
     public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
-        return true;
+        return sender.canUseCommand(2, getName());
     }
 
     @Override

@@ -11,23 +11,31 @@ import com.shiver.gct_additions.misc.GctAdditionsCreativeTab;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.Block;
+import com.shiver.gct_additions.Tags;
+import net.minecraft.util.ResourceLocation;
 public class BlockReditriteBlock extends Block {
     public static final Block block = new BlockReditriteBlock();
 
     public BlockReditriteBlock() {
-    super(Material.ROCK);
+    super(Material.IRON);
+    this.setRegistryName(new ResourceLocation(Tags.MOD_ID, "reditrite_block"));
     this.setTranslationKey("reditrite_block");
-    this.setSoundType(SoundType.STONE);
-    this.setHarvestLevel("pickaxe", 6);
-    this.setHardness(50.0f);
-    this.setResistance(4000.0f);
+    this.setSoundType(SoundType.METAL);
+    this.setHarvestLevel("pickaxe", 4);
+    this.setHardness(15.0f);
+    this.setResistance(10.0f);
     this.setLightLevel(0.0f);
-    this.setLightOpacity(15);
+    this.setLightOpacity(255);
     this.setCreativeTab(GctAdditionsCreativeTab.TAB);
 
     }
 
 
+
+    @Override
+    public boolean canSilkHarvest(World world, BlockPos pos, IBlockState state, EntityPlayer player) {
+        return false; // Drops are handled by removedByPlayer, including the chance to transform.
+    }
 
     public int quantityDropped(final Random random) {
     return 0;
@@ -35,15 +43,17 @@ public class BlockReditriteBlock extends Block {
 
     public boolean removedByPlayer(final IBlockState state, final World world, final BlockPos pos, final EntityPlayer entity, final boolean willHarvest) {
     final boolean retval = super.removedByPlayer(state, world, pos, entity, willHarvest);
-    if (world.rand.nextDouble() < 0.25D) {
-        if (!world.isRemote && !entity.capabilities.isCreativeMode) {
-            EntityItem item = new EntityItem(world, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
-                    new ItemStack(BlockReditriteBlock.block));
-            item.setPickupDelay(10);
-            world.spawnEntity(item);
+    if (!world.isRemote && retval && (entity == null || !entity.capabilities.isCreativeMode)) {
+        if (world.rand.nextDouble() < 0.25D) {
+            if (willHarvest) {
+                EntityItem item = new EntityItem(world, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
+                        new ItemStack(BlockReditriteBlock.block));
+                item.setPickupDelay(10);
+                world.spawnEntity(item);
+            }
+        } else {
+            world.setBlockState(pos, BlockReditriteCobblestone.block.getDefaultState(), 3);
         }
-    } else {
-        world.setBlockState(pos, BlockReditriteCobblestone.block.getDefaultState(), 3);
     }
     return retval;
     }

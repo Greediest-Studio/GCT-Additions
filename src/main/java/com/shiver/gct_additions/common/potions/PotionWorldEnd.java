@@ -9,6 +9,7 @@ import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.potion.PotionType;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -38,17 +39,25 @@ public class PotionWorldEnd extends Potion {
 
     @Override
     public void performEffect(EntityLivingBase entity, int amplifier) {
-        for (Potion potion : BUFFS) {
-            PotionEffect current = entity.getActivePotionEffect(potion);
-            if (current == null || current.getDuration() <= 2) {
-                entity.addPotionEffect(new PotionEffect(potion, 5, 255, false, false));
-            }
+        if (entity.world.isRemote || !(entity.world instanceof WorldServer)) {
+            return;
         }
+        PotionDeferredEffects.enqueue(entity.world, () -> {
+            if (!entity.isEntityAlive()) {
+                return;
+            }
+            for (Potion buff : BUFFS) {
+                PotionEffect current = entity.getActivePotionEffect(buff);
+                if (current == null || current.getDuration() <= 40) {
+                    entity.addPotionEffect(new PotionEffect(buff, 80, 255, false, false));
+                }
+            }
+        });
     }
 
     @Override
     public boolean isReady(int duration, int amplifier) {
-        return true;
+        return duration % 40 == 0 || duration == 1;
     }
 
     @SideOnly(Side.CLIENT)

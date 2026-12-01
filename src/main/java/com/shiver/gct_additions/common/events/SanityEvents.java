@@ -7,13 +7,11 @@ import com.shiver.gct_additions.common.entity.EntityDarkerLesserShoggoth;
 import com.shiver.gct_additions.common.entity.EntityMixtureShoggoth;
 import com.shiver.gct_additions.common.entity.EntityRemnantWandering;
 import com.shiver.gct_additions.common.entity.EntityShadowBase;
+import com.shiver.gct_additions.common.compat.AbyssalCraftCompat;
 import com.shiver.gct_additions.common.network.SanitySyncMessage;
 import com.shiver.gct_additions.network.GctAdditionsNetwork;
-import com.shinoow.abyssalcraft.api.entity.IAntiEntity;
-import com.shinoow.abyssalcraft.api.entity.ICoraliumEntity;
-import com.shinoow.abyssalcraft.api.entity.IDreadEntity;
-import com.shinoow.abyssalcraft.api.entity.IOmotholEntity;
 import net.darkhax.gamestages.GameStageHelper;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLiving;
@@ -342,11 +340,10 @@ public final class SanityEvents {
 
     private static boolean isAbyssalCraftEntity(Entity target) {
         ResourceLocation id = EntityList.getKey(target);
-        return id != null && "abyssalcraft".equals(id.getNamespace())
-                || target instanceof IAntiEntity
-                || target instanceof ICoraliumEntity
-                || target instanceof IDreadEntity
-                || target instanceof IOmotholEntity;
+        if (id != null && "abyssalcraft".equals(id.getNamespace())) {
+            return true;
+        }
+        return Loader.isModLoaded("abyssalcraft") && AbyssalCraftCompat.isAbyssalCraftApiEntity(target);
     }
 
     private static boolean isBossEntity(Entity target) {

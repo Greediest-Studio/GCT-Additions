@@ -116,12 +116,12 @@ public final class GuiEarthbound {
       if (stack.isStackable())
         while (!stack.isEmpty() && (
           reverseDirection ? (
-          i < startIndex) : (
+          i >= startIndex) : (
 
-          i >= endIndex))) {
+          i < endIndex))) {
           Slot slot = this.inventorySlots.get(i);
           ItemStack itemstack = slot.getStack();
-          if (slot.isItemValid(itemstack) && !itemstack.isEmpty() && itemstack.getItem() == stack.getItem() && (
+          if (slot.isItemValid(stack) && !itemstack.isEmpty() && itemstack.getItem() == stack.getItem() && (
             !stack.getHasSubtypes() || stack.getMetadata() == itemstack.getMetadata()) &&
             ItemStack.areItemStackTagsEqual(stack, itemstack)) {
             int j = itemstack.getCount() + stack.getCount();
@@ -151,9 +151,9 @@ public final class GuiEarthbound {
           i = startIndex;
         }
         while (reverseDirection ? (
-          i < startIndex) : (
+          i >= startIndex) : (
 
-          i >= endIndex)) {
+          i < endIndex)) {
           Slot slot1 = this.inventorySlots.get(i);
           ItemStack itemstack1 = slot1.getStack();
           if (itemstack1.isEmpty() && slot1.isItemValid(stack)) {

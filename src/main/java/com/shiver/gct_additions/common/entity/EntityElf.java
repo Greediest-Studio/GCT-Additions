@@ -105,11 +105,12 @@ public final class EntityElf {
 
     public boolean processInteract(EntityPlayer entity, EnumHand hand) {
       super.processInteract(entity, hand);
-      int x = (int)this.posX;
-      int y = (int)this.posY;
-      int z = (int)this.posZ;
-      ItemStack itemstack = entity.getHeldItem(hand);
-      ElfTrade.run(entity, this.world, x, y, z);
+      if (!this.world.isRemote && hand == EnumHand.MAIN_HAND) {
+        int x = (int)this.posX;
+        int y = (int)this.posY;
+        int z = (int)this.posZ;
+        ElfTrade.run(entity, this.world, x, y, z);
+      }
       return true;
     }
 

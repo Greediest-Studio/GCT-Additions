@@ -21,7 +21,6 @@ import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIAttackMelee;
 import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
 import net.minecraft.entity.ai.EntityAILookIdle;
@@ -93,38 +92,7 @@ public final class EntityZjarugoth {
 
     protected void initEntityAI() {
       super.initEntityAI();
-      this.tasks.addTask(1, new EntityAIBase() {
-            public boolean shouldExecute() {
-              if (EntityZjarugoth.ZjarugothEntity.this.getAttackTarget() != null && !EntityZjarugoth.ZjarugothEntity.this.getMoveHelper().isUpdating())
-                return true;
-              return false;
-            }
-
-            public boolean shouldContinueExecuting() {
-              return (EntityZjarugoth.ZjarugothEntity.this.getMoveHelper().isUpdating() && EntityZjarugoth.ZjarugothEntity.this.getAttackTarget() != null && EntityZjarugoth.ZjarugothEntity.this.getAttackTarget().isEntityAlive());
-            }
-
-            public void startExecuting() {
-              EntityLivingBase livingentity = EntityZjarugoth.ZjarugothEntity.this.getAttackTarget();
-              Vec3d vec3d = livingentity.getPositionEyes(1.0F);
-              EntityZjarugoth.ZjarugothEntity.this.moveHelper.setMoveTo(vec3d.x, vec3d.y, vec3d.z, 5.0D);
-            }
-
-            public void updateTask() {
-              EntityLivingBase livingentity = EntityZjarugoth.ZjarugothEntity.this.getAttackTarget();
-              double d0 = EntityZjarugoth.ZjarugothEntity.this.getDistanceSq((Entity)livingentity);
-              if (d0 <= getAttackReachSq(livingentity)) {
-                EntityZjarugoth.ZjarugothEntity.this.attackEntityAsMob((Entity)livingentity);
-              } else if (d0 < 256.0D) {
-                Vec3d vec3d = livingentity.getPositionEyes(1.0F);
-                EntityZjarugoth.ZjarugothEntity.this.moveHelper.setMoveTo(vec3d.x, vec3d.y, vec3d.z, 5.0D);
-              }
-            }
-
-            protected double getAttackReachSq(EntityLivingBase attackTarget) {
-              return EntityZjarugoth.ZjarugothEntity.this.width * 1.5D * EntityZjarugoth.ZjarugothEntity.this.height * 1.5D + attackTarget.height;
-            }
-          });
+      this.tasks.addTask(1, new EntityAIFlyingChaseAttack(this, 5.0D, Double.POSITIVE_INFINITY));
       this.tasks.addTask(2, (EntityAIBase)new EntityAIWander((EntityCreature)this, 3.0D, 20) {
             protected Vec3d getPosition() {
               Random random = EntityZjarugoth.ZjarugothEntity.this.getRNG();
@@ -134,7 +102,6 @@ public final class EntityZjarugoth {
               return new Vec3d(dir_x, dir_y, dir_z);
             }
           });
-      this.tasks.addTask(3, (EntityAIBase)new EntityAIAttackMelee((EntityCreature)this, 1.6D, false));
       this.tasks.addTask(4, (EntityAIBase)new EntityAILookIdle((EntityLiving)this));
       this.targetTasks.addTask(5, (EntityAIBase)new EntityAINearestAttackableTarget((EntityCreature)this, EntityPlayer.class, false, false));
       this.targetTasks.addTask(6, (EntityAIBase)new EntityAIHurtByTarget((EntityCreature)this, false, new Class[0]));
@@ -234,10 +201,14 @@ public final class EntityZjarugoth {
       int x = (int)this.posX + (this.rand.nextBoolean() ? 6 : -6) + this.rand.nextInt(10);
       int y = (int)this.posY - 5 + this.rand.nextInt(10);
       int z = (int)this.posZ + (this.rand.nextBoolean() ? 6 : -6) + this.rand.nextInt(10);
-      this.world.createExplosion(null, x, y, z, 4.0F, true);
+      boolean mobGriefing = net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(this.world, this);
+      this.world.createExplosion(null, x, y, z, 4.0F, mobGriefing);
     }
 
     private void placeBlueFireRing() {
+      if (!net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(this.world, this)) {
+        return;
+      }
       BlockPos center = getPosition().up(6);
       int[][] offsets = {
           { 3, 0 }, { 3, 1 }, { 3, -1 }, { -3, 0 }, { -3, 1 }, { -3, -1 },
@@ -245,7 +216,11 @@ public final class EntityZjarugoth {
           { 2, 2 }, { -2, 2 }, { 2, -2 }, { -2, -2 }
       };
       for (int[] offset : offsets) {
-        this.world.setBlockState(center.add(offset[0], 0, offset[1]), BlockBlueFire.block.getDefaultState(), 3);
+        BlockPos pos = center.add(offset[0], 0, offset[1]);
+        if (pos.getY() >= 0 && pos.getY() < 256 && this.world.isBlockLoaded(pos)
+            && this.world.getBlockState(pos).getBlock().isReplaceable(this.world, pos)) {
+          this.world.setBlockState(pos, BlockBlueFire.block.getDefaultState(), 3);
+        }
       }
     }
 

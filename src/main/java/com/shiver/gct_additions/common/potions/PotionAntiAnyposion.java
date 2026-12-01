@@ -6,8 +6,11 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.potion.PotionType;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -26,12 +29,29 @@ public class PotionAntiAnyposion extends Potion {
 
     @Override
     public void performEffect(EntityLivingBase entity, int amplifier) {
-        entity.clearActivePotions();
+        if (entity.world.isRemote || !(entity.world instanceof WorldServer)) {
+            return;
+        }
+        PotionDeferredEffects.enqueue(entity.world, () -> {
+            if (!entity.isEntityAlive()) {
+                return;
+            }
+            List<Potion> toRemove = new ArrayList<>();
+            for (PotionEffect effect : entity.getActivePotionEffects()) {
+                Potion active = effect.getPotion();
+                if (active != PotionAntiAnyposion.potion && active.isBadEffect()) {
+                    toRemove.add(active);
+                }
+            }
+            for (Potion bad : toRemove) {
+                entity.removePotionEffect(bad);
+            }
+        });
     }
 
     @Override
     public boolean isReady(int duration, int amplifier) {
-        return true;
+        return duration % 10 == 0 || duration == 1;
     }
 
     @SideOnly(Side.CLIENT)

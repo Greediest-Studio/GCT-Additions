@@ -26,13 +26,13 @@ public final class GctAdditionsLifecycle {
     }
 
     public static void preInit(FMLPreInitializationEvent event) {
-        GameRegistry.registerWorldGenerator(new GctAdditionsStructureGenerator(), 5);
         NetworkRegistry.INSTANCE.registerGuiHandler(GctAdditions.INSTANCE, new GctAdditionsGuiHandler());
 
         GctAdditionsContent.preInit(event);
         GctAdditionsTileEntities.register();
         StarlandStructures.registerLoot();
         GctAdditionsDimensions.registerDimensions();
+        GameRegistry.registerWorldGenerator(new GctAdditionsStructureGenerator(), 5);
         GctAdditionsMessages.register();
         GctAdditionsGuiNetwork.registerMessages();
         MinecraftForge.EVENT_BUS.register(new GctAdditionsVariableEvents());

@@ -47,9 +47,7 @@ public final class GctAdditionsVariables {
 
         public void syncData(World world) {
             markDirty();
-            if (world.isRemote) {
-                GctAdditionsNetwork.CHANNEL.sendToServer(new WorldSavedDataSyncMessage(0, this));
-            } else {
+            if (!world.isRemote) {
                 GctAdditionsNetwork.CHANNEL.sendToAll(new WorldSavedDataSyncMessage(0, this));
             }
         }
@@ -86,9 +84,7 @@ public final class GctAdditionsVariables {
 
         public void syncData(World world) {
             markDirty();
-            if (world.isRemote) {
-                GctAdditionsNetwork.CHANNEL.sendToServer(new WorldSavedDataSyncMessage(1, this));
-            } else {
+            if (!world.isRemote) {
                 GctAdditionsNetwork.CHANNEL.sendToDimension(new WorldSavedDataSyncMessage(1, this),
                         world.provider.getDimension());
             }
@@ -127,7 +123,10 @@ public final class GctAdditionsVariables {
         public void fromBytes(ByteBuf buf) {
             type = buf.readInt();
             data = type == 0 ? new MapVariables() : new WorldVariables();
-            data.readFromNBT(ByteBufUtils.readTag(buf));
+            NBTTagCompound nbt = ByteBufUtils.readTag(buf);
+            if (nbt != null) {
+                data.readFromNBT(nbt);
+            }
         }
     }
 
@@ -135,26 +134,16 @@ public final class GctAdditionsVariables {
             implements IMessageHandler<WorldSavedDataSyncMessage, IMessage> {
         @Override
         public IMessage onMessage(WorldSavedDataSyncMessage message, MessageContext context) {
-            if (context.side == Side.SERVER) {
-                context.getServerHandler().player.getServerWorld()
-                        .addScheduledTask(() -> syncData(message, context.side, context.getServerHandler().player.world));
-            } else {
-                ClientTasks.schedule(() -> syncData(message, context.side, ClientTasks.getClientWorld()));
+            if (context.side != Side.CLIENT || message.data == null) {
+                return null;
             }
+            ClientTasks.schedule(() -> syncData(message, ClientTasks.getClientWorld()));
             return null;
         }
 
-        private void syncData(WorldSavedDataSyncMessage message, Side side, World world) {
+        private void syncData(WorldSavedDataSyncMessage message, World world) {
             if (world == null) {
                 return;
-            }
-            if (side == Side.SERVER) {
-                message.data.markDirty();
-                if (message.type == 0) {
-                    GctAdditionsNetwork.CHANNEL.sendToAll(message);
-                } else {
-                    GctAdditionsNetwork.CHANNEL.sendToDimension(message, world.provider.getDimension());
-                }
             }
             if (message.type == 0) {
                 world.getMapStorage().setData(MapVariables.DATA_NAME, message.data);

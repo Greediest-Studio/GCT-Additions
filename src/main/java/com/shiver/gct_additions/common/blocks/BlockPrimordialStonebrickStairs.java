@@ -22,4 +22,9 @@ import net.minecraft.item.Item;
     setLightOpacity(255);
     setCreativeTab(GctAdditionsCreativeTab.TAB);
   }
+
+  @Override
+  public float getExplosionResistance(net.minecraft.entity.Entity exploder) {
+    return this.blockResistance / 5.0F;
+  }
 }

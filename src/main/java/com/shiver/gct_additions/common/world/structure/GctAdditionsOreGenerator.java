@@ -11,7 +11,6 @@ import com.shiver.gct_additions.common.blocks.BlockManaStraw;
 import com.shiver.gct_additions.common.blocks.BlockManaStrawSmall;
 import com.shiver.gct_additions.common.blocks.BlockNyralathotepiumOreComplex;
 import com.shiver.gct_additions.common.blocks.BlockOrderCrystalOre;
-import com.shiver.gct_additions.common.blocks.BlockOrderLiquid;
 import com.shiver.gct_additions.common.blocks.BlockOrderStone;
 import com.shiver.gct_additions.common.blocks.BlockOrichalcosOre;
 import com.shiver.gct_additions.common.blocks.BlockResonateDebris;
@@ -42,7 +41,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.feature.WorldGenFlowers;
-import net.minecraft.world.gen.feature.WorldGenLakes;
 import net.minecraft.world.gen.feature.WorldGenMinable;
 
 final class GctAdditionsOreGenerator {
@@ -70,10 +68,6 @@ final class GctAdditionsOreGenerator {
     }
 
     private static void generateOrderLand(Random random, int chunkX, int chunkZ, World world) {
-        int x = chunkX + random.nextInt(16);
-        int y = random.nextInt(256);
-        int z = chunkZ + random.nextInt(16);
-        new WorldGenLakes(BlockOrderLiquid.block).generate(world, random, new BlockPos(x, y, z));
         generateOre(random, chunkX, chunkZ, world, BlockOrderCrystalOre.block, BlockOrderStone.block, 8, 1, 0, 128);
     }
 
@@ -141,9 +135,9 @@ final class GctAdditionsOreGenerator {
         WorldGenFlowers generator = new WorldGenFlowers((BlockFlower) block, BlockFlower.EnumFlowerType.DANDELION);
         int height = maxY - minY;
         for (int i = 0; i < attempts; i++) {
-            int x = chunkX + random.nextInt(16);
+            int x = chunkX + 8 + random.nextInt(16);
             int y = minY + random.nextInt(height);
-            int z = chunkZ + random.nextInt(16);
+            int z = chunkZ + 8 + random.nextInt(16);
             generator.generate(world, random, new BlockPos(x, y, z));
         }
     }

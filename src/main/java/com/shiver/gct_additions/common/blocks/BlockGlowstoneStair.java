@@ -45,4 +45,9 @@ public class BlockGlowstoneStair extends BlockStairs {
     drops.add(new ItemStack(Items.GLOWSTONE_DUST, 5));
     }
 
+    @Override
+    public float getExplosionResistance(net.minecraft.entity.Entity exploder) {
+    return this.blockResistance / 5.0F;
+    }
+
 }

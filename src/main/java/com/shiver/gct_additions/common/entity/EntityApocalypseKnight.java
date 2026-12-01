@@ -19,7 +19,6 @@ import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIAttackMelee;
 import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
 import net.minecraft.entity.ai.EntityAILookIdle;
@@ -101,38 +100,7 @@ public final class EntityApocalypseKnight {
 
     protected void initEntityAI() {
       super.initEntityAI();
-      this.tasks.addTask(1, new EntityAIBase() {
-            public boolean shouldExecute() {
-              if (EntityApocalypseKnight.ApocalypseKnightEntity.this.getAttackTarget() != null && !EntityApocalypseKnight.ApocalypseKnightEntity.this.getMoveHelper().isUpdating())
-                return true;
-              return false;
-            }
-
-            public boolean shouldContinueExecuting() {
-              return (EntityApocalypseKnight.ApocalypseKnightEntity.this.getMoveHelper().isUpdating() && EntityApocalypseKnight.ApocalypseKnightEntity.this.getAttackTarget() != null && EntityApocalypseKnight.ApocalypseKnightEntity.this.getAttackTarget().isEntityAlive());
-            }
-
-            public void startExecuting() {
-              EntityLivingBase livingentity = EntityApocalypseKnight.ApocalypseKnightEntity.this.getAttackTarget();
-              Vec3d vec3d = livingentity.getPositionEyes(1.0F);
-              EntityApocalypseKnight.ApocalypseKnightEntity.this.moveHelper.setMoveTo(vec3d.x, vec3d.y, vec3d.z, 5.5D);
-            }
-
-            public void updateTask() {
-              EntityLivingBase livingentity = EntityApocalypseKnight.ApocalypseKnightEntity.this.getAttackTarget();
-              double d0 = EntityApocalypseKnight.ApocalypseKnightEntity.this.getDistanceSq((Entity)livingentity);
-              if (d0 <= getAttackReachSq(livingentity)) {
-                EntityApocalypseKnight.ApocalypseKnightEntity.this.attackEntityAsMob((Entity)livingentity);
-              } else if (d0 < 64.0D) {
-                Vec3d vec3d = livingentity.getPositionEyes(1.0F);
-                EntityApocalypseKnight.ApocalypseKnightEntity.this.moveHelper.setMoveTo(vec3d.x, vec3d.y, vec3d.z, 5.5D);
-              }
-            }
-
-            protected double getAttackReachSq(EntityLivingBase attackTarget) {
-              return EntityApocalypseKnight.ApocalypseKnightEntity.this.width * 1.5D * EntityApocalypseKnight.ApocalypseKnightEntity.this.height * 1.5D + attackTarget.height;
-            }
-          });
+      this.tasks.addTask(1, new EntityAIFlyingChaseAttack(this, 5.5D, Double.POSITIVE_INFINITY));
       this.tasks.addTask(2, (EntityAIBase)new EntityAIWander((EntityCreature)this, 4.0D, 20) {
             protected Vec3d getPosition() {
               Random random = EntityApocalypseKnight.ApocalypseKnightEntity.this.getRNG();
@@ -142,7 +110,6 @@ public final class EntityApocalypseKnight {
               return new Vec3d(dir_x, dir_y, dir_z);
             }
           });
-      this.tasks.addTask(3, (EntityAIBase)new EntityAIAttackMelee((EntityCreature)this, 5.5D, false));
       this.tasks.addTask(4, (EntityAIBase)new EntityAILookIdle((EntityLiving)this));
       this.targetTasks.addTask(5, (EntityAIBase)new EntityAIHurtByTarget((EntityCreature)this, false, new Class[0]));
       this.targetTasks.addTask(6, (EntityAIBase)new EntityAINearestAttackableTarget((EntityCreature)this, EntityPlayer.class, false, false));
@@ -206,7 +173,7 @@ public final class EntityApocalypseKnight {
       AxisAlignedBB area = new AxisAlignedBB(getPosition()).grow(16.0D);
       for (EntityApocalypseCube.ApocalypseCubeEntity cube : this.world.getEntitiesWithinAABB(
           EntityApocalypseCube.ApocalypseCubeEntity.class, area,
-          cube -> cube.getDistanceSq(this) <= 256.0D)) {
+          cube -> cube.isEntityAlive() && cube.getHealth() > 0.0F && cube.getDistanceSq(this) <= 256.0D)) {
         cube.setHealth(Math.min(cube.getMaxHealth(), cube.getHealth() + 32.0F));
       }
     }

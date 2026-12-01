@@ -43,8 +43,7 @@ public class BlockLumixeium extends BlockFluidClassic {
                 new ResourceLocation("gct_additions:blocks/scared_lumixeium_flow"))
                 .setLuminosity(15)
                 .setDensity(950)
-                .setViscosity(500)
-                .setGaseous(true);
+                .setViscosity(500);
         return com.shiver.gct_additions.misc.registry.GctAdditionsFluidRegistry.register(fluid);
     }
 
@@ -79,7 +78,15 @@ public class BlockLumixeium extends BlockFluidClassic {
     }
 
     private void destroyIfBright(World world, BlockPos pos) {
-        if (world.getBlockState(pos).getLightValue() >= 12) {
+        IBlockState state = world.getBlockState(pos);
+        Block target = state.getBlock();
+        if (target == this || target.isAir(state, world, pos)) {
+            return;
+        }
+        if (state.getBlockHardness(world, pos) < 0.0F || world.getTileEntity(pos) != null) {
+            return;
+        }
+        if (state.getLightValue(world, pos) >= 12) {
             world.destroyBlock(pos, false);
         }
     }

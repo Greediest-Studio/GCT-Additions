@@ -85,13 +85,13 @@ public final class EntityAncientShoggoth {
 
     protected void initEntityAI() {
       super.initEntityAI();
-      this.tasks.addTask(1, (EntityAIBase)new EntityAIWander((EntityCreature)this, 1.0D));
-      this.tasks.addTask(2, (EntityAIBase)new EntityAILookIdle((EntityLiving)this));
-      this.tasks.addTask(3, (EntityAIBase)new EntityAISwimming((EntityLiving)this));
-      this.tasks.addTask(4, (EntityAIBase)new EntityAILeapAtTarget((EntityLiving)this, 0.8F));
-      this.tasks.addTask(5, (EntityAIBase)new EntityAIPanic((EntityCreature)this, 1.2D));
-      this.targetTasks.addTask(6, (EntityAIBase)new EntityAIHurtByTarget((EntityCreature)this, true, new Class[0]));
-      this.targetTasks.addTask(7, (EntityAIBase)new EntityAINearestAttackableTarget((EntityCreature)this,
+      this.tasks.addTask(0, (EntityAIBase)new EntityAISwimming((EntityLiving)this));
+      this.tasks.addTask(1, (EntityAIBase)new net.minecraft.entity.ai.EntityAIAttackMelee((EntityCreature)this, 1.2D, false));
+      this.tasks.addTask(2, (EntityAIBase)new EntityAILeapAtTarget((EntityLiving)this, 0.8F));
+      this.tasks.addTask(3, (EntityAIBase)new EntityAIWander((EntityCreature)this, 1.0D));
+      this.tasks.addTask(4, (EntityAIBase)new EntityAILookIdle((EntityLiving)this));
+      this.targetTasks.addTask(1, (EntityAIBase)new EntityAIHurtByTarget((EntityCreature)this, true, new Class[0]));
+      this.targetTasks.addTask(2, (EntityAIBase)new EntityAINearestAttackableTarget((EntityCreature)this,
           EntityPlayer.class, 10, false, false, player -> SanityEvents.canSanityTargetPlayer((EntityPlayer) player)));
     }
 

@@ -32,4 +32,9 @@ public class BlockRainboquartzStair extends BlockStairs {
     return BlockRenderLayer.CUTOUT;
     }
 
+    @Override
+    public float getExplosionResistance(net.minecraft.entity.Entity exploder) {
+    return this.blockResistance / 5.0F;
+    }
+
 }

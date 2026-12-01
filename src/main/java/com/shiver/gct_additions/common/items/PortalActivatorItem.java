@@ -38,8 +38,8 @@ public class PortalActivatorItem extends Item {
 
     private static final int FALLBACK_PORTAL_WIDTH = 2;
     private static final int FALLBACK_PORTAL_HEIGHT = 3;
-    private static final int TELEPORT_SEARCH_RADIUS = 32;
-    private static final int TELEPORT_SEARCH_VERTICAL = 32;
+    private static final int TELEPORT_SEARCH_RADIUS = 12;
+    private static final int TELEPORT_SEARCH_VERTICAL = 16;
 
     private final Block portalBlock;
     private final IntSupplier targetDimension;
@@ -187,7 +187,7 @@ public class PortalActivatorItem extends Item {
         }
 
         if (noFloorBelow) {
-            int glassY = originalY > 0.0D && originalY < 255.0D ? target.getY() : 128;
+            int glassY = originalY > 0.0D && originalY < 254.0D ? Math.min(253, target.getY()) : 128;
             BlockPos glassPos = new BlockPos(target.getX(), glassY, target.getZ());
             world.setBlockState(glassPos, Blocks.GLASS.getDefaultState(), 3);
             BlockPos feet = clampTeleportPos(glassPos.up());
@@ -197,26 +197,31 @@ public class PortalActivatorItem extends Item {
         }
 
         BlockPos feet = clampTeleportPos(target);
+        if (!isFullBlock(world, feet.down())) {
+            world.setBlockState(feet.down(), Blocks.GLASS.getDefaultState(), 3);
+        }
         world.setBlockToAir(feet);
         world.setBlockToAir(feet.up());
         return feet;
     }
 
     private BlockPos findSafeTeleportPos(WorldServer world, BlockPos center) {
+        BlockPos.MutableBlockPos candidate = new BlockPos.MutableBlockPos();
+        int maxY = Math.min(world.getActualHeight() - 2, center.getY() + TELEPORT_SEARCH_VERTICAL);
+        int minY = Math.max(1, center.getY() - TELEPORT_SEARCH_VERTICAL);
         for (int radius = 0; radius <= TELEPORT_SEARCH_RADIUS; radius++) {
             for (int dx = -radius; dx <= radius; dx++) {
-                for (int dz = -radius; dz <= radius; dz++) {
-                    if (Math.abs(dx) != radius && Math.abs(dz) != radius) {
+                int dzStep = (Math.abs(dx) == radius || radius == 0) ? 1 : (radius * 2);
+                for (int dz = -radius; dz <= radius; dz += dzStep) {
+                    int x = center.getX() + dx;
+                    int z = center.getZ() + dz;
+                    if (radius > 4 && !world.getChunkProvider().isChunkGeneratedAt(x >> 4, z >> 4)) {
                         continue;
                     }
-                    for (int dy = -TELEPORT_SEARCH_VERTICAL; dy <= TELEPORT_SEARCH_VERTICAL; dy++) {
-                        int y = center.getY() + dy;
-                        if (y <= 0 || y >= 255) {
-                            continue;
-                        }
-                        BlockPos candidate = new BlockPos(center.getX() + dx, y, center.getZ() + dz);
+                    for (int y = maxY; y >= minY; y--) {
+                        candidate.setPos(x, y, z);
                         if (isSafeTeleportPos(world, candidate)) {
-                            return candidate;
+                            return candidate.toImmutable();
                         }
                     }
                 }
@@ -230,8 +235,9 @@ public class PortalActivatorItem extends Item {
     }
 
     private boolean hasNonAirBelow(World world, BlockPos feet) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int y = feet.getY() - 1; y >= 0; y--) {
-            BlockPos pos = new BlockPos(feet.getX(), y, feet.getZ());
+            pos.setPos(feet.getX(), y, feet.getZ());
             IBlockState state = world.getBlockState(pos);
             if (!state.getBlock().isAir(state, world, pos)) {
                 return true;
@@ -247,6 +253,9 @@ public class PortalActivatorItem extends Item {
 
     private boolean isEmptyForPlayer(World world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
+        if (state.getMaterial().isLiquid()) {
+            return false;
+        }
         return state.getBlock().isAir(state, world, pos) || !state.getMaterial().blocksMovement();
     }
 

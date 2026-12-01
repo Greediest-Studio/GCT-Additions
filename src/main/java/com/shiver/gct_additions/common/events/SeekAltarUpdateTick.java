@@ -29,6 +29,7 @@ import net.minecraft.world.WorldServer;
 
 public final class SeekAltarUpdateTick {
     private static final int TIMER_FINISH = 40;
+    private static final ResourceLocation CHANT_SOUND_ID = new ResourceLocation("gct_additions:chant_abyss");
     private static final OreRecipe[] ORE_RECIPES = {
             new OreRecipe("azathothium_ore", BlockAzathothiumOreComplex.block, BlockAzathothiumOre.block),
             new OreRecipe("nyarlathotepium_ore", BlockNyralathotepiumOreComplex.block, BlockNyarlathotepiumOre.block),
@@ -40,6 +41,9 @@ public final class SeekAltarUpdateTick {
     }
 
     public static void run(World world, int x, int y, int z) {
+        if (world.isRemote) {
+            return;
+        }
         BlockPos altarPos = new BlockPos(x, y, z);
         TileEntity altar = world.getTileEntity(altarPos);
         if (altar == null) {
@@ -47,15 +51,23 @@ public final class SeekAltarUpdateTick {
         }
 
         if (!hasSeekFinders(world, altarPos)) {
-            setWorkState(world, altarPos, altar, false, 0.0D);
+            deactivate(world, altarPos, altar);
             return;
         }
 
-        if (!world.isRemote) {
+        boolean changed = false;
+        if (!altar.getTileData().getBoolean("active")) {
             altar.getTileData().setBoolean("active", true);
+            changed = true;
+        }
+        if (changed) {
+            altar.markDirty();
             notify(world, altarPos);
         }
-        spawnIdleParticles(world, x, y, z);
+
+        if (world.getTotalWorldTime() % 40L < 10L) {
+            spawnIdleParticles(world, x, y, z);
+        }
 
         String recipeName = altar.getTileData().getString("recipeName");
         OreRecipe oreRecipe = findOreRecipe(recipeName);
@@ -69,24 +81,24 @@ public final class SeekAltarUpdateTick {
     }
 
     private static void processOreRecipe(World world, BlockPos altarPos, TileEntity altar, OreRecipe recipe) {
-        playChant(world, altarPos);
-
         double timer = altar.getTileData().getDouble("timer") + 1.0D;
-        if (!world.isRemote) {
-            altar.getTileData().setBoolean("work", true);
-            altar.getTileData().setDouble("timer", timer);
-            notify(world, altarPos);
-        }
-
-        if (world instanceof WorldServer) {
-            ((WorldServer) world).spawnParticle(EnumParticleTypes.LAVA,
-                    altarPos.getX(), altarPos.getY() + 11.0D - timer / 4.0D, altarPos.getZ(),
-                    30, 0.0D, 0.0D, 0.0D, 0.8D);
+        if (timer == 1.0D || ((int) timer) % 10 == 0) {
+            playChant(world, altarPos);
         }
 
         if (timer > TIMER_FINISH) {
-            setWorkState(world, altarPos, altar, true, 0.0D);
+            resetRecipe(world, altarPos, altar);
             return;
+        }
+
+        altar.getTileData().setBoolean("work", true);
+        altar.getTileData().setDouble("timer", timer);
+        altar.markDirty();
+
+        if (world instanceof WorldServer) {
+            ((WorldServer) world).spawnParticle(EnumParticleTypes.LAVA,
+                    altarPos.getX() + 0.5D, altarPos.getY() + 11.0D - timer / 4.0D, altarPos.getZ() + 0.5D,
+                    15, 0.0D, 0.0D, 0.0D, 0.4D);
         }
 
         if (timer == TIMER_FINISH) {
@@ -95,7 +107,7 @@ public final class SeekAltarUpdateTick {
                 world.setBlockState(altarPos.up(), recipe.output.getDefaultState(), 3);
                 resetRecipe(world, altarPos, altar);
             } else {
-                failRecipe(world, altarPos, altar, true);
+                failRecipe(world, altarPos, altar, recipe.input);
             }
         }
     }
@@ -104,19 +116,17 @@ public final class SeekAltarUpdateTick {
         if (hasPotEnergy(world, altarPos)) {
             consumePotEnergy(world, altarPos);
             sendMessageToNearbyPlayers(world, altarPos, 64.0D, "<Zjarugoth>Ahf' ymg' ah ah geb? llll epgoka ehye!");
-            if (!world.isRemote) {
-                EntityZjarugoth.ZjarugothEntity zjarugoth = new EntityZjarugoth.ZjarugothEntity(world);
-                zjarugoth.setLocationAndAngles(altarPos.getX(), altarPos.getY() + 16, altarPos.getZ(),
-                        world.rand.nextFloat() * 360.0F, 0.0F);
-                world.spawnEntity(zjarugoth);
-            }
+            EntityZjarugoth.ZjarugothEntity zjarugoth = new EntityZjarugoth.ZjarugothEntity(world);
+            zjarugoth.setLocationAndAngles(altarPos.getX(), altarPos.getY() + 16, altarPos.getZ(),
+                    world.rand.nextFloat() * 360.0F, 0.0F);
+            world.spawnEntity(zjarugoth);
             resetRecipe(world, altarPos, altar);
         } else {
-            failRecipe(world, altarPos, altar, false);
+            failRecipe(world, altarPos, altar, null);
         }
     }
 
-    private static boolean hasSeekFinders(World world, BlockPos altarPos) {
+    static boolean hasSeekFinders(World world, BlockPos altarPos) {
         return blockAt(world, altarPos.add(3, 6, 0)) == BlockSeekFinder.block
                 && blockAt(world, altarPos.add(-3, 6, 0)) == BlockSeekFinder.block
                 && blockAt(world, altarPos.add(0, 6, 3)) == BlockSeekFinder.block
@@ -131,35 +141,65 @@ public final class SeekAltarUpdateTick {
     }
 
     private static void consumePotEnergy(World world, BlockPos altarPos) {
-        world.destroyBlock(altarPos.add(3, 5, 0), false);
-        world.destroyBlock(altarPos.add(-3, 5, 0), false);
-        world.destroyBlock(altarPos.add(0, 5, 3), false);
-        world.destroyBlock(altarPos.add(0, 5, -3), false);
+        destroyIfMatches(world, altarPos.add(3, 5, 0), BlockSolidPotEnergy.block);
+        destroyIfMatches(world, altarPos.add(-3, 5, 0), BlockSolidPotEnergy.block);
+        destroyIfMatches(world, altarPos.add(0, 5, 3), BlockSolidPotEnergy.block);
+        destroyIfMatches(world, altarPos.add(0, 5, -3), BlockSolidPotEnergy.block);
     }
 
-    private static void failRecipe(World world, BlockPos altarPos, TileEntity altar, boolean destroyInput) {
+    private static void destroyIfMatches(World world, BlockPos pos, Block expected) {
+        if (blockAt(world, pos) == expected) {
+            world.destroyBlock(pos, false);
+        }
+    }
+
+    private static void failRecipe(World world, BlockPos altarPos, TileEntity altar, Block expectedInput) {
         consumePotEnergy(world, altarPos);
-        if (destroyInput) {
-            world.destroyBlock(altarPos.up(), false);
+        if (expectedInput != null) {
+            destroyIfMatches(world, altarPos.up(), expectedInput);
         }
         world.addWeatherEffect(new EntityLightningBolt(world, altarPos.getX(), altarPos.getY(), altarPos.getZ(), false));
         EffectHelper.addEffectToPlayers(world, altarPos, 16.0D, PotionAbyssPlague.potion, 300, 0, false, false);
         resetRecipe(world, altarPos, altar);
     }
 
-    private static void resetRecipe(World world, BlockPos altarPos, TileEntity altar) {
-        if (!world.isRemote) {
+    private static void deactivate(World world, BlockPos altarPos, TileEntity altar) {
+        boolean dirty = false;
+        if (altar.getTileData().getBoolean("active")) {
+            altar.getTileData().setBoolean("active", false);
+            dirty = true;
+        }
+        if (!altar.getTileData().getString("recipeName").isEmpty()) {
             altar.getTileData().setString("recipeName", "");
+            dirty = true;
+        }
+        if (altar.getTileData().getBoolean("work")) {
             altar.getTileData().setBoolean("work", false);
+            dirty = true;
+        }
+        if (altar.getTileData().getDouble("timer") != 0.0D) {
             altar.getTileData().setDouble("timer", 0.0D);
+            dirty = true;
+        }
+        if (dirty) {
+            altar.markDirty();
             notify(world, altarPos);
         }
     }
 
+    private static void resetRecipe(World world, BlockPos altarPos, TileEntity altar) {
+        altar.getTileData().setString("recipeName", "");
+        altar.getTileData().setBoolean("work", false);
+        altar.getTileData().setDouble("timer", 0.0D);
+        altar.markDirty();
+        notify(world, altarPos);
+    }
+
     private static void setWorkState(World world, BlockPos altarPos, TileEntity altar, boolean work, double timer) {
-        if (!world.isRemote) {
+        if (altar.getTileData().getBoolean("work") != work || altar.getTileData().getDouble("timer") != timer) {
             altar.getTileData().setBoolean("work", work);
             altar.getTileData().setDouble("timer", timer);
+            altar.markDirty();
             notify(world, altarPos);
         }
     }
@@ -167,16 +207,16 @@ public final class SeekAltarUpdateTick {
     private static void spawnIdleParticles(World world, int x, int y, int z) {
         if (world instanceof WorldServer) {
             WorldServer serverWorld = (WorldServer) world;
-            serverWorld.spawnParticle(EnumParticleTypes.SPELL_WITCH, x, y + 2, z, 40, 1.0D, 1.0D, 1.0D, 0.1D);
-            serverWorld.spawnParticle(EnumParticleTypes.SMOKE_LARGE, x + 3, y + 4, z, 10, 1.0D, 2.0D, 1.0D, 0.1D);
-            serverWorld.spawnParticle(EnumParticleTypes.SMOKE_LARGE, x - 3, y + 4, z, 10, 1.0D, 2.0D, 1.0D, 0.1D);
-            serverWorld.spawnParticle(EnumParticleTypes.SMOKE_LARGE, x, y + 4, z + 3, 10, 1.0D, 2.0D, 1.0D, 0.1D);
-            serverWorld.spawnParticle(EnumParticleTypes.SMOKE_LARGE, x, y + 4, z - 3, 10, 1.0D, 2.0D, 1.0D, 0.1D);
+            serverWorld.spawnParticle(EnumParticleTypes.SPELL_WITCH, x + 0.5D, y + 2, z + 0.5D, 12, 1.0D, 1.0D, 1.0D, 0.1D);
+            serverWorld.spawnParticle(EnumParticleTypes.SMOKE_LARGE, x + 3.5D, y + 4, z + 0.5D, 4, 0.5D, 1.5D, 0.5D, 0.05D);
+            serverWorld.spawnParticle(EnumParticleTypes.SMOKE_LARGE, x - 2.5D, y + 4, z + 0.5D, 4, 0.5D, 1.5D, 0.5D, 0.05D);
+            serverWorld.spawnParticle(EnumParticleTypes.SMOKE_LARGE, x + 0.5D, y + 4, z + 3.5D, 4, 0.5D, 1.5D, 0.5D, 0.05D);
+            serverWorld.spawnParticle(EnumParticleTypes.SMOKE_LARGE, x + 0.5D, y + 4, z - 2.5D, 4, 0.5D, 1.5D, 0.5D, 0.05D);
         }
     }
 
     private static void playChant(World world, BlockPos altarPos) {
-        SoundEvent sound = SoundEvent.REGISTRY.getObject(new ResourceLocation("gct_additions:chant_abyss"));
+        SoundEvent sound = SoundEvent.REGISTRY.getObject(CHANT_SOUND_ID);
         if (sound != null) {
             world.playSound((EntityPlayer) null, altarPos, sound, SoundCategory.NEUTRAL, 4.0F, 1.0F);
         }

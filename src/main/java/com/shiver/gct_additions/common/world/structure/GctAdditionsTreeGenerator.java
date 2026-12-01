@@ -2,7 +2,10 @@ package com.shiver.gct_additions.common.world.structure;
 
 import com.shiver.gct_additions.common.world.biome.WorldGenAlfheimTree;
 import com.shiver.gct_additions.common.world.dimension.WorldAlfheim;
+import com.shiver.gct_additions.common.world.dimension.WorldBesideVoid;
+import com.shiver.gct_additions.common.world.dimension.WorldStarland;
 import java.util.Random;
+import java.util.function.IntSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -19,23 +22,23 @@ public final class GctAdditionsTreeGenerator {
     private static final String MOD_ID = Tags.MOD_ID;
 
     private static final TreeDefinition[] TREES = {
-            tree(41, "bloodyplain", "evileye_log", "evileye_leaves", 6, 4, 5, 1, "bloodygrass"),
-            tree(41, "curruptplain", "evileye_log", "evileye_leaves", 6, 4, 5, 1, "corruptgrass"),
-            tree(0, "mana_forest", "livingwood_log", "livingwood_leaves", 4, 1, 1, 6, "mana_grass"),
-            tree(0, "mana_forest", "mana_log", "mana_leaves", 8, 6, 1, 2, "mana_grass"),
-            tree(0, "mana_forest_hill", "livingwood_log", "livingwood_leaves", 4, 1, 1, 6, "mana_grass"),
-            tree(0, "mana_forest_hill", "mana_log", "mana_leaves", 8, 6, 1, 2, "mana_grass"),
-            tree(80, "aries_forest", external("blue_skies", "starlit_log"),
+            tree(() -> WorldBesideVoid.DIMID, "bloodyplain", "evileye_log", "evileye_leaves", 6, 4, 5, 1, "bloodygrass"),
+            tree(() -> WorldBesideVoid.DIMID, "curruptplain", "evileye_log", "evileye_leaves", 6, 4, 5, 1, "corruptgrass"),
+            tree(() -> 0, "mana_forest", "livingwood_log", "livingwood_leaves", 4, 1, 1, 6, "mana_grass"),
+            tree(() -> 0, "mana_forest", "mana_log", "mana_leaves", 8, 6, 1, 2, "mana_grass"),
+            tree(() -> 0, "mana_forest_hill", "livingwood_log", "livingwood_leaves", 4, 1, 1, 6, "mana_grass"),
+            tree(() -> 0, "mana_forest_hill", "mana_log", "mana_leaves", 8, 6, 1, 2, "mana_grass"),
+            tree(() -> WorldStarland.DIMID, "aries_forest", external("blue_skies", "starlit_log"),
                     external("blue_skies", "starlit_leaves"), 8, 8, 2, 2, "star_grass"),
-            tree(80, "sagittarius_denseforest", external("blue_skies", "starlit_log"),
+            tree(() -> WorldStarland.DIMID, "sagittarius_denseforest", external("blue_skies", "starlit_log"),
                     external("blue_skies", "starlit_leaves"), 8, 4, 1, 2, "star_grass"),
-            tree(80, "taurus_plataeu", external("blue_skies", "starlit_log"),
+            tree(() -> WorldStarland.DIMID, "taurus_plataeu", external("blue_skies", "starlit_log"),
                     external("blue_skies", "starlit_leaves"), 4, 4, 4, 2, "star_grass"),
-            tree(80, "cancer_hills", external("astralsorcery", "blockinfusedwood"), local("wildplain_leaves"), 10,
+            tree(() -> WorldStarland.DIMID, "cancer_hills", external("astralsorcery", "blockinfusedwood"), local("wildplain_leaves"), 10,
                     6, 1, 2, "lunar_grass"),
-            tree(80, "virgo_plain", external("astralsorcery", "blockinfusedwood"), local("wildplain_leaves"), 10,
+            tree(() -> WorldStarland.DIMID, "virgo_plain", external("astralsorcery", "blockinfusedwood"), local("wildplain_leaves"), 10,
                     6, 6, 2, "lunar_grass"),
-            tree(80, "gemini_valley", external("astralsorcery", "blockinfusedwood"), local("wildplain_leaves"), 10,
+            tree(() -> WorldStarland.DIMID, "gemini_valley", external("astralsorcery", "blockinfusedwood"), local("wildplain_leaves"), 10,
                     6, 1, 2, "lunar_grass")
     };
 
@@ -56,13 +59,13 @@ public final class GctAdditionsTreeGenerator {
         }
     }
 
-    private static TreeDefinition tree(int dimensionId, String biomeName, String logName, String leavesName,
+    private static TreeDefinition tree(IntSupplier dimensionId, String biomeName, String logName, String leavesName,
             int minHeight, int extraHeight, int frequency, int attempts, String baseBlockName) {
         return tree(dimensionId, biomeName, local(logName), local(leavesName), minHeight, extraHeight, frequency,
                 attempts, baseBlockName);
     }
 
-    private static TreeDefinition tree(int dimensionId, String biomeName, ResourceLocation logId,
+    private static TreeDefinition tree(IntSupplier dimensionId, String biomeName, ResourceLocation logId,
             ResourceLocation leavesId, int minHeight, int extraHeight, int frequency, int attempts,
             String baseBlockName) {
         return new TreeDefinition(dimensionId, local(biomeName), logId, leavesId, minHeight, extraHeight, frequency,
@@ -78,7 +81,7 @@ public final class GctAdditionsTreeGenerator {
     }
 
     private static final class TreeDefinition {
-        private final int dimensionId;
+        private final IntSupplier dimensionId;
         private final ResourceLocation biomeId;
         private final ResourceLocation logId;
         private final ResourceLocation leavesId;
@@ -88,7 +91,7 @@ public final class GctAdditionsTreeGenerator {
         private final int attempts;
         private final ResourceLocation baseBlockId;
 
-        private TreeDefinition(int dimensionId, ResourceLocation biomeId, ResourceLocation logId,
+        private TreeDefinition(IntSupplier dimensionId, ResourceLocation biomeId, ResourceLocation logId,
                 ResourceLocation leavesId, int minHeight, int extraHeight, int frequency, int attempts,
                 ResourceLocation baseBlockId) {
             this.dimensionId = dimensionId;
@@ -103,7 +106,7 @@ public final class GctAdditionsTreeGenerator {
         }
 
         private void generate(Random random, int blockX, int blockZ, World world, int currentDimensionId) {
-            if (currentDimensionId != dimensionId || random.nextInt(frequency) != 0) {
+            if (currentDimensionId != dimensionId.getAsInt() || random.nextInt(frequency) != 0) {
                 return;
             }
 

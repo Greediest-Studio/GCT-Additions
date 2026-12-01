@@ -14,6 +14,8 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class ItemKeyOfWarpedActive extends Item {
   public static final Item block = new ItemKeyOfWarpedActive();
@@ -24,7 +26,8 @@ public class ItemKeyOfWarpedActive extends Item {
       setRegistryName("key_of_warped_active");
       setCreativeTab(GctAdditionsCreativeTab.TAB);
     }
-public void addInformation(ItemStack itemstack, World world, List<String> list, ITooltipFlag flag) {
+    @SideOnly(Side.CLIENT)
+    public void addInformation(ItemStack itemstack, World world, List<String> list, ITooltipFlag flag) {
       super.addInformation(itemstack, world, list, flag);
       list.add("§2荒芜，扭曲的诡异之地");
     }

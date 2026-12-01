@@ -93,7 +93,9 @@ public BlockSeekAltar() {
     int x = pos.getX();
     int y = pos.getY();
     int z = pos.getZ();
+    if (hand == EnumHand.MAIN_HAND) {
       SeekAltarOnBlockRightClicked.run(entity, world, x, y, z);
+    }
     return true;
   }
 }

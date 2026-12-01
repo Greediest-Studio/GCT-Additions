@@ -17,14 +17,24 @@ public final class StarlandDaylightKick {
         if (!(event.player instanceof EntityPlayerMP) || event.player.dimension != WorldStarland.DIMID) {
             return;
         }
-        if (!isDaytime(event.player.world.getWorldTime()) || event.player.isRiding() || event.player.isBeingRidden()) {
+        if (event.player.ticksExisted % 20 != 0) {
+            return;
+        }
+        if (!isDaytime(event.player.world.getWorldTime())) {
             return;
         }
 
-        TeleporterDirect.transferToSpawn((EntityPlayerMP) event.player, 0);
+        EntityPlayerMP player = (EntityPlayerMP) event.player;
+        if (player.isRiding()) {
+            player.dismountRidingEntity();
+        }
+        if (player.isBeingRidden()) {
+            player.removePassengers();
+        }
+        TeleporterDirect.transferToSpawn(player, 0);
     }
 
     private static boolean isDaytime(long worldTime) {
-        return worldTime % DAY_LENGTH <= DAY_END;
+        return Math.floorMod(worldTime, DAY_LENGTH) <= DAY_END;
     }
 }
