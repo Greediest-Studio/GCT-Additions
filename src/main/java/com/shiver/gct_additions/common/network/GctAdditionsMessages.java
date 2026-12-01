@@ -1,6 +1,7 @@
 package com.shiver.gct_additions.common.network;
 
 import com.shiver.gct_additions.common.data.GctAdditionsVariables;
+import com.shiver.gct_additions.client.gui.GctAdditionsGuiNetwork;
 import com.shiver.gct_additions.network.GctAdditionsNetwork;
 import net.minecraftforge.fml.relauncher.Side;
 
@@ -13,5 +14,7 @@ public final class GctAdditionsMessages {
                 GctAdditionsVariables.WorldSavedDataSyncMessage.class, Side.CLIENT);
         GctAdditionsNetwork.register(SanitySyncMessage.Handler.class,
                 SanitySyncMessage.class, Side.CLIENT);
+        GctAdditionsGuiNetwork.registerMessages();
+        GctAdditionsNetwork.register(ZethurLightningMessage.Handler.class, ZethurLightningMessage.class, Side.CLIENT);
     }
 }

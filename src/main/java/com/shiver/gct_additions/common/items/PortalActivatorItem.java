@@ -6,7 +6,6 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockPortal;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.creativetab.CreativeTabs;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -22,7 +21,6 @@ import net.minecraft.util.Mirror;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
-import net.minecraft.world.Teleporter;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.gen.structure.template.Template;
@@ -144,8 +142,23 @@ public class PortalActivatorItem extends Item {
         }
 
         BlockPos preferred = new BlockPos(playerMP.posX, playerMP.posY, playerMP.posZ);
-        BlockPos destination = findOrCreateTeleportPos(targetWorld, preferred, playerMP.posY);
-        transferPlayer(playerMP, targetWorld, destination);
+        double originalY = playerMP.posY;
+        if (playerMP.world == targetWorld) {
+            BlockPos pos = findOrCreateTeleportPos(targetWorld, preferred, originalY);
+            playerMP.connection.setPlayerLocation(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
+                    playerMP.rotationYaw, playerMP.rotationPitch);
+        } else {
+            // Forge only invokes the placement callback after travel has been approved.
+            playerMP.changeDimension(targetWorld.provider.getDimension(), (world, entity, yaw) -> {
+                BlockPos pos = findOrCreateTeleportPos(targetWorld, preferred, originalY);
+                entity.setLocationAndAngles(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D,
+                        entity.rotationYaw, entity.rotationPitch);
+            });
+            if (playerMP.world != targetWorld) return false;
+        }
+        playerMP.motionX = playerMP.motionY = playerMP.motionZ = 0.0D;
+        playerMP.fallDistance = 0.0F;
+        playerMP.timeUntilPortal = playerMP.getPortalCooldown();
         return true;
     }
 
@@ -157,20 +170,6 @@ public class PortalActivatorItem extends Item {
             targetWorld = DimensionManager.getWorld(dimension);
         }
         return targetWorld;
-    }
-
-    private void transferPlayer(EntityPlayerMP player, WorldServer targetWorld, BlockPos destination) {
-        int dimension = targetWorld.provider.getDimension();
-        if (player.dimension != dimension) {
-            player.changeDimension(dimension, new FixedPositionTeleporter(targetWorld, destination));
-        }
-        player.connection.setPlayerLocation(destination.getX() + 0.5D, destination.getY(), destination.getZ() + 0.5D,
-                player.rotationYaw, player.rotationPitch);
-        player.motionX = 0.0D;
-        player.motionY = 0.0D;
-        player.motionZ = 0.0D;
-        player.fallDistance = 0.0F;
-        player.timeUntilPortal = player.getPortalCooldown();
     }
 
     private BlockPos findOrCreateTeleportPos(WorldServer world, BlockPos preferred, double originalY) {
@@ -344,35 +343,6 @@ public class PortalActivatorItem extends Item {
             }
         }
         return false;
-    }
-
-    private static final class FixedPositionTeleporter extends Teleporter {
-        private final BlockPos destination;
-
-        private FixedPositionTeleporter(WorldServer world, BlockPos destination) {
-            super(world);
-            this.destination = destination;
-        }
-
-        @Override
-        public void placeInPortal(Entity entity, float rotationYaw) {
-            entity.setLocationAndAngles(destination.getX() + 0.5D, destination.getY(), destination.getZ() + 0.5D,
-                    entity.rotationYaw, entity.rotationPitch);
-            entity.motionX = 0.0D;
-            entity.motionY = 0.0D;
-            entity.motionZ = 0.0D;
-        }
-
-        @Override
-        public boolean placeInExistingPortal(Entity entity, float rotationYaw) {
-            placeInPortal(entity, rotationYaw);
-            return true;
-        }
-
-        @Override
-        public boolean makePortal(Entity entity) {
-            return true;
-        }
     }
 
     private static final class PortalPlacement {

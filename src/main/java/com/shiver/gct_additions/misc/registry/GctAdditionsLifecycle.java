@@ -7,7 +7,6 @@ import com.shiver.gct_additions.common.data.GctAdditionsVariableEvents;
 import com.shiver.gct_additions.common.entity.GctAdditionsEntities;
 import com.shiver.gct_additions.common.events.SanityEvents;
 import com.shiver.gct_additions.common.events.StarlandDaylightKick;
-import com.shiver.gct_additions.client.gui.GctAdditionsGuiNetwork;
 import com.shiver.gct_additions.common.items.crafting.GctAdditionsRecipes;
 import com.shiver.gct_additions.common.network.GctAdditionsMessages;
 import com.shiver.gct_additions.common.world.biome.GctAdditionsBiomes;
@@ -34,7 +33,6 @@ public final class GctAdditionsLifecycle {
         GctAdditionsDimensions.registerDimensions();
         GameRegistry.registerWorldGenerator(new GctAdditionsStructureGenerator(), 5);
         GctAdditionsMessages.register();
-        GctAdditionsGuiNetwork.registerMessages();
         MinecraftForge.EVENT_BUS.register(new GctAdditionsVariableEvents());
         MinecraftForge.EVENT_BUS.register(new SanityEvents());
         MinecraftForge.EVENT_BUS.register(new StarlandDaylightKick());

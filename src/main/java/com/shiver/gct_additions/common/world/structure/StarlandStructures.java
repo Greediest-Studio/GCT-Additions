@@ -35,13 +35,13 @@ public final class StarlandStructures {
     }
 
     public static Map<BlockPos, ResourceLocation> generateTerrain(World world, int chunkX, int chunkZ,
-            ChunkPrimer primer, IntBinaryOperator surface) {
+            ChunkPrimer primer, IntBinaryOperator centerSurface) {
         Piece piece = new Piece(chunkX * 16, chunkZ * 16, primer);
         generate(world, chunkX, chunkZ, 16, 2, 8593553L, (x, z, random) -> {
             if (!hasBiome(world, x, z, StarlandBiomes.STAR_CLUSTER_WOODLAND, 7)) {
                 return;
             }
-            int y = surface.applyAsInt(x, z) + 1;
+            int y = centerSurface.applyAsInt(x >> 4, z >> 4) + 1;
             if (y > 0 && y <= 99) {
                 giantTree(piece, x, y, z);
             }
@@ -49,7 +49,7 @@ public final class StarlandStructures {
         generate(world, chunkX, chunkZ, 7, 1, 5631791L, (x, z, random) -> {
             Biome biome = biome(world, x, z);
             if (biome == StarlandBiomes.STARLIT_WOODLAND || biome == StarlandBiomes.STAR_CLUSTER_WOODLAND) {
-                int y = surface.applyAsInt(x, z) + 1;
+                int y = centerSurface.applyAsInt(x >> 4, z >> 4) + 1;
                 if (y > 0 && y < 229) {
                     treeHouse(piece, x, y, z);
                 }
@@ -60,7 +60,7 @@ public final class StarlandStructures {
                 return;
             }
             int radius = 5 + random.nextInt(8);
-            int y = Math.max(133 + random.nextInt(67), surface.applyAsInt(x, z) + 34);
+            int y = Math.max(133 + random.nextInt(67), centerSurface.applyAsInt(x >> 4, z >> 4) + 34);
             if (y < 236 && y >= 0) {
                 island(piece, x, y, z, radius, random.nextLong());
             }

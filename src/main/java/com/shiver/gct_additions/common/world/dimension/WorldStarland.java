@@ -150,19 +150,20 @@ public static void registerDimension() {
 
     private final MapGenBase ravineGenerator;
 
-    private Biome[] biomesForGeneration;
+    private Biome[] surfaceBiomes;
+    private Biome[] densityBiomes;
 
     private double[] heightMap;
 
     private double[] depthbuff = new double[256];
 
-    private double[] noiseRegMain;
+    private final double[] noiseRegMain = new double[5 * 33 * 5];
 
-    private double[] limitRegMin;
+    private final double[] limitRegMin = new double[5 * 33 * 5];
 
-    private double[] limitRegMax;
+    private final double[] limitRegMax = new double[5 * 33 * 5];
 
-    private double[] depthReg;
+    private final double[] depthReg = new double[5 * 5];
 
     private float[] biomeWeights;
 
@@ -210,13 +211,12 @@ public static void registerDimension() {
       this.random.setSeed(x * 535358712L + z * 347539041L);
       ChunkPrimer chunkprimer = new ChunkPrimer();
       setBlocksInChunk(x, z, chunkprimer);
-      this.biomesForGeneration = this.world.getBiomeProvider().getBiomes(this.biomesForGeneration, x * 16, z * 16, 16, 16);
+      this.surfaceBiomes = this.world.getBiomeProvider().getBiomes(this.surfaceBiomes, x * 16, z * 16, 16, 16);
       this.caveGenerator.generate(this.world, x, z, chunkprimer);
       this.ravineGenerator.generate(this.world, x, z, chunkprimer);
-      replaceBiomeBlocks(x, z, chunkprimer, this.biomesForGeneration);
-      Biome[] surfaceBiomes = this.biomesForGeneration.clone();
+      replaceBiomeBlocks(x, z, chunkprimer, this.surfaceBiomes);
       Map<BlockPos, ResourceLocation> tiles = StarlandStructures.generateTerrain(
-          this.world, x, z, chunkprimer, this::sampleStructureSurface);
+          this.world, x, z, chunkprimer, this::sampleCenterSurface);
       Chunk chunk = new Chunk(this.world, chunkprimer, x, z);
       StarlandStructures.configureTiles(chunk, tiles);
       byte[] abyte = chunk.getBiomeArray();
@@ -228,15 +228,28 @@ public static void registerDimension() {
 
     private final Cache<Long, Integer> structureHeights = CacheBuilder.newBuilder().maximumSize(256).build();
 
-    private int sampleStructureSurface(int x, int z) {
-      long key = ChunkPos.asLong(x, z);
+    int sampleCenterSurface(int chunkX, int chunkZ) {
+      long key = ChunkPos.asLong(chunkX, chunkZ);
       Integer cached = this.structureHeights.getIfPresent(key);
       if (cached != null) {
         return cached;
       }
-      ChunkPrimer terrain = new ChunkPrimer();
-      setBlocksInChunk(x >> 4, z >> 4, terrain);
-      int height = terrain.findGroundBlockIdx(x & 15, z & 15);
+      // The structure anchor (8, 8) lies exactly on a 4-block density-grid node.
+      generateHeightmap(chunkX * 4 + 2, chunkZ * 4 + 2, 1);
+      int height = SEA_LEVEL - 1;
+      for (int cell = 31; cell >= 0; cell--) {
+        double density = heightMap[cell];
+        double step = (heightMap[cell + 1] - density) / 8.0D;
+        int top = -1;
+        for (int dy = 0; dy < 8; dy++, density += step) {
+          if (density > 0.0D) top = cell * 8 + dy;
+        }
+        if (top >= height) {
+          height = top;
+          break;
+        }
+        if (cell * 8 <= height) break;
+      }
       this.structureHeights.put(key, height);
       return height;
     }
@@ -286,8 +299,7 @@ public static void registerDimension() {
     }
 
     public void setBlocksInChunk(int x, int z, ChunkPrimer primer) {
-      this.biomesForGeneration = this.world.getBiomeProvider().getBiomesForGeneration(this.biomesForGeneration, x * 4 - 2, z * 4 - 2, 10, 10);
-      generateHeightmap(x * 4, 0, z * 4);
+      generateHeightmap(x * 4, z * 4, 5);
       for (int i = 0; i < 4; i++) {
         int j = i * 5;
         int k = (i + 1) * 5;
@@ -336,25 +348,28 @@ public static void registerDimension() {
       }
     }
 
-    private void generateHeightmap(int p_185978_1_, int p_185978_2_, int p_185978_3_) {
-      this.depthReg = this.depth.generateNoiseOctaves(this.depthReg, p_185978_1_, p_185978_3_, 5, 5, 200.0D, 200.0D, 0.5D);
+    private void generateHeightmap(int gridX, int gridZ, int width) {
+      int biomeWidth = width + 5;
+      densityBiomes = world.getBiomeProvider().getBiomesForGeneration(densityBiomes,
+          gridX - 2, gridZ - 2, biomeWidth, biomeWidth);
+      this.depth.generateNoiseOctaves(this.depthReg, gridX, gridZ, width, width, 200.0D, 200.0D, 0.5D);
       float f = 684.412F;
       float f1 = 684.412F;
-      this.noiseRegMain = this.perlin.generateNoiseOctaves(this.noiseRegMain, p_185978_1_, p_185978_2_, p_185978_3_, 5, 33, 5, (f / 80.0F), (f1 / 160.0F), (f / 80.0F));
-      this.limitRegMin = this.perlin1.generateNoiseOctaves(this.limitRegMin, p_185978_1_, p_185978_2_, p_185978_3_, 5, 33, 5, f, f1, f);
-      this.limitRegMax = this.perlin2.generateNoiseOctaves(this.limitRegMax, p_185978_1_, p_185978_2_, p_185978_3_, 5, 33, 5, f, f1, f);
+      this.perlin.generateNoiseOctaves(this.noiseRegMain, gridX, 0, gridZ, width, 33, width, (f / 80.0F), (f1 / 160.0F), (f / 80.0F));
+      this.perlin1.generateNoiseOctaves(this.limitRegMin, gridX, 0, gridZ, width, 33, width, f, f1, f);
+      this.perlin2.generateNoiseOctaves(this.limitRegMax, gridX, 0, gridZ, width, 33, width, f, f1, f);
       int i = 0;
       int j = 0;
-      for (int k = 0; k < 5; k++) {
-        for (int l = 0; l < 5; l++) {
+      for (int k = 0; k < width; k++) {
+        for (int l = 0; l < width; l++) {
           float f2 = 0.0F;
           float f3 = 0.0F;
           float f4 = 0.0F;
           int i1 = 2;
-          Biome biome = this.biomesForGeneration[k + 2 + (l + 2) * 10];
+          Biome biome = densityBiomes[k + 2 + (l + 2) * biomeWidth];
           for (int j1 = -2; j1 <= 2; j1++) {
             for (int k1 = -2; k1 <= 2; k1++) {
-              Biome biome1 = this.biomesForGeneration[k + j1 + 2 + (l + k1 + 2) * 10];
+              Biome biome1 = densityBiomes[k + j1 + 2 + (l + k1 + 2) * biomeWidth];
               float f5 = 0.0F + biome1.getBaseHeight() * 1.0F;
               float f6 = 0.0F + biome1.getHeightVariation() * 1.0F;
               if (this.terrainType == WorldType.AMPLIFIED && f5 > 0.0F) {

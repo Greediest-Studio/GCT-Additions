@@ -1,6 +1,7 @@
 package com.shiver.gct_additions.common.entity;
 
 import com.shiver.gct_additions.client.render.RenderZethur;
+import com.shiver.gct_additions.common.network.ZethurLightningMessage;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
@@ -19,7 +20,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EntityDamageSource;
-import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
@@ -72,7 +72,7 @@ public final class EntityZethur {
         private static final int RECOIL_TICKS = 8;
         private static final double PROJECTILE_RANGE_SQ = 32.0D * 32.0D;
         private static final double STRIKE_HEIGHT = 12.0D;
-        private static final double STRIKE_RADIUS = 2.0D;
+        public static final double STRIKE_RADIUS = 2.0D;
         private static final double FLIGHT_SPEED = 0.72D;
         private static final double STEERING = 0.30D;
         private static final int OVERHEAD_TIMEOUT = 100;
@@ -299,16 +299,7 @@ public final class EntityZethur {
         }
 
         private void showStrikeMarker() {
-            if (!(this.world instanceof WorldServer)) {
-                return;
-            }
-            WorldServer server = (WorldServer) this.world;
-            for (int i = 0; i < 12; i++) {
-                double angle = Math.PI * i / 6.0D;
-                server.spawnParticle(EnumParticleTypes.SPELL_MOB, this.strikePoint.x + Math.cos(angle) * STRIKE_RADIUS,
-                    this.strikePoint.y + 0.12D, this.strikePoint.z + Math.sin(angle) * STRIKE_RADIUS,
-                    0, 0.48D, 0.67D, 1.0D, 1.0D);
-            }
+            ZethurLightningMessage.marker(this.dimension, this.strikePoint.add(0.0D, 0.12D, 0.0D)).sendNearby();
         }
 
         private void strikeAtLockedPoint() {
@@ -321,7 +312,8 @@ public final class EntityZethur {
                 return;
             }
             RayTraceResult hit = trace(from, to);
-            drawLightning((WorldServer) this.world, from, hit == null ? to : hit.hitVec);
+            ZethurLightningMessage.strike(this.dimension, from, hit == null ? to : hit.hitVec, this.rand.nextLong()).sendNearby();
+            this.playSound(SoundEvents.ENTITY_LIGHTNING_THUNDER, 2.0F, 1.25F);
             this.world.playSound(null, to.x, to.y, to.z, SoundEvents.ENTITY_LIGHTNING_IMPACT, SoundCategory.WEATHER, 2.0F, 1.0F);
             if (hit != null) {
                 return;
@@ -336,26 +328,6 @@ public final class EntityZethur {
                     victim.attackEntityFrom(lightning, 16.0F);
                 }
             }
-        }
-
-        private void drawLightning(WorldServer server, Vec3d from, Vec3d to) {
-            Vec3d difference = to.subtract(from);
-            Vec3d start = from;
-            for (int segment = 1; segment <= 6; segment++) {
-                Vec3d end = from.add(difference.scale(segment / 6.0D));
-                if (segment != 6) {
-                    end = end.add(this.rand.nextDouble() - 0.5D, 0.0D, this.rand.nextDouble() - 0.5D);
-                }
-                Vec3d span = end.subtract(start);
-                for (int sample = 0; sample < 7; sample++) {
-                    Vec3d point = start.add(span.scale(sample / 7.0D));
-                    server.spawnParticle(EnumParticleTypes.END_ROD, point.x, point.y, point.z,
-                        1, 0.025D, 0.0D, 0.025D, 0.0D);
-                }
-                start = end;
-            }
-            server.spawnParticle(EnumParticleTypes.CRIT_MAGIC, to.x, to.y, to.z, 16, 0.4D, 0.25D, 0.4D, 0.04D);
-            this.playSound(SoundEvents.ENTITY_LIGHTNING_THUNDER, 2.0F, 1.25F);
         }
 
         @Nullable
