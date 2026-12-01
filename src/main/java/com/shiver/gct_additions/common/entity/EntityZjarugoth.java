@@ -1,7 +1,7 @@
 package com.shiver.gct_additions.common.entity;
 
+import com.shiver.gct_additions.Tags;
 import com.shiver.gct_additions.client.render.RenderBeholder;
-import com.shiver.gct_additions.misc.registry.GctAdditionsItems;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -25,8 +25,6 @@ import net.minecraft.entity.ai.EntityFlyHelper;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.datasync.DataParameter;
@@ -78,6 +76,7 @@ public final class EntityZjarugoth {
   }
 
   public static class ZjarugothEntity extends EntityMob {
+    private static final ResourceLocation LOOT_TABLE = new ResourceLocation(Tags.MOD_ID, "entities/zjarugoth");
     public static final int ROAR_ANIMATION_TICKS = 112;
     private static final int ROAR_WINDUP_TICKS = 11;
     private static final byte ROAR_STATUS = 66;
@@ -169,8 +168,9 @@ public final class EntityZjarugoth {
       return false;
     }
 
-    protected Item getDropItem() {
-      return (new ItemStack(GctAdditionsItems.FURTHER_SOUL, 1)).getItem();
+    @Override
+    protected ResourceLocation getLootTable() {
+      return LOOT_TABLE;
     }
 
     public SoundEvent getAmbientSound() {

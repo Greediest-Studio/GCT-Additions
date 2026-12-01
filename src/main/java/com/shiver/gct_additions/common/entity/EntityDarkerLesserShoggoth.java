@@ -1,46 +1,66 @@
 package com.shiver.gct_additions.common.entity;
 
-import java.util.Random;
-import com.shiver.gct_additions.common.events.SanityEvents;
-import com.shiver.gct_additions.common.items.ItemShoggothTancale;
+import com.shiver.gct_additions.Tags;
+import java.util.UUID;
+import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelRenderer;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.client.renderer.entity.RenderSnowball;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityCreature;
-import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.EnumCreatureType;
-import net.minecraft.entity.IRangedAttackMob;
+import net.minecraft.entity.IEntityLivingData;
+import net.minecraft.entity.IEntityMultiPart;
+import net.minecraft.entity.MultiPartEntityPart;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIAttackRanged;
 import net.minecraft.entity.ai.EntityAIBase;
+import net.minecraft.entity.ai.EntityAIFleeSun;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILeapAtTarget;
 import net.minecraft.entity.ai.EntityAILookIdle;
+import net.minecraft.entity.ai.EntityAIMoveTowardsRestriction;
 import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
 import net.minecraft.entity.ai.EntityAISwimming;
 import net.minecraft.entity.ai.EntityAIWander;
-import net.minecraft.entity.monster.EntityMob;
+import net.minecraft.entity.ai.EntityAIWatchClosest;
+import net.minecraft.entity.ai.attributes.AttributeModifier;
+import net.minecraft.entity.ai.attributes.IAttribute;
+import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.monster.EntityMob;
+import net.minecraft.entity.monster.EntitySkeleton;
+import net.minecraft.entity.monster.EntityZombie;
+import net.minecraft.entity.monster.EntityZombieVillager;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.entity.projectile.EntityTippedArrow;
+import net.minecraft.entity.projectile.EntityThrowable;
 import net.minecraft.init.Items;
 import net.minecraft.init.MobEffects;
-import net.minecraft.item.Item;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.item.ItemFood;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.datasync.DataParameter;
+import net.minecraft.network.datasync.DataSerializers;
+import net.minecraft.network.datasync.EntityDataManager;
+import net.minecraft.pathfinding.PathNavigate;
+import net.minecraft.pathfinding.PathNavigateClimber;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
+import net.minecraftforge.common.ForgeModContainer;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
@@ -58,136 +78,481 @@ public final class EntityDarkerLesserShoggoth {
 
   @SideOnly(Side.CLIENT)
   public static void registerRenderers(FMLPreInitializationEvent event) {
-    RenderingRegistry.registerEntityRenderingHandler(DarkerLesserShoggothEntity.class, renderManager -> new RenderLiving(renderManager, new ModelLesserShoggoth(), 1.8F) {
-          protected ResourceLocation getEntityTexture(Entity entity) {
-            return new ResourceLocation("gct_additions:textures/odelesserhoggoth-texture.png");
+    ResourceLocation texture = new ResourceLocation("gct_additions:textures/odelesserhoggoth-texture.png");
+    RenderingRegistry.registerEntityRenderingHandler(DarkerLesserShoggothEntity.class,
+        manager -> new RenderLiving<DarkerLesserShoggothEntity>(manager, new ModelLesserShoggoth(), 1.8F) {
+          @Override
+          protected ResourceLocation getEntityTexture(DarkerLesserShoggothEntity entity) {
+            return texture;
+          }
+
+          @Override
+          protected void preRenderCallback(DarkerLesserShoggothEntity entity, float partialTicks) {
+            float scale = entity.isChild() ? 0.5F : 1.0F;
+            shadowSize = 1.8F * scale;
+            GlStateManager.scale(scale, scale, scale);
           }
         });
-    RenderingRegistry.registerEntityRenderingHandler(DarkerLesserShoggothProjectileEntity.class, renderManager -> new RenderSnowball<DarkerLesserShoggothProjectileEntity>(renderManager, null, Minecraft.getMinecraft().getRenderItem()) {
-          public ItemStack getStackToRender(EntityDarkerLesserShoggoth.DarkerLesserShoggothProjectileEntity entity) {
-            return new ItemStack(Items.SLIME_BALL, 1);
-          }
-        });
+    RenderingRegistry.registerEntityRenderingHandler(DarkerLesserShoggothProjectileEntity.class,
+        manager -> new RenderSnowball<>(manager, Items.SLIME_BALL, Minecraft.getMinecraft().getRenderItem()));
   }
 
-  public static class DarkerLesserShoggothEntity extends EntityMob implements IRangedAttackMob {
+  public static class DarkerLesserShoggothEntity extends EntityMob implements IEntityMultiPart {
+    private static final ResourceLocation LOOT_TABLE = new ResourceLocation(Tags.MOD_ID, "entities/darkerlessershoggoth");
+    private static final float ADULT_WIDTH = 1.8F;
+    private static final float ADULT_HEIGHT = 2.6F;
+    private static final int FOOD_TO_GROW_OR_BREED = 8;
+    private static final DataParameter<Boolean> CHILD =
+        EntityDataManager.createKey(DarkerLesserShoggothEntity.class, DataSerializers.BOOLEAN);
+    private static final DataParameter<Boolean> CLIMBING =
+        EntityDataManager.createKey(DarkerLesserShoggothEntity.class, DataSerializers.BOOLEAN);
+    private static final AttributeModifier CHILD_SPEED = new AttributeModifier(
+        UUID.fromString("4915584c-8b56-44c0-89a7-8cd0c0b71747"), "Shoggoth juvenile speed", 0.3D, 1)
+        .setSaved(false);
+
+    private final ShoggothPart head;
+    private final ShoggothPart body;
+    private final Entity[] parts;
+    private int foodLevel;
+
     public DarkerLesserShoggothEntity(World world) {
       super(world);
-      setSize(1.8F, 3.0F);
-      this.experienceValue = 30;
-      this.isImmuneToFire = false;
-      setNoAI(false);
+      setSize(ADULT_WIDTH, ADULT_HEIGHT);
+      head = new ShoggothPart(this, "head");
+      body = new ShoggothPart(this, "body");
+      parts = new Entity[] {head, body};
+      updateParts();
     }
 
+    @Override
+    protected void entityInit() {
+      super.entityInit();
+      dataManager.register(CHILD, false);
+      dataManager.register(CLIMBING, false);
+    }
+
+    @Override
     protected void initEntityAI() {
-      super.initEntityAI();
-      this.targetTasks.addTask(1, (EntityAIBase)new EntityAINearestAttackableTarget((EntityCreature)this,
-          EntityPlayer.class, 10, false, false, player -> SanityEvents.canSanityTargetPlayer((EntityPlayer) player)));
-      this.targetTasks.addTask(2, (EntityAIBase)new EntityAIHurtByTarget((EntityCreature)this, true, new Class[0]));
-      this.tasks.addTask(3, (EntityAIBase)new EntityAIWander((EntityCreature)this, 1.0D));
-      this.tasks.addTask(4, (EntityAIBase)new EntityAILookIdle((EntityLiving)this));
-      this.tasks.addTask(5, (EntityAIBase)new EntityAISwimming((EntityLiving)this));
-      this.tasks.addTask(6, (EntityAIBase)new EntityAILeapAtTarget((EntityLiving)this, 0.8F));
-      this.tasks.addTask(1, (EntityAIBase)new EntityAIAttackRanged(this, 1.25D, 20, 10.0F));
+      tasks.addTask(0, new EntityAISwimming(this));
+      tasks.addTask(2, new EntityAIDarkerShoggothAttack(this));
+      tasks.addTask(3, new EntityAIFleeSun(this, 0.35D));
+      tasks.addTask(4, new EntityAIMoveTowardsRestriction(this, 0.35D));
+      tasks.addTask(5, new EntityAIWander(this, 0.35D));
+      tasks.addTask(7, new EntityAILookIdle(this));
+      tasks.addTask(7, new EntityAIWatchClosest(this, EntityPlayer.class, 8.0F));
+      tasks.addTask(7, new EntityAIWatchClosest(this, EntityZombie.class, 8.0F));
+      tasks.addTask(7, new EntityAIWatchClosest(this, EntitySkeleton.class, 8.0F));
+      tasks.addTask(7, new EntityAIWatchClosest(this, DarkerLesserShoggothEntity.class, 8.0F));
+      DarkerShoggothCompat.addWatchGoals(this, tasks);
+      EntityAIBase worship = DarkerShoggothCompat.createWorshipGoal(this);
+      if (worship != null) {
+        tasks.addTask(9, worship);
+      }
+
+      targetTasks.addTask(1, new EntityAIHurtByTarget(this, false));
+      targetTasks.addTask(2, new EntityAINearestAttackableTarget<>(this, EntityLivingBase.class, 20, true, false,
+          target -> target != null && DarkerShoggothCompat.isPrey(target)));
+      targetTasks.addTask(2, new EntityAINearestAttackableTarget<>(this, EntityPlayer.class, true, false));
+      targetTasks.addTask(2, new EntityAINearestAttackableTarget<>(this, EntityZombie.class, 10, true, false,
+          target -> !(target instanceof EntityZombieVillager)));
+      targetTasks.addTask(2, new EntityAINearestAttackableTarget<>(this, EntitySkeleton.class, true, false));
     }
 
-    public EnumCreatureAttribute getCreatureAttribute() {
-      return EnumCreatureAttribute.UNDEFINED;
+    @Override
+    protected void applyEntityAttributes() {
+      super.applyEntityAttributes();
+      getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE).setBaseValue(0.2D);
+      getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(adultHealth());
+      getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(adultDamage());
     }
 
-    protected Item getDropItem() {
-      return null;
+    private static double adultHealth() {
+      return DarkerShoggothCompat.hardcore() ? 200.0D : 100.0D;
     }
 
-    public SoundEvent getAmbientSound() {
-      return (SoundEvent)SoundEvent.REGISTRY.getObject(new ResourceLocation("gct_additions:shoggoth_ambient"));
+    private static double adultDamage() {
+      return DarkerShoggothCompat.hardcore() ? 16.0D : 8.0D;
     }
 
-    public SoundEvent getHurtSound(DamageSource ds) {
-      return (SoundEvent)SoundEvent.REGISTRY.getObject(new ResourceLocation("gct_additions:shoggoth_hurt"));
+    @Override
+    protected PathNavigate createNavigator(World world) {
+      return new PathNavigateClimber(this, world);
     }
 
-    public SoundEvent getDeathSound() {
-      return (SoundEvent)SoundEvent.REGISTRY.getObject(new ResourceLocation("gct_additions:shoggoth_death"));
+    @Override
+    public boolean isOnLadder() {
+      return dataManager.get(CLIMBING);
     }
 
-    protected float getSoundVolume() {
-      return 1.0F;
+    @Override
+    public boolean canBreatheUnderwater() {
+      return true;
     }
 
+    @Override
+    public boolean isPushedByWater() {
+      return false;
+    }
+
+    @Override
+    public void fall(float distance, float damageMultiplier) {
+    }
+
+    @Override
+    public boolean isChild() {
+      return dataManager.get(CHILD);
+    }
+
+    public void setChild(boolean child) {
+      boolean changed = child != isChild();
+      dataManager.set(CHILD, child);
+      if (changed && !world.isRemote) {
+        getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(adultHealth() * (child ? 0.5D : 1.0D));
+        getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(adultDamage() * (child ? 0.5D : 1.0D));
+        updateChildSpeed();
+        setHealth(getMaxHealth());
+      }
+    }
+
+    private void updateChildSpeed() {
+      IAttributeInstance speed = getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED);
+      speed.removeModifier(CHILD_SPEED);
+      if (isChild()) {
+        speed.applyModifier(CHILD_SPEED);
+      }
+    }
+
+    private void updateBodySize() {
+      float scale = isChild() ? 0.5F : 1.0F;
+      setSize(ADULT_WIDTH * scale, ADULT_HEIGHT * scale);
+      updateParts();
+    }
+
+    @Override
+    public void notifyDataManagerChange(DataParameter<?> key) {
+      super.notifyDataManagerChange(key);
+      if (CHILD.equals(key) && parts != null) {
+        updateBodySize();
+      }
+    }
+
+    @Override
+    public IEntityLivingData onInitialSpawn(DifficultyInstance difficulty, IEntityLivingData group) {
+      IEntityLivingData data = super.onInitialSpawn(difficulty, group);
+      if (data == null) {
+        data = new SpawnGroup(rand.nextFloat() < ForgeModContainer.zombieBabyChance);
+      }
+      if (data instanceof SpawnGroup) {
+        setChild(((SpawnGroup) data).child);
+      }
+      return data;
+    }
+
+    @Override
+    public void writeEntityToNBT(NBTTagCompound compound) {
+      super.writeEntityToNBT(compound);
+      compound.setBoolean("IsBaby", isChild());
+      compound.setInteger("FoodLevel", foodLevel);
+    }
+
+    @Override
+    public void readEntityFromNBT(NBTTagCompound compound) {
+      super.readEntityFromNBT(compound);
+      dataManager.set(CHILD, compound.getBoolean("IsBaby"));
+      updateBodySize();
+      foodLevel = Math.max(0, compound.getInteger("FoodLevel"));
+
+      if (!world.isRemote) {
+        if (!compound.hasKey("FoodLevel")) {
+          migrateAttributeDefault(SharedMonsterAttributes.ARMOR, 10.0D, 0.0D);
+          migrateAttributeDefault(SharedMonsterAttributes.MOVEMENT_SPEED, 0.5D,
+              SharedMonsterAttributes.MOVEMENT_SPEED.getDefaultValue());
+          migrateAttributeDefault(SharedMonsterAttributes.MAX_HEALTH, 150.0D, adultHealth());
+          migrateAttributeDefault(SharedMonsterAttributes.ATTACK_DAMAGE, 12.0D, adultDamage());
+          migrateAttributeDefault(SharedMonsterAttributes.KNOCKBACK_RESISTANCE, 0.0D, 0.2D);
+          setHealth(Math.min(getHealth(), getMaxHealth()));
+        }
+        updateChildSpeed();
+      }
+    }
+
+    private void migrateAttributeDefault(IAttribute attribute, double oldValue, double newValue) {
+      IAttributeInstance instance = getEntityAttribute(attribute);
+      if (instance.getBaseValue() == oldValue) {
+        instance.setBaseValue(newValue);
+      }
+    }
+
+    public int getFoodLevel() {
+      return foodLevel;
+    }
+
+    @Override
+    public void onKillEntity(EntityLivingBase target) {
+      super.onKillEntity(target);
+      if (!world.isRemote && DarkerShoggothCompat.isPrey(target)) {
+        foodLevel += MathHelper.ceil(target.width * target.height * 4.0F);
+        playShoggothSound("consume", getSoundVolume(), getSoundPitch());
+      }
+    }
+
+    @Override
+    public void onLivingUpdate() {
+      super.onLivingUpdate();
+      if (isInWater()) {
+        Vec3d look = getLookVec();
+        motionX += look.x * 0.005D;
+        motionY += look.y * 0.005D;
+        motionZ += look.z * 0.005D;
+      }
+      updateParts();
+      if (world.isRemote || !isEntityAlive()) {
+        return;
+      }
+
+      dataManager.set(CLIMBING, collidedHorizontally);
+      if (ticksExisted % 20 == 0 && foodLevel >= FOOD_TO_GROW_OR_BREED) {
+        if (isChild()) {
+          setChild(false);
+          foodLevel -= FOOD_TO_GROW_OR_BREED;
+        } else if (spawnChild()) {
+          foodLevel -= FOOD_TO_GROW_OR_BREED;
+        }
+      }
+
+      if (DarkerShoggothCompat.leavesOoze()) {
+        leaveOoze();
+      }
+      if (ticksExisted % 40 == 0 && DarkerShoggothCompat.consumesItems()) {
+        consumeDroppedItems();
+      }
+    }
+
+    private boolean spawnChild() {
+      DarkerLesserShoggothEntity child = new DarkerLesserShoggothEntity(world);
+      child.copyLocationAndAnglesFrom(this);
+      child.onInitialSpawn(world.getDifficultyForLocation(getPosition()), null);
+      child.setChild(true);
+      if (!world.spawnEntity(child)) {
+        return false;
+      }
+
+      playShoggothSound("birth", 1.0F, getSoundPitch());
+      EntityLivingBase target = getAttackTarget();
+      if (target != null && target.isEntityAlive() && rand.nextInt(3) == 0) {
+        EntityThrowable projectile = shootAcid(target, 0.8F, 8.0F);
+        if (projectile != null) {
+          child.startRiding(projectile, true);
+        }
+      }
+      return true;
+    }
+
+    private void leaveOoze() {
+      BlockPos pos = new BlockPos(posX - 0.25D, posY, posZ - 0.25D);
+      leaveOozeAt(pos);
+      if (!isChild()) {
+        leaveOozeAt(pos.west());
+        leaveOozeAt(pos.north());
+        leaveOozeAt(pos.west().north());
+      }
+    }
+
+    private void leaveOozeAt(BlockPos pos) {
+      DarkerShoggothCompat.placeOoze(world, pos, ticksExisted % 10 == 0 && rand.nextInt(5) == 0);
+    }
+
+    private void consumeDroppedItems() {
+      for (EntityItem item : world.getEntitiesWithinAABB(EntityItem.class, getEntityBoundingBox(), Entity::isEntityAlive)) {
+        ItemStack stack = item.getItem();
+        if (stack.getItem() instanceof ItemFood) {
+          foodLevel += stack.getCount();
+          playShoggothSound("consume", getSoundVolume(), getSoundPitch());
+        } else {
+          playSound(SoundEvents.ENTITY_ITEM_BREAK, getSoundVolume(), 1.0F);
+        }
+        item.setDead();
+      }
+    }
+
+    @Override
+    public boolean attackEntityAsMob(Entity target) {
+      boolean hit = super.attackEntityAsMob(target);
+      if (hit && target instanceof EntityLivingBase) {
+        DarkerShoggothCompat.applyCoraliumPlague((EntityLivingBase) target);
+      }
+      if (DarkerShoggothCompat.hardcore() && target instanceof EntityPlayer) {
+        target.attackEntityFrom(DamageSource.causeMobDamage(this).setDamageBypassesArmor().setDamageIsAbsolute(),
+            3.0F * (float) Math.max(1.0D, DarkerShoggothCompat.damageAmplifier()));
+      }
+      return hit;
+    }
+
+    @Override
     public boolean attackEntityFrom(DamageSource source, float amount) {
-      if (source.getImmediateSource() instanceof net.minecraft.entity.projectile.EntityPotion)
+      if (source.isProjectile() && DarkerShoggothCompat.projectileImmune()) {
+        playSound(SoundEvents.ENTITY_SLIME_JUMP, getSoundVolume(), getSoundPitch() / 0.8F);
         return false;
-      if (source == DamageSource.FALL)
+      }
+      if (source == DamageSource.CACTUS || DarkerShoggothCompat.isRadiationDamage(source)
+          || DarkerShoggothCompat.isNativeAcid(source)) {
         return false;
-      if (source == DamageSource.DROWN)
-        return false;
-      if (source == DamageSource.LIGHTNING_BOLT)
-        return false;
+      }
+      if (source == DamageSource.IN_WALL) {
+        if (DarkerShoggothCompat.isMonolith(world, getPosition())
+            || !ForgeEventFactory.getMobGriefingEvent(world, this)) {
+          return false;
+        }
+        sprayAcid(true);
+      }
       return super.attackEntityFrom(source, amount);
     }
 
-    public void onDeath(DamageSource source) {
-      super.onDeath(source);
-      if (!this.world.isRemote && this.rand.nextDouble() < 0.5D) {
-        EntityItem item = new EntityItem(this.world, this.posX, this.posY, this.posZ,
-            new ItemStack(ItemShoggothTancale.block));
-        item.setPickupDelay(10);
-        this.world.spawnEntity(item);
+    @Override
+    public boolean isPotionApplicable(PotionEffect effect) {
+      return effect.getPotion() != MobEffects.POISON && super.isPotionApplicable(effect);
+    }
+
+    void sprayAcidAt(Entity target) {
+      shootAcid(target, 1.0F, 12.0F);
+    }
+
+    private EntityThrowable shootAcid(Entity target, float speed, float spread) {
+      EntityThrowable projectile = DarkerShoggothCompat.createAcidProjectile(world, this);
+      if (projectile == null) {
+        projectile = new DarkerLesserShoggothProjectileEntity(world, this);
+      }
+      double dx = target.posX - projectile.posX;
+      double dy = target.posY + target.getEyeHeight() - projectile.posY - 1.1D;
+      double dz = target.posZ - projectile.posZ;
+      projectile.shoot(dx, dy + MathHelper.sqrt(dx * dx + dz * dz) * 0.2F, dz, speed, spread);
+      if (!world.spawnEntity(projectile)) {
+        return null;
+      }
+      playShoggothSound("shoot", 1.0F, 1.0F / (rand.nextFloat() * 0.4F + 0.8F));
+      return projectile;
+    }
+
+    void sprayAcid(boolean upward) {
+      if (world.isRemote) {
+        return;
+      }
+      AxisAlignedBB area = getEntityBoundingBox().grow(1.0D, 0.0D, 1.0D);
+      world.setEntityState(this, (byte) 23);
+      for (EntityLivingBase target : world.getEntitiesWithinAABB(EntityLivingBase.class, area,
+          living -> living != null && living.isEntityAlive() && living != this
+              && !(living instanceof DarkerLesserShoggothEntity) && !DarkerShoggothCompat.isNativeShoggoth(living))) {
+        DarkerShoggothCompat.damageWithAcid(this, target);
+      }
+      if (!ForgeEventFactory.getMobGriefingEvent(world, this)) {
+        return;
+      }
+      int floor = MathHelper.floor(upward ? area.maxY : area.minY);
+      for (BlockPos pos : BlockPos.getAllInBox(
+          new BlockPos(MathHelper.floor(area.minX), upward ? floor : floor - 1, MathHelper.floor(area.minZ)),
+          new BlockPos(MathHelper.floor(area.maxX), upward ? floor + 1 : floor, MathHelper.floor(area.maxZ)))) {
+        DarkerShoggothCompat.dissolveBlock(world, pos, this);
       }
     }
 
-    public void onCollideWithPlayer(EntityPlayer entity) {
-      super.onCollideWithPlayer(entity);
-      if (this.world.isRemote) return;
-      entity.addPotionEffect(new PotionEffect(MobEffects.BLINDNESS, 100, 1, false, false));
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void handleStatusUpdate(byte id) {
+      if (id != 23) {
+        super.handleStatusUpdate(id);
+        return;
+      }
+      Vec3d direction = getLookVec();
+      for (int i = 0; i < 24; i++) {
+        world.spawnParticle(EnumParticleTypes.SLIME, posX + rand.nextDouble() - 0.5D,
+            posY + rand.nextDouble() * height, posZ + rand.nextDouble() - 0.5D,
+            direction.x + rand.nextGaussian() * 0.2D, direction.y + rand.nextGaussian() * 0.2D,
+            direction.z + rand.nextGaussian() * 0.2D);
+      }
     }
 
-    protected void applyEntityAttributes() {
-      super.applyEntityAttributes();
-      if (getEntityAttribute(SharedMonsterAttributes.ARMOR) != null)
-        getEntityAttribute(SharedMonsterAttributes.ARMOR).setBaseValue(10.0D);
-      if (getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED) != null)
-        getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.5D);
-      if (getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH) != null)
-        getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(150.0D);
-      if (getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE) != null)
-        getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(12.0D);
+    private void updateParts() {
+      float scale = isChild() ? 0.5F : 1.0F;
+      double yaw = Math.toRadians(rotationYaw);
+      double dx = Math.sin(yaw) * 0.5D * scale;
+      double dz = Math.cos(yaw) * 0.5D * scale;
+      body.update(ADULT_WIDTH * scale, 2.2F * scale, posX + dx, posY, posZ - dz);
+      head.update(1.6F * scale, 1.2F * scale, posX - dx, posY + 1.5D * scale, posZ + dz);
     }
 
-    public void setSwingingArms(boolean swingingArms) {}
-
-    public void attackEntityWithRangedAttack(EntityLivingBase target, float flval) {
-      EntityDarkerLesserShoggoth.DarkerLesserShoggothProjectileEntity entityarrow = new EntityDarkerLesserShoggoth.DarkerLesserShoggothProjectileEntity(this.world, (EntityLivingBase)this);
-      double d0 = target.posY + target.getEyeHeight() - 1.1D;
-      double d1 = target.posX - this.posX;
-      double d3 = target.posZ - this.posZ;
-      entityarrow.shoot(d1, d0 - entityarrow.posY + MathHelper.sqrt(d1 * d1 + d3 * d3) * 0.20000000298023224D, d3, 1.6F, 12.0F);
-      this.world.spawnEntity((Entity)entityarrow);
+    @Override
+    public World getWorld() {
+      return world;
     }
 
-    public void onLivingUpdate() {
-      super.onLivingUpdate();
-      int i = (int)this.posX;
-      int j = (int)this.posY;
-      int k = (int)this.posZ;
-      Random random = this.rand;
-      for (int l = 0; l < 4; l++) {
-        double d0 = (i + random.nextFloat());
-        double d1 = (j + random.nextFloat());
-        double d2 = (k + random.nextFloat());
-        int i1 = random.nextInt(2) * 2 - 1;
-        double d3 = (random.nextFloat() - 0.5D) * 0.5D;
-        double d4 = (random.nextFloat() - 0.5D) * 0.5D;
-        double d5 = (random.nextFloat() - 0.5D) * 0.5D;
-        this.world.spawnParticle(EnumParticleTypes.SMOKE_NORMAL, d0, d1, d2, d3, d4, d5, new int[0]);
+    @Override
+    public Entity[] getParts() {
+      return parts;
+    }
+
+    @Override
+    public boolean attackEntityFromPart(MultiPartEntityPart part, DamageSource source, float amount) {
+      return attackEntityFrom(source, amount);
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+      return DarkerShoggothCompat.sound("ambient");
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+      return DarkerShoggothCompat.sound("hurt");
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+      return DarkerShoggothCompat.sound("death");
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, Block block) {
+      playShoggothSound("step", 0.15F, 1.0F);
+    }
+
+    private void playShoggothSound(String action, float volume, float pitch) {
+      SoundEvent sound = DarkerShoggothCompat.sound(action);
+      if (sound != null) {
+        playSound(sound, volume, pitch);
+      }
+    }
+
+    @Override
+    protected ResourceLocation getLootTable() {
+      return LOOT_TABLE;
+    }
+
+    private static final class SpawnGroup implements IEntityLivingData {
+      private final boolean child;
+
+      private SpawnGroup(boolean child) {
+        this.child = child;
       }
     }
   }
 
-  public static class DarkerLesserShoggothProjectileEntity extends EntityTippedArrow {
-    public DarkerLesserShoggothProjectileEntity(World a) {
-      super(a);
+  private static final class ShoggothPart extends MultiPartEntityPart {
+    ShoggothPart(IEntityMultiPart parent, String name) {
+      super(parent, name, 1.0F, 1.0F);
+    }
+
+    void update(float width, float height, double x, double y, double z) {
+      super.onUpdate();
+      setSize(width, height);
+      setPosition(x, y, z);
+    }
+  }
+
+  public static class DarkerLesserShoggothProjectileEntity extends EntityThrowable {
+    private float damage = 6.0F;
+
+    public DarkerLesserShoggothProjectileEntity(World world) {
+      super(world);
     }
 
     public DarkerLesserShoggothProjectileEntity(World worldIn, double x, double y, double z) {
@@ -196,19 +561,62 @@ public final class EntityDarkerLesserShoggoth {
 
     public DarkerLesserShoggothProjectileEntity(World worldIn, EntityLivingBase shooter) {
       super(worldIn, shooter);
+      damage = shooter.isChild() ? 3.0F : 6.0F;
+      ignoreEntity = shooter;
     }
 
     @Override
-    protected void onHit(RayTraceResult raytraceResultIn) {
-      super.onHit(raytraceResultIn);
-      this.setDead();
+    protected void onImpact(RayTraceResult hit) {
+      if (world.isRemote || hit.entityHit instanceof ShoggothPart) {
+        return;
+      }
+      EntityLivingBase shooter = getThrower();
+      Entity victim = hit.entityHit;
+      if ((victim != null && victim == shooter) || victim instanceof DarkerLesserShoggothEntity) {
+        return;
+      }
+      if (victim instanceof EntityLivingBase) {
+        if (victim.attackEntityFrom(DamageSource.causeThrownDamage(this, shooter), damage)) {
+          for (ItemStack armor : ((EntityLivingBase) victim).getArmorInventoryList()) {
+            armor.damageItem(2, (EntityLivingBase) victim);
+          }
+        }
+      } else if (hit.typeOfHit == RayTraceResult.Type.BLOCK
+          && ForgeEventFactory.getMobGriefingEvent(world, shooter == null ? this : shooter)) {
+        DarkerShoggothCompat.dissolveBlock(world, hit.getBlockPos(), shooter == null ? this : shooter);
+      }
+      for (Entity passenger : getPassengers()) {
+        passenger.setPosition(posX, posY, posZ);
+        passenger.motionY = 0.5D;
+      }
+      setDead();
     }
 
     @Override
     public void onUpdate() {
+      if (world.isRemote) {
+        for (int i = 0; i < 4; i++) {
+          world.spawnParticle(EnumParticleTypes.SLIME, posX + rand.nextDouble() * 0.6D - 0.3D,
+              posY - 0.5D, posZ + rand.nextDouble() * 0.6D - 0.3D, 0.0D, 0.0D, 0.0D);
+        }
+      }
       super.onUpdate();
-      if (this.inGround) {
-        this.setDead();
+      if (!world.isRemote && (inGround || ticksExisted >= 200)) {
+        setDead();
+      }
+    }
+
+    @Override
+    public void writeEntityToNBT(NBTTagCompound compound) {
+      super.writeEntityToNBT(compound);
+      compound.setFloat("AcidDamage", damage);
+    }
+
+    @Override
+    public void readEntityFromNBT(NBTTagCompound compound) {
+      super.readEntityFromNBT(compound);
+      if (compound.hasKey("AcidDamage")) {
+        damage = compound.getFloat("AcidDamage");
       }
     }
   }

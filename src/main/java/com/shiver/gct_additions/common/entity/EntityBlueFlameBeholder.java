@@ -1,8 +1,8 @@
 package com.shiver.gct_additions.common.entity;
 
+import com.shiver.gct_additions.Tags;
 import com.shiver.gct_additions.client.render.RenderBeholder;
 import com.shiver.gct_additions.common.events.SanityEvents;
-import com.shiver.gct_additions.misc.registry.GctAdditionsItems;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -18,8 +18,6 @@ import net.minecraft.entity.ai.EntityAIWander;
 import net.minecraft.entity.ai.EntityFlyHelper;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.pathfinding.PathNavigate;
 import net.minecraft.pathfinding.PathNavigateFlying;
@@ -56,6 +54,7 @@ public final class EntityBlueFlameBeholder {
   }
 
   public static class BlueFlameBeholderEntity extends EntityMob implements IRangedAttackMob {
+    private static final ResourceLocation LOOT_TABLE = new ResourceLocation(Tags.MOD_ID, "entities/blue_flame_beholder");
     private static final float BEAM_RANGE = 12.0F;
     private static final int BEAM_INTERVAL = 40;
 
@@ -169,8 +168,9 @@ public final class EntityBlueFlameBeholder {
       return EnumCreatureAttribute.UNDEFINED;
     }
 
-    protected Item getDropItem() {
-      return (new ItemStack(GctAdditionsItems.WARPED_SOUL, 1)).getItem();
+    @Override
+    protected ResourceLocation getLootTable() {
+      return LOOT_TABLE;
     }
 
     public SoundEvent getAmbientSound() {

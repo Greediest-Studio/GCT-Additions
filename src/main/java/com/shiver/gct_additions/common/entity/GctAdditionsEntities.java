@@ -1,16 +1,13 @@
 package com.shiver.gct_additions.common.entity;
 
+import com.shiver.gct_additions.client.render.RenderElementalBlaze;
 import com.shiver.gct_additions.client.render.RenderZethurStormBall;
 import com.shiver.gct_additions.common.entity.EntityAncientShoggoth;
 import com.shiver.gct_additions.common.entity.EntityApocalypseCube;
 import com.shiver.gct_additions.common.entity.EntityApocalypseHolder;
 import com.shiver.gct_additions.common.entity.EntityApocalypseKnight;
-import com.shiver.gct_additions.common.entity.EntityBligtz;
 import com.shiver.gct_additions.common.entity.EntityBloodyShoggoth;
 import com.shiver.gct_additions.common.entity.EntityBlueFlameBeholder;
-import com.shiver.gct_additions.common.entity.EntityBnatuz;
-import com.shiver.gct_additions.common.entity.EntityBninz;
-import com.shiver.gct_additions.common.entity.EntityBthdz;
 import com.shiver.gct_additions.common.entity.EntityDarkerLesserShoggoth;
 import com.shiver.gct_additions.common.entity.EntityElf;
 import com.shiver.gct_additions.common.entity.EntityMixtureShoggoth;
@@ -46,12 +43,9 @@ public final class GctAdditionsEntities {
         EntityApocalypseCube.registerRenderers(event);
         EntityApocalypseHolder.registerRenderers(event);
         EntityApocalypseKnight.registerRenderers(event);
-        EntityBligtz.registerRenderers(event);
+        RenderElementalBlaze.register();
         EntityBloodyShoggoth.registerRenderers(event);
         EntityBlueFlameBeholder.registerRenderers(event);
-        EntityBnatuz.registerRenderers(event);
-        EntityBninz.registerRenderers(event);
-        EntityBthdz.registerRenderers(event);
         EntityDarkerLesserShoggoth.registerRenderers(event);
         EntityElf.registerRenderers(event);
         EntityMixtureShoggoth.registerRenderers(event);

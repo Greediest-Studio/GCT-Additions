@@ -1,5 +1,4 @@
 {
-  "type": "minecraft:entity",
   "pools": [
     {
       "name": "bthdz_rod",
@@ -26,6 +25,11 @@
             }
           ]
         }
+      ],
+      "conditions": [
+        {
+          "condition": "killed_by_player"
+        }
       ]
     },
     {
@@ -43,15 +47,13 @@
                 "min": 0,
                 "max": 2
               }
-            },
-            {
-              "function": "looting_enchant",
-              "count": {
-                "min": 0,
-                "max": 1
-              }
             }
           ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "killed_by_player"
         }
       ]
     }

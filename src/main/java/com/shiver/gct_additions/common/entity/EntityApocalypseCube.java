@@ -2,8 +2,8 @@ package com.shiver.gct_additions.common.entity;
 
 import java.util.ArrayList;
 import java.util.Iterator;
+import com.shiver.gct_additions.Tags;
 import com.shiver.gct_additions.common.potions.PotionCurseOfTwilight;
-import com.shiver.gct_additions.misc.registry.GctAdditionsItems;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelRenderer;
@@ -23,13 +23,10 @@ import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
 import net.minecraft.entity.ai.EntityAISwimming;
 import net.minecraft.entity.ai.EntityFlyHelper;
 import net.minecraft.entity.ai.EntityMoveHelper;
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.MobEffects;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.pathfinding.PathNavigate;
 import net.minecraft.pathfinding.PathNavigateFlying;
@@ -71,6 +68,7 @@ public final class EntityApocalypseCube {
   }
 
   public static class ApocalypseCubeEntity extends EntityMob {
+    private static final ResourceLocation LOOT_TABLE = new ResourceLocation(Tags.MOD_ID, "entities/apocalypse_cube");
     private final BossInfoServer bossInfo;
 
     public ApocalypseCubeEntity(World world) {
@@ -101,8 +99,9 @@ public final class EntityApocalypseCube {
       return false;
     }
 
-    protected Item getDropItem() {
-      return null;
+    @Override
+    protected ResourceLocation getLootTable() {
+      return LOOT_TABLE;
     }
 
     public SoundEvent getAmbientSound() {
@@ -129,14 +128,6 @@ public final class EntityApocalypseCube {
       if (source == DamageSource.FALL)
         return false;
       return super.attackEntityFrom(source, amount);
-    }
-
-    public void onDeath(DamageSource source) {
-      boolean wasDead = this.dead;
-      super.onDeath(source);
-      if (!wasDead && !this.world.isRemote) {
-        spawnApocalypsiumScraps();
-      }
     }
 
     public void onEntityUpdate() {
@@ -214,13 +205,6 @@ public final class EntityApocalypseCube {
       double maxDistance = radius * radius;
       return this.world.getEntitiesWithinAABB(EntityPlayer.class, area,
           player -> player.getDistanceSq(this) <= maxDistance);
-    }
-
-    private void spawnApocalypsiumScraps() {
-      ItemStack stack = new ItemStack(GctAdditionsItems.APOCALYPSIUM_SCRAP, this.rand.nextInt(16) + 10);
-      EntityItem item = new EntityItem(this.world, this.posX, this.posY, this.posZ, stack);
-      item.setPickupDelay(10);
-      this.world.spawnEntity(item);
     }
 
     protected void applyEntityAttributes() {

@@ -1,0 +1,56 @@
+{
+  "pools": [
+    {
+      "name": "sanite_ore",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "gct_additions:saniteore",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": { "min": 5, "max": 12 }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "essence_of_darkerrealm",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "gct_additions:essenceofdarkerrealm"
+        }
+      ]
+    },
+    {
+      "name": "shoggoth_tooth",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "gct_additions:shoggothtooth"
+        }
+      ]
+    },
+    {
+      "name": "shoggoth_tancale",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "gct_additions:shoggothtancale",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": { "min": 2, "max": 5 }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

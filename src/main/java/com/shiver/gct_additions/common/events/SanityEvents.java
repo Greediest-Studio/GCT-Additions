@@ -3,7 +3,7 @@ package com.shiver.gct_additions.common.events;
 import com.shiver.gct_additions.common.entity.EntityAncientShoggoth;
 import com.shiver.gct_additions.common.entity.EntityBloodyShoggoth;
 import com.shiver.gct_additions.common.entity.EntityBlueFlameBeholder;
-import com.shiver.gct_additions.common.entity.EntityDarkerLesserShoggoth;
+import com.shiver.gct_additions.common.entity.EntityDarkerLesserShoggoth.DarkerLesserShoggothEntity;
 import com.shiver.gct_additions.common.entity.EntityMixtureShoggoth;
 import com.shiver.gct_additions.common.entity.EntityRemnantWandering;
 import com.shiver.gct_additions.common.entity.EntityShadowBase;
@@ -59,7 +59,7 @@ public final class SanityEvents {
             EntityRemnantWandering.RemnantWanderingEntity.class,
             EntityMixtureShoggoth.MixtureShoggothEntity.class,
             EntityAncientShoggoth.AncientShoggothEntity.class,
-            EntityDarkerLesserShoggoth.DarkerLesserShoggothEntity.class,
+            DarkerLesserShoggothEntity.class,
             EntityBlueFlameBeholder.BlueFlameBeholderEntity.class
     };
     private static final String[] ABYSSALCRAFT_BOSS_NAMES = {
@@ -213,7 +213,7 @@ public final class SanityEvents {
 
         AxisAlignedBB area = player.getEntityBoundingBox().grow(FRIENDLY_TARGET_CLEAR_RANGE);
         for (EntityLivingBase entity : player.world.getEntitiesWithinAABB(EntityLivingBase.class, area,
-                SanityEvents::isSanityTarget)) {
+                entity -> isFriendlyToSanityPlayer(entity, player))) {
             if (entity instanceof EntityLiving && ((EntityLiving) entity).getAttackTarget() == player) {
                 clearCombatTarget(entity);
             } else if (entity.getRevengeTarget() == player) {
@@ -267,7 +267,7 @@ public final class SanityEvents {
     }
 
     private static boolean isFriendlyToSanityPlayer(Entity target, EntityPlayer player) {
-        return isSanityFriendlyPlayer(player) && isSanityTarget(target);
+        return !(target instanceof DarkerLesserShoggothEntity) && isSanityFriendlyPlayer(player) && isSanityTarget(target);
     }
 
     private static void removeLegacyMovementSpeedModifier(EntityPlayer player) {

@@ -1,7 +1,7 @@
 package com.shiver.gct_additions.common.entity;
 
+import com.shiver.gct_additions.Tags;
 import com.shiver.gct_additions.common.events.SanityEvents;
-import com.shiver.gct_additions.misc.registry.GctAdditionsItems;
 
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelBox;
@@ -22,8 +22,6 @@ import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
 import net.minecraft.entity.ai.EntityAIWander;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
@@ -47,6 +45,8 @@ public final class EntityRemnantWandering {
   }
 
   public static class RemnantWanderingEntity extends EntityMob {
+    private static final ResourceLocation LOOT_TABLE = new ResourceLocation(Tags.MOD_ID, "entities/remnant_wandering");
+
     public RemnantWanderingEntity(World world) {
       super(world);
       setSize(0.6F, 1.8F);
@@ -69,8 +69,9 @@ public final class EntityRemnantWandering {
       return EnumCreatureAttribute.UNDEFINED;
     }
 
-    protected Item getDropItem() {
-      return (new ItemStack(GctAdditionsItems.WARPED_SOUL, 1)).getItem();
+    @Override
+    protected ResourceLocation getLootTable() {
+      return LOOT_TABLE;
     }
 
     public SoundEvent getAmbientSound() {

@@ -1,13 +1,11 @@
 package com.shiver.gct_additions.common.entity;
 
+import com.shiver.gct_additions.Tags;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.Random;
-import com.shiver.gct_additions.common.blocks.BlockSaniteOre;
 import com.shiver.gct_additions.common.events.SanityEvents;
-import com.shiver.gct_additions.common.items.ItemShoggothTancale;
 import com.shiver.gct_additions.common.potions.PotionAbyssPlague;
-import com.shiver.gct_additions.misc.registry.GctAdditionsItems;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.GlStateManager;
@@ -28,11 +26,8 @@ import net.minecraft.entity.ai.EntityAIPanic;
 import net.minecraft.entity.ai.EntityAISwimming;
 import net.minecraft.entity.ai.EntityAIWander;
 import net.minecraft.entity.monster.EntityMob;
-import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 import net.minecraft.init.MobEffects;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
@@ -71,6 +66,8 @@ public final class EntityAncientShoggoth {
   }
 
   public static class AncientShoggothEntity extends EntityMob {
+    private static final ResourceLocation LOOT_TABLE = new ResourceLocation(Tags.MOD_ID, "entities/ancientshoggoth");
+
     private final BossInfoServer bossInfo;
 
     public AncientShoggothEntity(World world) {
@@ -103,8 +100,9 @@ public final class EntityAncientShoggoth {
       return false;
     }
 
-    protected Item getDropItem() {
-      return null;
+    @Override
+    protected ResourceLocation getLootTable() {
+      return LOOT_TABLE;
     }
 
     public SoundEvent getAmbientSound() {
@@ -137,16 +135,6 @@ public final class EntityAncientShoggoth {
       return super.attackEntityFrom(source, amount);
     }
 
-    public void onDeath(DamageSource source) {
-      super.onDeath(source);
-      if (!this.world.isRemote) {
-        spawnDrop(new ItemStack(BlockSaniteOre.block, 5 + this.rand.nextInt(8)));
-        spawnDrop(new ItemStack(GctAdditionsItems.ESSENCE_OF_DARKERREALM));
-        spawnDrop(new ItemStack(GctAdditionsItems.SHOGGOTH_TOOTH));
-        spawnDrop(new ItemStack(ItemShoggothTancale.block, 2 + this.rand.nextInt(4)));
-      }
-    }
-
     public void onEntityUpdate() {
       super.onEntityUpdate();
       if (!this.world.isRemote) {
@@ -175,15 +163,6 @@ public final class EntityAncientShoggoth {
           player.attackEntityFrom(DamageSource.MAGIC, 12.0F);
         }
       }
-    }
-
-    private void spawnDrop(ItemStack stack) {
-      if (stack.isEmpty()) {
-        return;
-      }
-      EntityItem item = new EntityItem(this.world, this.posX, this.posY, this.posZ, stack);
-      item.setPickupDelay(10);
-      this.world.spawnEntity(item);
     }
 
     protected void applyEntityAttributes() {

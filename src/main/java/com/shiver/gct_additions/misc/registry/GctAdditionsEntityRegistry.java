@@ -25,6 +25,7 @@ import com.shiver.gct_additions.common.entity.EntityZethurStormBall;
 import com.shiver.gct_additions.common.entity.EntityZjarugoth;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.storage.loot.LootTableList;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.EntityEntryBuilder;
@@ -36,46 +37,42 @@ public final class GctAdditionsEntityRegistry {
     }
 
     public static void registerEntities(RegistryEvent.Register<EntityEntry> event) {
-        register(event, EntityDarkerLesserShoggoth.DarkerLesserShoggothEntity.class,
+        registerWithLoot(event, EntityDarkerLesserShoggoth.DarkerLesserShoggothEntity.class,
                 "darkerlessershoggoth", nextEntityId++, 128, 3, true, -16777216, -1);
         registerProjectile(event, EntityDarkerLesserShoggoth.DarkerLesserShoggothProjectileEntity.class,
                 "entitybulletdarkerlessershoggoth", nextEntityId++, 64, 1, true);
-        register(event, EntityAncientShoggoth.AncientShoggothEntity.class,
+        registerWithLoot(event, EntityAncientShoggoth.AncientShoggothEntity.class,
                 "ancientshoggoth", nextEntityId++, 256, 3, true, -16777216, -16777216);
-        register(event, EntityShadowBase.ShadowBaseEntity.class,
+        registerWithLoot(event, EntityShadowBase.ShadowBaseEntity.class,
                 "shadow_base", nextEntityId++, 64, 3, true, -16777216, -6750208);
-        register(event, EntityRemnantWandering.RemnantWanderingEntity.class,
+        registerWithLoot(event, EntityRemnantWandering.RemnantWanderingEntity.class,
                 "remnant_wandering", nextEntityId++, 256, 3, true, -13421773, -1);
 
-        register(event, EntityApocalypseCube.ApocalypseCubeEntity.class,
+        registerWithLoot(event, EntityApocalypseCube.ApocalypseCubeEntity.class,
                 "apocalypse_cube", nextEntityId++, 64, 3, true, -6750208, -3407872);
-        register(event, EntityBlueFlameBeholder.BlueFlameBeholderEntity.class,
+        registerWithLoot(event, EntityBlueFlameBeholder.BlueFlameBeholderEntity.class,
                 "blue_flame_beholder", nextEntityId++, 64, 3, true, -16777216, -16750951);
-        register(event, EntityBligtz.BligtzEntity.class,
-                "bligtz", nextEntityId++, 64, 3, true, -3355648, -205);
+        registerElemental(event, EntityBligtz.BligtzEntity.class, "bligtz", nextEntityId++, -3355648, -205);
         registerProjectile(event, EntityBligtz.BligtzProjectileEntity.class,
                 "entitybulletbligtz", nextEntityId++, 64, 1, true);
-        register(event, EntityZjarugoth.ZjarugothEntity.class,
+        registerWithLoot(event, EntityZjarugoth.ZjarugothEntity.class,
                 "zjarugoth", nextEntityId++, 512, 3, true, -16777216, -16711681);
 
-        register(event, EntityBninz.BninzEntity.class,
-                "bninz", nextEntityId++, 64, 3, true, -16777216, -10066330);
+        registerElemental(event, EntityBninz.BninzEntity.class, "bninz", nextEntityId++, -16777216, -10066330);
         registerProjectile(event, EntityBninz.BninzProjectileEntity.class,
                 "entitybulletbninz", nextEntityId++, 64, 1, true);
         register(event, EntityMixtureShoggoth.MixtureShoggothEntity.class,
                 "mixture_shoggoth", nextEntityId++, 64, 3, true, -16777216, -16711681);
-        register(event, EntityBthdz.BthdzEntity.class,
-                "bthdz", nextEntityId++, 64, 3, true, -16776961, -13395457);
+        registerElemental(event, EntityBthdz.BthdzEntity.class, "bthdz", nextEntityId++, -16776961, -13395457);
         registerProjectile(event, EntityBthdz.BthdzProjectileEntity.class,
                 "entitybulletbthdz", nextEntityId++, 64, 1, true);
         register(event, EntityBloodyShoggoth.BloodyShoggothEntity.class,
                 "bloody_shoggoth", nextEntityId++, 64, 3, true, -16777216, -16711681);
-        register(event, EntityBnatuz.BnatuzEntity.class,
-                "bnatuz", nextEntityId++, 64, 3, true, -16738048, -16751002);
+        registerElemental(event, EntityBnatuz.BnatuzEntity.class, "bnatuz", nextEntityId++, -16738048, -16751002);
         registerProjectile(event, EntityBnatuz.BnatuzProjectileEntity.class,
                 "entitybulletbnatuz", nextEntityId++, 64, 1, true);
 
-        register(event, EntityApocalypseKnight.ApocalypseKnightEntity.class,
+        registerWithLoot(event, EntityApocalypseKnight.ApocalypseKnightEntity.class,
                 "apocalypse_knight", nextEntityId++, 128, 3, true, -16777216, -3407770);
         register(event, EntityRottened.RottenedEntity.class,
                 "rottened", nextEntityId++, 64, 3, true, -6750004, -13434727);
@@ -100,6 +97,19 @@ public final class GctAdditionsEntityRegistry {
                     "active_shoggoth", nextEntityId++, 128, 3, true, -16777216, -16711681);
         }
         registerProjectile(event, EntityZethurStormBall.class, "zethur_storm_ball", nextEntityId++, 128, 1, true);
+    }
+
+    private static void registerElemental(RegistryEvent.Register<EntityEntry> event, Class<? extends Entity> entityClass,
+            String name, int id, int eggPrimary, int eggSecondary) {
+        registerWithLoot(event, entityClass, name, id, 64, 3, true, eggPrimary, eggSecondary);
+    }
+
+    private static void registerWithLoot(RegistryEvent.Register<EntityEntry> event, Class<? extends Entity> entityClass,
+            String name, int id, int trackingRange, int updateFrequency, boolean sendsVelocityUpdates,
+            int eggPrimary, int eggSecondary) {
+        LootTableList.register(id("entities/" + name));
+        register(event, entityClass, name, id, trackingRange, updateFrequency, sendsVelocityUpdates,
+                eggPrimary, eggSecondary);
     }
 
     private static void register(RegistryEvent.Register<EntityEntry> event, Class<? extends Entity> entityClass,

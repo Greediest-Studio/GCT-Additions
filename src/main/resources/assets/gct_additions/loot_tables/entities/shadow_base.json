@@ -1,0 +1,24 @@
+{
+  "pools": [
+    {
+      "name": "shadownuclear",
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "gct_additions:shadownuclear",
+          "functions": [
+            {
+              "function": "set_count",
+              "count": { "min": 0, "max": 2 }
+            },
+            {
+              "function": "looting_enchant",
+              "count": { "min": 0, "max": 1 }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

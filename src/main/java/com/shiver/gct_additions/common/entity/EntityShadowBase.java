@@ -1,7 +1,6 @@
 package com.shiver.gct_additions.common.entity;
 
-import com.shiver.gct_additions.misc.registry.GctAdditionsItems;
-
+import com.shiver.gct_additions.Tags;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelBox;
 import net.minecraft.client.model.ModelRenderer;
@@ -14,8 +13,6 @@ import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
@@ -47,6 +44,8 @@ public final class EntityShadowBase {
   }
 
   public static class ShadowBaseEntity extends EntityCreature {
+    private static final ResourceLocation LOOT_TABLE = new ResourceLocation(Tags.MOD_ID, "entities/shadow_base");
+
     public ShadowBaseEntity(World world) {
       super(world);
       setSize(0.6F, 1.8F);
@@ -59,8 +58,9 @@ public final class EntityShadowBase {
       return EnumCreatureAttribute.UNDEFINED;
     }
 
-    protected Item getDropItem() {
-      return (new ItemStack(GctAdditionsItems.SHADOW_NUCLEAR, 1)).getItem();
+    @Override
+    protected ResourceLocation getLootTable() {
+      return LOOT_TABLE;
     }
 
     public SoundEvent getAmbientSound() {
