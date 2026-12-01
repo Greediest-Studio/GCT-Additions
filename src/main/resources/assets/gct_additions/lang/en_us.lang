@@ -360,6 +360,7 @@ entity.bnatuz.name=Bnatuz
 entity.apocalypse_knight.name=Apocalypse Knight
 entity.rottened.name=Rottened
 entity.zethur.name=Zethur
+death.attack.zethur_lightning=%1$s was struck by %2$s's lightning
 entity.weather_eyevil.name=Weather Beholder
 entity.weather_water_rod.name=Water Rod
 entity.apocalypse_holder.name=Apocalypse Holder
@@ -372,6 +373,8 @@ entity.starland_wizard.name=Starland Wizard
 entity.aeronous_golem.name=Aeronous Golem
 item.aeronous_shard.name=Aeronous Shard
 death.attack.starland_beam=%1$s was struck by %2$s's magic beam
+death.attack.zjarugoth_soul_beam=%1$s was struck by %2$s's soul shock beam
+death.attack.blue_flame_beam=%1$s was struck by %2$s's blue flame beam
 
 # Effects
 effect.abyssplague=Abyss Plague

@@ -1,5 +1,6 @@
 package com.shiver.gct_additions.common.entity;
 
+import com.shiver.gct_additions.client.render.RenderZethurStormBall;
 import com.shiver.gct_additions.common.entity.EntityAncientShoggoth;
 import com.shiver.gct_additions.common.entity.EntityApocalypseCube;
 import com.shiver.gct_additions.common.entity.EntityApocalypseHolder;
@@ -21,6 +22,7 @@ import com.shiver.gct_additions.common.entity.EntityWeatherEyevil;
 import com.shiver.gct_additions.common.entity.EntityWeatherWaterRod;
 import com.shiver.gct_additions.common.entity.EntityZethur;
 import com.shiver.gct_additions.common.entity.EntityZjarugoth;
+import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -60,6 +62,7 @@ public final class GctAdditionsEntities {
         EntityWeatherEyevil.registerRenderers(event);
         EntityWeatherWaterRod.registerRenderers(event);
         EntityZethur.registerRenderers(event);
+        RenderingRegistry.registerEntityRenderingHandler(EntityZethurStormBall.class, RenderZethurStormBall::new);
         EntityZjarugoth.registerRenderers(event);
     }
 }

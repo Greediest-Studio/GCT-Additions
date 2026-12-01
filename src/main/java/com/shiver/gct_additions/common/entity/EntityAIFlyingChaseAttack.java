@@ -6,17 +6,22 @@ import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.util.math.Vec3d;
 
 final class EntityAIFlyingChaseAttack extends EntityAIBase {
-    private static final int ATTACK_COOLDOWN_TICKS = 20;
-
     private final EntityCreature entity;
     private final double moveSpeed;
     private final double maxChaseDistanceSq;
+    private final int attackCooldownTicks;
     private int nextAttackTick;
 
     EntityAIFlyingChaseAttack(EntityCreature entity, double moveSpeed, double maxChaseDistanceSq) {
+        this(entity, moveSpeed, maxChaseDistanceSq, 20);
+    }
+
+    EntityAIFlyingChaseAttack(EntityCreature entity, double moveSpeed, double maxChaseDistanceSq,
+            int attackCooldownTicks) {
         this.entity = entity;
         this.moveSpeed = moveSpeed;
         this.maxChaseDistanceSq = maxChaseDistanceSq;
+        this.attackCooldownTicks = attackCooldownTicks;
         setMutexBits(1);
     }
 
@@ -52,7 +57,7 @@ final class EntityAIFlyingChaseAttack extends EntityAIBase {
         if (distSq <= getAttackReachSq(target)) {
             if (entity.ticksExisted >= nextAttackTick) {
                 entity.attackEntityAsMob(target);
-                nextAttackTick = entity.ticksExisted + ATTACK_COOLDOWN_TICKS;
+                nextAttackTick = entity.ticksExisted + attackCooldownTicks;
             }
         } else {
             Vec3d eyes = target.getPositionEyes(1.0F);

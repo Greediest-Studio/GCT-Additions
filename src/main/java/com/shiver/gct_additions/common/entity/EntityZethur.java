@@ -1,418 +1,551 @@
 package com.shiver.gct_additions.common.entity;
 
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.Random;
+import com.shiver.gct_additions.client.render.RenderZethur;
 import javax.annotation.Nullable;
-import com.shiver.gct_additions.common.potions.PotionChanneling;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.model.ModelBase;
-import net.minecraft.client.model.ModelBox;
-import net.minecraft.client.model.ModelRenderer;
-import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityList;
-import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILookIdle;
 import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
-import net.minecraft.entity.ai.EntityAIWander;
-import net.minecraft.entity.ai.EntityFlyHelper;
-import net.minecraft.entity.ai.EntityMoveHelper;
+import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.MobEffects;
-import net.minecraft.item.Item;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.PotionEffect;
-import net.minecraft.pathfinding.PathNavigate;
-import net.minecraft.pathfinding.PathNavigateFlying;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.EntityDamageSource;
+import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.registry.RegistryNamespaced;
 import net.minecraft.world.BossInfo;
 import net.minecraft.world.BossInfoServer;
 import net.minecraft.world.World;
-import net.minecraft.world.biome.Biome;
+import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 public final class EntityZethur {
-  private static final float ZETHUR_FALL_DAMAGE_DISTANCE = 13.0F;
-  private static final double RANDOM_TELEPORT_RADIUS = 50.0D;
-  private static final int RANDOM_TELEPORT_ATTEMPTS = 16;
+    private static final ResourceLocation ZEPHYR = new ResourceLocation("aether_legacy", "zephyr");
+    private static final ResourceLocation ZEPHYR_CALL = new ResourceLocation("aether_legacy", "aemob.zephyr.call");
+    private static final ResourceLocation ZEPHYR_SHOOT = new ResourceLocation("aether_legacy", "aemob.zephyr.shoot");
 
+    private EntityZethur() {}
 
-  private Biome[] allbiomes(RegistryNamespaced<ResourceLocation, Biome> in) {
-    Iterator<Biome> itr = in.iterator();
-    ArrayList<Biome> ls = new ArrayList<>();
-    while (itr.hasNext())
-      ls.add(itr.next());
-    return ls.<Biome>toArray(new Biome[ls.size()]);
-  }
-
-  @SideOnly(Side.CLIENT)
-  public static void registerRenderers(FMLPreInitializationEvent event) {
-    RenderingRegistry.registerEntityRenderingHandler(ZethurEntity.class, renderManager -> new RenderLiving(renderManager, new ModelZephyrModel(), 4.0F) {
-          protected ResourceLocation getEntityTexture(Entity entity) {
-            return new ResourceLocation("gct_additions:textures/zephyr.png");
-          }
-        });
-  }
-
-  public static class ZethurEntity extends EntityMob {
-    private final BossInfoServer bossInfo;
-
-    public ZethurEntity(World world) {
-      super(world);
-      this.bossInfo = new BossInfoServer(getDisplayName(), BossInfo.Color.PURPLE, BossInfo.Overlay.PROGRESS);
-      setSize(4.0F, 1.8F);
-      this.experienceValue = 1000;
-      this.isImmuneToFire = true;
-      setNoAI(false);
-      enablePersistence();
-      this.navigator = (PathNavigate)new PathNavigateFlying((EntityLiving)this, this.world);
-      this.moveHelper = (EntityMoveHelper)new EntityFlyHelper((EntityLiving)this);
+    @SideOnly(Side.CLIENT)
+    public static void registerRenderers(FMLPreInitializationEvent event) {
+        RenderingRegistry.registerEntityRenderingHandler(ZethurEntity.class, RenderZethur::new);
     }
 
-    protected void initEntityAI() {
-      super.initEntityAI();
-      this.tasks.addTask(1, new EntityAIFlyingChaseAttack(this, 7.0D, Double.POSITIVE_INFINITY));
-      this.tasks.addTask(2, (EntityAIBase)new EntityAIWander((EntityCreature)this, 5.0D, 20) {
-            protected Vec3d getPosition() {
-              Random random = EntityZethur.ZethurEntity.this.getRNG();
-              double dir_x = EntityZethur.ZethurEntity.this.posX + ((random.nextFloat() * 2.0F - 1.0F) * 16.0F);
-              double dir_y = EntityZethur.ZethurEntity.this.posY + ((random.nextFloat() * 2.0F - 1.0F) * 16.0F);
-              double dir_z = EntityZethur.ZethurEntity.this.posZ + ((random.nextFloat() * 2.0F - 1.0F) * 16.0F);
-              return new Vec3d(dir_x, dir_y, dir_z);
+    private enum Attack {
+        BURST(70, 20, 28),
+        THUNDER_BALL(71, 24, 36),
+        LIGHTNING(72, 24, 44);
+
+        final byte status;
+        final int windup;
+        final int cooldown;
+
+        Attack(int status, int windup, int cooldown) {
+            this.status = (byte) status;
+            this.windup = windup;
+            this.cooldown = cooldown;
+        }
+    }
+
+    public static class ZethurEntity extends EntityMob {
+        private static final Attack[] ATTACK_ORDER = {Attack.BURST, Attack.THUNDER_BALL, Attack.BURST, Attack.LIGHTNING};
+        private static final byte END_CHARGE = 73;
+        private static final byte RELEASE_ATTACK = 74;
+        private static final int RECOIL_TICKS = 8;
+        private static final double PROJECTILE_RANGE_SQ = 32.0D * 32.0D;
+        private static final double STRIKE_HEIGHT = 12.0D;
+        private static final double STRIKE_RADIUS = 2.0D;
+        private static final double FLIGHT_SPEED = 0.72D;
+        private static final double STEERING = 0.30D;
+        private static final int OVERHEAD_TIMEOUT = 100;
+        private static final float[] BURST_SPREAD = {-11.0F, -5.5F, 0.0F, 5.5F, 11.0F};
+
+        private final BossInfoServer bossInfo;
+        private int attackIndex;
+        private int cooldown = 20;
+        private int approachTicks;
+        private int chargeTicks;
+        private int releaseTicks;
+        @Nullable
+        private Attack chargingAttack;
+        @Nullable
+        private EntityLivingBase castTarget;
+        @Nullable
+        private Vec3d strikePoint;
+        @Nullable
+        private Vec3d flightGoal;
+
+        public ZethurEntity(World world) {
+            super(world);
+            this.bossInfo = new BossInfoServer(getDisplayName(), BossInfo.Color.PURPLE, BossInfo.Overlay.PROGRESS);
+            setSize(6.0F, 4.5F);
+            setPosition(this.posX, this.posY, this.posZ);
+            this.stepHeight = 0.0F;
+            this.experienceValue = 1000;
+            this.isImmuneToFire = true;
+            setNoGravity(true);
+            enablePersistence();
+        }
+
+        @Override
+        protected void initEntityAI() {
+            super.initEntityAI();
+            this.targetTasks.addTask(1, new EntityAIHurtByTarget(this, false));
+            this.targetTasks.addTask(2, new EntityAINearestAttackableTarget<>(this, EntityPlayer.class, 0, false, false, null));
+        }
+
+        @Override
+        protected void applyEntityAttributes() {
+            super.applyEntityAttributes();
+            getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE).setBaseValue(48.0D);
+            getEntityAttribute(SharedMonsterAttributes.ARMOR).setBaseValue(10.0D);
+            getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(19000.0D);
+            getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(40.0D);
+        }
+
+        @Override
+        public void readEntityFromNBT(NBTTagCompound tag) {
+            super.readEntityFromNBT(tag);
+            IAttributeInstance followRange = getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE);
+            if (followRange.getBaseValue() == 16.0D) {
+                followRange.setBaseValue(48.0D);
             }
-          });
-      this.tasks.addTask(4, (EntityAIBase)new EntityAILookIdle((EntityLiving)this));
-      this.targetTasks.addTask(5, (EntityAIBase)new EntityAINearestAttackableTarget((EntityCreature)this, EntityPlayer.class, false, false));
-      this.targetTasks.addTask(6, (EntityAIBase)new EntityAIHurtByTarget((EntityCreature)this, false, new Class[0]));
-    }
-
-    public EnumCreatureAttribute getCreatureAttribute() {
-      return EnumCreatureAttribute.UNDEFINED;
-    }
-
-    protected boolean canDespawn() {
-      return false;
-    }
-
-    protected Item getDropItem() {
-      return null;
-    }
-
-    public SoundEvent getAmbientSound() {
-      return (SoundEvent)SoundEvent.REGISTRY.getObject(new ResourceLocation(""));
-    }
-
-    public SoundEvent getHurtSound(DamageSource ds) {
-      return (SoundEvent)SoundEvent.REGISTRY.getObject(new ResourceLocation(""));
-    }
-
-    public SoundEvent getDeathSound() {
-      return (SoundEvent)SoundEvent.REGISTRY.getObject(new ResourceLocation(""));
-    }
-
-    protected float getSoundVolume() {
-      return 1.0F;
-    }
-
-    public void fall(float l, float d) {}
-
-    public boolean attackEntityFrom(DamageSource source, float amount) {
-      if (source == DamageSource.FALL)
-        return false;
-      if (source == DamageSource.DROWN)
-        return false;
-      if (source == DamageSource.LIGHTNING_BOLT)
-        return false;
-      return super.attackEntityFrom(source, amount);
-    }
-
-    public void onDeath(DamageSource source) {
-      super.onDeath(source);
-    }
-
-    @Nullable
-    protected ResourceLocation getLootTable() {
-      return new ResourceLocation("gct_additions:entities/zethur");
-    }
-
-    public void onEntityUpdate() {
-      super.onEntityUpdate();
-      if (!this.world.isRemote && isEntityAlive()) {
-        runZethurSkills();
-      }
-    }
-
-    private void runZethurSkills() {
-      keepThunderstormActive();
-      BlockPos center = getPosition();
-      if (this.ticksExisted % 40 == 0) {
-        empowerNearbyZephyrs(center);
-      }
-
-      if (this.rand.nextDouble() < 0.003D) {
-        teleportPlayersToGroundBelow(center, 16.0D);
-      }
-      if (this.rand.nextDouble() < 0.02D) {
-        teleportPlayersToGroundBelow(center, 4.0D);
-      }
-      if (this.rand.nextDouble() < 0.001D) {
-        applyChannelingToNearbyPlayers(center);
-      }
-      if (this.rand.nextDouble() < 5.0E-4D) {
-        spawnZephyr(this.posX, this.posY - 3.0D, this.posZ);
-        spawnZephyr(this.posX + 5.0D, this.posY, this.posZ);
-        spawnZephyr(this.posX - 5.0D, this.posY, this.posZ);
-      }
-    }
-
-    private void keepThunderstormActive() {
-      if (!this.world.getWorldInfo().isRaining() || !this.world.getWorldInfo().isThundering()) {
-        this.world.getWorldInfo().setRaining(true);
-        this.world.getWorldInfo().setThundering(true);
-        this.world.getWorldInfo().setRainTime(6000);
-        this.world.getWorldInfo().setThunderTime(6000);
-      }
-    }
-
-    private void empowerNearbyZephyrs(BlockPos center) {
-      AxisAlignedBB area = new AxisAlignedBB(center).grow(64.0D);
-      for (EntityLivingBase living : this.world.getEntitiesWithinAABB(EntityLivingBase.class, area,
-          entity -> entity.getDistanceSq(center) <= 4096.0D)) {
-        ResourceLocation name = EntityList.getKey(living);
-        if (name != null && "aether_legacy".equals(name.getNamespace()) && "zephyr".equals(name.getPath())) {
-          PotionEffect res = living.getActivePotionEffect(MobEffects.RESISTANCE);
-          if (res == null || res.getDuration() <= 60) {
-            living.addPotionEffect(new PotionEffect(MobEffects.RESISTANCE, 300, 2));
-          }
-          PotionEffect reg = living.getActivePotionEffect(MobEffects.REGENERATION);
-          if (reg == null || reg.getDuration() <= 60) {
-            living.addPotionEffect(new PotionEffect(MobEffects.REGENERATION, 300, 0));
-          }
+            setNoGravity(true);
         }
-      }
-    }
 
-    private void applyChannelingToNearbyPlayers(BlockPos center) {
-      for (EntityPlayer player : playersWithin(center, 64.0D)) {
-        player.addPotionEffect(new PotionEffect(PotionChanneling.potion, 200, 0, false, true));
-      }
-    }
-
-    private void spawnZephyr(double x, double y, double z) {
-      Entity entity = EntityList.createEntityByIDFromName(new ResourceLocation("aether_legacy:zephyr"), this.world);
-      if (entity != null) {
-        entity.setLocationAndAngles(x, y, z, this.rotationYaw, this.rotationPitch);
-        BossSummons.spawn(this, entity, 12);
-      }
-    }
-
-    private void teleportPlayersToGroundBelow(BlockPos center, double triggerRadius) {
-      SafeTeleport.Search search = new SafeTeleport.Search(128);
-      for (EntityPlayer player : playersWithin(center, triggerRadius)) {
-        BlockPos destination = search.groundBelow(player, player.posX, player.posZ, MathHelper.floor(player.posY));
-        double targetX = player.posX;
-        double targetZ = player.posZ;
-        if (destination == null) {
-          destination = findRandomGround(player, search, center, triggerRadius, player.posY);
-          if (destination != null) {
-            targetX = destination.getX() + 0.5D;
-            targetZ = destination.getZ() + 0.5D;
-          }
+        @Override
+        protected void updateAITasks() {
+            super.updateAITasks();
+            if (!isEntityAlive()) {
+                return;
+            }
+            EntityLivingBase target = getAttackTarget();
+            if (this.cooldown > 0) {
+                this.cooldown--;
+            }
+            if (this.chargeTicks > 0) {
+                updateCharge();
+            } else if (this.approachTicks > 0) {
+                flyAboveTarget();
+            } else if (canAttack(target)) {
+                flyForRangedAttack(target);
+            } else {
+                flyIdle();
+            }
         }
-        if (destination != null) {
-          teleportWithFallDamage(player, destination, targetX, targetZ);
+
+        private boolean canAttack(@Nullable EntityLivingBase target) {
+            return target != null && target.world == this.world && target.isEntityAlive() && !isOnSameTeam(target)
+                && (!(target instanceof EntityPlayer) || (!((EntityPlayer) target).capabilities.disableDamage
+                    && !((EntityPlayer) target).isSpectator()));
         }
-      }
-    }
 
-    private java.util.List<EntityPlayer> playersWithin(BlockPos center, double radius) {
-      AxisAlignedBB area = new AxisAlignedBB(center).grow(radius);
-      double maxDistance = radius * radius;
-      return this.world.getEntitiesWithinAABB(EntityPlayer.class, area,
-          player -> player.getDistanceSq(center) <= maxDistance);
-    }
+        private void flyForRangedAttack(EntityLivingBase target) {
+            face(target.getPositionVector());
+            double distanceSq = getDistanceSq(target);
+            boolean visible = getEntitySenses().canSee(target);
+            if (this.cooldown == 0 && distanceSq <= PROJECTILE_RANGE_SQ) {
+                Attack attack = ATTACK_ORDER[this.attackIndex];
+                if (visible || attack == Attack.LIGHTNING) {
+                    this.attackIndex = (this.attackIndex + 1) % ATTACK_ORDER.length;
+                    this.castTarget = target;
+                    if (attack == Attack.LIGHTNING) {
+                        this.approachTicks = OVERHEAD_TIMEOUT;
+                        flyAboveTarget();
+                    } else {
+                        beginCharge(attack);
+                    }
+                    return;
+                }
+            }
 
-    private void teleportWithFallDamage(EntityPlayer player, BlockPos destination, double targetX, double targetZ) {
-      player.setPositionAndUpdate(targetX, destination.getY(), targetZ);
-      player.fall(ZETHUR_FALL_DAMAGE_DISTANCE, 1.0F);
-    }
-
-    private BlockPos findRandomGround(EntityPlayer player, SafeTeleport.Search search, BlockPos center, double triggerRadius, double maxY) {
-      double minDistanceSq = triggerRadius * triggerRadius;
-      double maxDistanceSq = RANDOM_TELEPORT_RADIUS * RANDOM_TELEPORT_RADIUS;
-      int highestY = Math.min(this.world.getHeight() - 2, MathHelper.floor(maxY));
-      for (int attempt = 0; attempt < RANDOM_TELEPORT_ATTEMPTS; attempt++) {
-        double offsetX = (this.rand.nextDouble() * 2.0D - 1.0D) * RANDOM_TELEPORT_RADIUS;
-        double offsetZ = (this.rand.nextDouble() * 2.0D - 1.0D) * RANDOM_TELEPORT_RADIUS;
-        double distanceSq = offsetX * offsetX + offsetZ * offsetZ;
-        if (distanceSq > maxDistanceSq || distanceSq <= minDistanceSq) {
-          continue;
+            Vec3d offset = getPositionVector().subtract(target.getPositionVector());
+            Vec3d horizontal = new Vec3d(offset.x, 0.0D, offset.z).normalize();
+            if (horizontal.lengthSquared() == 0.0D) {
+                horizontal = new Vec3d(1.0D, 0.0D, 0.0D);
+            }
+            double side = ((this.ticksExisted / 60) & 1) == 0 ? 0.2D : -0.2D;
+            Vec3d perch = target.getPositionVector().add(horizontal.rotateYaw((float) side).scale(visible ? 13.0D : 8.0D))
+                .add(0.0D, visible ? 5.0D : 9.0D, 0.0D);
+            steerTowards(perch, FLIGHT_SPEED);
         }
-        int x = center.getX() + MathHelper.floor(offsetX);
-        int z = center.getZ() + MathHelper.floor(offsetZ);
-        double finalOffsetX = x + 0.5D - (center.getX() + 0.5D);
-        double finalOffsetZ = z + 0.5D - (center.getZ() + 0.5D);
-        double finalDistanceSq = finalOffsetX * finalOffsetX + finalOffsetZ * finalOffsetZ;
-        if (finalDistanceSq > maxDistanceSq || finalDistanceSq <= minDistanceSq) {
-          continue;
+
+        private void flyAboveTarget() {
+            if (!canAttack(this.castTarget) || --this.approachTicks == 0) {
+                cancelAttack();
+                return;
+            }
+            Vec3d targetFeet = this.castTarget.getPositionVector();
+            Vec3d above = targetFeet.add(0.0D, STRIKE_HEIGHT, 0.0D);
+            face(targetFeet);
+            if (above.y + this.height >= this.world.getHeight()) {
+                cancelAttack();
+                return;
+            }
+            double dx = above.x - this.posX;
+            double dz = above.z - this.posZ;
+            if (dx * dx + dz * dz <= 2.25D && Math.abs(above.y - this.posY) <= 1.5D
+                && trace(getPositionVector(), targetFeet.add(0.0D, 0.1D, 0.0D)) == null) {
+                this.approachTicks = 0;
+                this.strikePoint = targetFeet;
+                this.flightGoal = above;
+                beginCharge(Attack.LIGHTNING);
+                showStrikeMarker();
+                return;
+            }
+            steerTowards(above, 0.95D);
         }
-        BlockPos feet = search.groundBelow(player, x + 0.5D, z + 0.5D, highestY);
-        if (feet != null) return feet;
-      }
-      return null;
+
+        private void beginCharge(Attack attack) {
+            this.chargingAttack = attack;
+            this.chargeTicks = attack.windup;
+            this.world.setEntityState(this, attack.status);
+            playZephyrSound(ZEPHYR_CALL, SoundEvents.ENTITY_GHAST_WARN, 1.4F);
+        }
+
+        private void updateCharge() {
+            Attack attack = this.chargingAttack;
+            if (attack == Attack.LIGHTNING) {
+                steerTowards(this.flightGoal, 0.4D);
+                face(this.strikePoint);
+                if (this.chargeTicks % 4 == 0) {
+                    showStrikeMarker();
+                }
+            } else {
+                if (!canAttack(this.castTarget) || getDistanceSq(this.castTarget) > PROJECTILE_RANGE_SQ) {
+                    cancelAttack();
+                    return;
+                }
+                face(this.castTarget.getPositionVector());
+                slowDown();
+            }
+            if (--this.chargeTicks == 0) {
+                if (attack == Attack.LIGHTNING) {
+                    strikeAtLockedPoint();
+                } else {
+                    fireProjectiles(attack, this.castTarget);
+                }
+                this.world.setEntityState(this, RELEASE_ATTACK);
+                this.cooldown = attack.cooldown;
+                this.chargingAttack = null;
+                this.strikePoint = null;
+                this.castTarget = null;
+                this.flightGoal = null;
+            }
+        }
+
+        private void cancelAttack() {
+            this.approachTicks = 0;
+            this.chargeTicks = 0;
+            this.chargingAttack = null;
+            this.castTarget = null;
+            this.strikePoint = null;
+            this.flightGoal = null;
+            this.cooldown = 16;
+            this.world.setEntityState(this, END_CHARGE);
+        }
+
+        private void fireProjectiles(Attack attack, EntityLivingBase target) {
+            if (!getEntitySenses().canSee(target)) {
+                return;
+            }
+            Vec3d faceCenter = getPositionVector().add(0.0D, this.height * 0.36D, 0.0D);
+            Vec3d aim = target.getPositionVector().add(0.0D, target.height * 0.55D, 0.0D);
+            Vec3d direction = aim.subtract(faceCenter).normalize();
+            Vec3d facing = new Vec3d(direction.x, 0.0D, direction.z).normalize();
+            Vec3d muzzle = faceCenter.add(facing.scale(this.width / 2.0D + 0.4D));
+            if (trace(faceCenter, muzzle) != null) {
+                return;
+            }
+            if (attack == Attack.THUNDER_BALL) {
+                Vec3d delta = target.getPositionVector().add(0.0D, 0.1D, 0.0D).subtract(muzzle);
+                double ticks = MathHelper.clamp(Math.sqrt(delta.x * delta.x + delta.z * delta.z) / 1.05D, 6.0D, 24.0D);
+                double vertical = MathHelper.clamp(delta.y / ticks + 0.5D * EntityZethurStormBall.THUNDER_BALL_GRAVITY * ticks,
+                    -0.85D, 0.35D);
+                Vec3d velocity = new Vec3d(delta.x / ticks, vertical, delta.z / ticks);
+                shootBall(muzzle, velocity, (float) velocity.length(), true);
+            } else {
+                Vec3d spreadCenter = aim.subtract(muzzle).normalize();
+                for (float spread : BURST_SPREAD) {
+                    shootBall(muzzle, spreadCenter.rotateYaw((float) Math.toRadians(spread)), 1.25F, false);
+                }
+            }
+            playZephyrSound(ZEPHYR_SHOOT, SoundEvents.ENTITY_GHAST_SHOOT, 1.6F);
+        }
+
+        private void shootBall(Vec3d origin, Vec3d direction, float speed, boolean explosive) {
+            EntityZethurStormBall ball = new EntityZethurStormBall(this.world, this, explosive);
+            ball.setPosition(origin.x, origin.y, origin.z);
+            ball.shoot(direction.x, direction.y, direction.z, speed, 0.0F);
+            this.world.spawnEntity(ball);
+        }
+
+        private void showStrikeMarker() {
+            if (!(this.world instanceof WorldServer)) {
+                return;
+            }
+            WorldServer server = (WorldServer) this.world;
+            for (int i = 0; i < 12; i++) {
+                double angle = Math.PI * i / 6.0D;
+                server.spawnParticle(EnumParticleTypes.SPELL_MOB, this.strikePoint.x + Math.cos(angle) * STRIKE_RADIUS,
+                    this.strikePoint.y + 0.12D, this.strikePoint.z + Math.sin(angle) * STRIKE_RADIUS,
+                    0, 0.48D, 0.67D, 1.0D, 1.0D);
+            }
+        }
+
+        private void strikeAtLockedPoint() {
+            if (!(this.world instanceof WorldServer)) {
+                return;
+            }
+            Vec3d from = getPositionVector().add(0.0D, 0.2D, 0.0D);
+            Vec3d to = this.strikePoint.add(0.0D, 0.12D, 0.0D);
+            if (!this.world.isBlockLoaded(new BlockPos(to))) {
+                return;
+            }
+            RayTraceResult hit = trace(from, to);
+            drawLightning((WorldServer) this.world, from, hit == null ? to : hit.hitVec);
+            this.world.playSound(null, to.x, to.y, to.z, SoundEvents.ENTITY_LIGHTNING_IMPACT, SoundCategory.WEATHER, 2.0F, 1.0F);
+            if (hit != null) {
+                return;
+            }
+            AxisAlignedBB area = new AxisAlignedBB(to.x, to.y, to.z, to.x, to.y, to.z).grow(STRIKE_RADIUS, 2.5D, STRIKE_RADIUS);
+            DamageSource lightning = new EntityDamageSource("zethur_lightning", this).setMagicDamage();
+            for (EntityLivingBase victim : this.world.getEntitiesWithinAABB(EntityLivingBase.class, area, this::canAttack)) {
+                double dx = victim.posX - to.x;
+                double dz = victim.posZ - to.z;
+                if (victim != this && dx * dx + dz * dz <= STRIKE_RADIUS * STRIKE_RADIUS
+                    && trace(to, victim.getPositionVector().add(0.0D, victim.height * 0.5D, 0.0D)) == null) {
+                    victim.attackEntityFrom(lightning, 16.0F);
+                }
+            }
+        }
+
+        private void drawLightning(WorldServer server, Vec3d from, Vec3d to) {
+            Vec3d difference = to.subtract(from);
+            Vec3d start = from;
+            for (int segment = 1; segment <= 6; segment++) {
+                Vec3d end = from.add(difference.scale(segment / 6.0D));
+                if (segment != 6) {
+                    end = end.add(this.rand.nextDouble() - 0.5D, 0.0D, this.rand.nextDouble() - 0.5D);
+                }
+                Vec3d span = end.subtract(start);
+                for (int sample = 0; sample < 7; sample++) {
+                    Vec3d point = start.add(span.scale(sample / 7.0D));
+                    server.spawnParticle(EnumParticleTypes.END_ROD, point.x, point.y, point.z,
+                        1, 0.025D, 0.0D, 0.025D, 0.0D);
+                }
+                start = end;
+            }
+            server.spawnParticle(EnumParticleTypes.CRIT_MAGIC, to.x, to.y, to.z, 16, 0.4D, 0.25D, 0.4D, 0.04D);
+            this.playSound(SoundEvents.ENTITY_LIGHTNING_THUNDER, 2.0F, 1.25F);
+        }
+
+        @Nullable
+        private RayTraceResult trace(Vec3d from, Vec3d to) {
+            return this.world.rayTraceBlocks(from, to, false, true, false);
+        }
+
+        private void flyIdle() {
+            if (this.flightGoal == null || getPositionVector().squareDistanceTo(this.flightGoal) < 2.0D
+                || this.collidedHorizontally || this.ticksExisted % 70 == 0) {
+                this.flightGoal = getPositionVector().add(this.rand.nextInt(25) - 12,
+                    this.rand.nextInt(9) - 4, this.rand.nextInt(25) - 12);
+            }
+            face(this.flightGoal);
+            steerTowards(this.flightGoal, 0.38D);
+        }
+
+        private void face(Vec3d position) {
+            double dx = position.x - this.posX;
+            double dz = position.z - this.posZ;
+            if (dx * dx + dz * dz > 0.01D) {
+                float yaw = (float) Math.toDegrees(MathHelper.atan2(-dx, dz));
+                this.rotationYaw += MathHelper.clamp(MathHelper.wrapDegrees(yaw - this.rotationYaw), -26.0F, 26.0F);
+            }
+        }
+
+        private void steerTowards(Vec3d destination, double speed) {
+            double y = MathHelper.clamp(destination.y, 1.0D, this.world.getHeight() - this.height - 1.0D);
+            Vec3d offset = new Vec3d(destination.x - this.posX, y - this.posY, destination.z - this.posZ);
+            double distance = offset.length();
+            if (distance < 0.15D) {
+                slowDown();
+                return;
+            }
+            Vec3d direction = offset.scale(1.0D / distance);
+            if (!hasFlightClearance(direction)) {
+                Vec3d upward = direction.add(0.0D, 1.1D, 0.0D).normalize();
+                Vec3d left = direction.rotateYaw(1.0F);
+                Vec3d right = direction.rotateYaw(-1.0F);
+                if (upward.y > 0.0D && this.posY + this.height + 2.5D < this.world.getHeight()
+                    && hasFlightClearance(upward)) {
+                    direction = upward;
+                } else if (hasFlightClearance(left)) {
+                    direction = left;
+                } else if (hasFlightClearance(right)) {
+                    direction = right;
+                } else {
+                    slowDown();
+                    return;
+                }
+            }
+            Vec3d velocity = direction.scale(Math.min(speed, distance * 0.3D));
+            this.motionX += (velocity.x - this.motionX) * STEERING;
+            this.motionY += (velocity.y - this.motionY) * STEERING;
+            this.motionZ += (velocity.z - this.motionZ) * STEERING;
+        }
+
+        private boolean hasFlightClearance(Vec3d direction) {
+            Vec3d step = direction.scale(1.8D);
+            return this.world.getCollisionBoxes(this, getEntityBoundingBox().offset(step.x, step.y, step.z)).isEmpty();
+        }
+
+        private void slowDown() {
+            this.motionX *= 0.65D;
+            this.motionY *= 0.65D;
+            this.motionZ *= 0.65D;
+        }
+
+        private void playZephyrSound(ResourceLocation id, SoundEvent fallback, float volume) {
+            SoundEvent sound = SoundEvent.REGISTRY.getObject(id);
+            playSound(sound == null ? fallback : sound, volume, 0.82F);
+        }
+
+        // The server sends the cast type once; the client keeps its own animation clock.
+        @Override
+        public void handleStatusUpdate(byte id) {
+            for (Attack attack : Attack.values()) {
+                if (id == attack.status) {
+                    this.chargingAttack = attack;
+                    this.chargeTicks = attack.windup;
+                    this.releaseTicks = 0;
+                    return;
+                }
+            }
+            if (id == END_CHARGE || id == RELEASE_ATTACK) {
+                this.chargeTicks = 0;
+                this.chargingAttack = null;
+                this.releaseTicks = id == RELEASE_ATTACK ? RECOIL_TICKS : 0;
+            } else {
+                super.handleStatusUpdate(id);
+            }
+        }
+
+        public float getAttackCharge(float partialTicks) {
+            if (this.chargingAttack != null) {
+                return MathHelper.clamp(1.0F - (this.chargeTicks - partialTicks) / this.chargingAttack.windup, 0.0F, 1.0F);
+            }
+            return Math.max(0.0F, (this.releaseTicks - partialTicks) / RECOIL_TICKS);
+        }
+
+        private void maintainThunderstorm() {
+            if (!this.world.getWorldInfo().isRaining() || !this.world.getWorldInfo().isThundering()) {
+                this.world.getWorldInfo().setRaining(true);
+                this.world.getWorldInfo().setThundering(true);
+                this.world.getWorldInfo().setRainTime(6000);
+                this.world.getWorldInfo().setThunderTime(6000);
+            }
+            if (this.ticksExisted % 40 == 0) {
+                AxisAlignedBB area = getEntityBoundingBox().grow(64.0D);
+                for (EntityLivingBase ally : this.world.getEntitiesWithinAABB(EntityLivingBase.class, area,
+                    entity -> ZEPHYR.equals(EntityList.getKey(entity)) && entity.getDistanceSq(this) <= 4096.0D)) {
+                    ally.addPotionEffect(new PotionEffect(MobEffects.RESISTANCE, 300, 2));
+                    ally.addPotionEffect(new PotionEffect(MobEffects.REGENERATION, 300, 0));
+                }
+            }
+            if (this.rand.nextDouble() < 5.0E-4D) {
+                spawnZephyr(this.posX, this.posY - 3.0D, this.posZ);
+                spawnZephyr(this.posX + 5.0D, this.posY, this.posZ);
+                spawnZephyr(this.posX - 5.0D, this.posY, this.posZ);
+            }
+        }
+
+        private void spawnZephyr(double x, double y, double z) {
+            Entity ally = EntityList.createEntityByIDFromName(ZEPHYR, this.world);
+            if (ally != null) {
+                ally.setLocationAndAngles(x, y, z, this.rotationYaw, this.rotationPitch);
+                BossSummons.spawn(this, ally, 12);
+            }
+        }
+
+        @Override
+        public boolean attackEntityFrom(DamageSource source, float amount) {
+            return source != DamageSource.FALL && source != DamageSource.DROWN && source != DamageSource.LIGHTNING_BOLT
+                && super.attackEntityFrom(source, amount);
+        }
+
+        @Override
+        public void onDeath(DamageSource source) {
+            super.onDeath(source);
+            if (!this.world.isRemote) {
+                BossSummons.clear(this);
+            }
+        }
+
+        @Override
+        @Nullable
+        protected ResourceLocation getLootTable() {
+            return new ResourceLocation("gct_additions:entities/zethur");
+        }
+
+        @Override
+        protected boolean canDespawn() {
+            return false;
+        }
+
+        @Override
+        public boolean isNonBoss() {
+            return false;
+        }
+
+        @Override
+        public void addTrackingPlayer(EntityPlayerMP player) {
+            super.addTrackingPlayer(player);
+            this.bossInfo.addPlayer(player);
+        }
+
+        @Override
+        public void removeTrackingPlayer(EntityPlayerMP player) {
+            super.removeTrackingPlayer(player);
+            this.bossInfo.removePlayer(player);
+        }
+
+        @Override
+        public void onUpdate() {
+            super.onUpdate();
+            if (this.world.isRemote) {
+                if (this.chargeTicks > 0) this.chargeTicks--;
+                if (this.releaseTicks > 0) this.releaseTicks--;
+            } else {
+                this.bossInfo.setPercent(getHealth() / getMaxHealth());
+                if (isEntityAlive()) maintainThunderstorm();
+            }
+        }
+
+        @Override
+        protected void updateFallState(double y, boolean onGroundIn, IBlockState state, BlockPos pos) {}
+
+        @Override
+        public void setNoGravity(boolean ignored) {
+            super.setNoGravity(true);
+        }
     }
-
-    protected void applyEntityAttributes() {
-      super.applyEntityAttributes();
-      if (getEntityAttribute(SharedMonsterAttributes.ARMOR) != null)
-        getEntityAttribute(SharedMonsterAttributes.ARMOR).setBaseValue(10.0D);
-      if (getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED) != null)
-        getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(0.3D);
-      if (getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH) != null)
-        getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(19000.0D);
-      if (getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE) != null)
-        getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(40.0D);
-      getAttributeMap().registerAttribute(SharedMonsterAttributes.FLYING_SPEED);
-      getEntityAttribute(SharedMonsterAttributes.FLYING_SPEED).setBaseValue(0.3D);
-    }
-
-    public boolean isNonBoss() {
-      return false;
-    }
-
-    public void addTrackingPlayer(EntityPlayerMP player) {
-      super.addTrackingPlayer(player);
-      this.bossInfo.addPlayer(player);
-    }
-
-    public void removeTrackingPlayer(EntityPlayerMP player) {
-      super.removeTrackingPlayer(player);
-      this.bossInfo.removePlayer(player);
-    }
-
-    public void onUpdate() {
-      super.onUpdate();
-      setNoGravity(true);
-      this.bossInfo.setPercent(getHealth() / getMaxHealth());
-    }
-
-    protected void updateFallState(double y, boolean onGroundIn, IBlockState state, BlockPos pos) {}
-
-    public void setNoGravity(boolean ignored) {
-      super.setNoGravity(true);
-    }
-  }
-
-  public static class ModelZephyrModel extends ModelBase {
-    private final ModelRenderer BodyLeftSide2;
-
-    private final ModelRenderer BodyLeftSide1;
-
-    private final ModelRenderer LeftFace;
-
-    private final ModelRenderer Mouth;
-
-    private final ModelRenderer BodyRightSide1;
-
-    private final ModelRenderer BodyRightSide2;
-
-    private final ModelRenderer CloudButt;
-
-    private final ModelRenderer tail1;
-
-    private final ModelRenderer tail2;
-
-    private final ModelRenderer Tail1ChildChild;
-
-    private final ModelRenderer RightFace;
-
-    private final ModelRenderer Body;
-
-    public ModelZephyrModel() {
-      this.textureWidth = 384;
-      this.textureHeight = 96;
-      this.BodyLeftSide2 = new ModelRenderer(this);
-      this.BodyLeftSide2.setRotationPoint(16.5F, -21.0F, 6.0F);
-      this.BodyLeftSide2.cubeList.add(new ModelBox(this.BodyLeftSide2, 79, 27, 0.0F, 30.0F, -7.5F, 6, 18, 18, 0.0F, false));
-      this.BodyLeftSide1 = new ModelRenderer(this);
-      this.BodyLeftSide1.setRotationPoint(18.0F, -24.0F, -12.0F);
-      this.BodyLeftSide1.cubeList.add(new ModelBox(this.BodyLeftSide1, 54, 27, 0.0F, 31.0F, -9.0F, 6, 18, 18, 0.0F, false));
-      this.LeftFace = new ModelRenderer(this);
-      this.LeftFace.setRotationPoint(0.0F, -24.0F, 0.0F);
-      this.LeftFace.cubeList.add(new ModelBox(this.LeftFace, 121, 27, 9.0F, 37.0F, -27.0F, 12, 18, 6, 0.0F, false));
-      this.Mouth = new ModelRenderer(this);
-      this.Mouth.setRotationPoint(0.0F, -24.0F, 0.0F);
-      this.Mouth.cubeList.add(new ModelBox(this.Mouth, 120, 27, -9.0F, 43.0F, -24.0F, 18, 9, 3, 0.0F, false));
-      this.BodyRightSide1 = new ModelRenderer(this);
-      this.BodyRightSide1.setRotationPoint(-18.0F, -24.0F, -12.0F);
-      this.BodyRightSide1.cubeList.add(new ModelBox(this.BodyRightSide1, 54, 27, -6.0F, 31.0F, -9.0F, 6, 18, 18, 0.0F, false));
-      this.BodyRightSide2 = new ModelRenderer(this);
-      this.BodyRightSide2.setRotationPoint(-16.5F, -21.0F, 6.0F);
-      this.BodyRightSide2.cubeList.add(new ModelBox(this.BodyRightSide2, 79, 27, -6.0F, 30.0F, -7.5F, 6, 18, 18, 0.0F, false));
-      this.CloudButt = new ModelRenderer(this);
-      this.CloudButt.setRotationPoint(6.0F, -24.0F, 21.0F);
-      this.CloudButt.cubeList.add(new ModelBox(this.CloudButt, 54, 27, -18.0F, 31.0F, 0.0F, 24, 18, 6, 0.0F, false));
-      this.tail1 = new ModelRenderer(this);
-      this.tail1.setRotationPoint(0.0F, -24.0F, 37.2F);
-      this.tail1.cubeList.add(new ModelBox(this.tail1, 150, 27, -7.5F, 32.5F, -7.5F, 15, 15, 15, 0.0F, false));
-      this.tail2 = new ModelRenderer(this);
-      this.tail2.setRotationPoint(0.0F, 0.0F, 18.0F);
-      this.tail1.addChild(this.tail2);
-      setRotationAngle(this.tail2, 0.0F, 0.25F, 0.0F);
-      this.tail2.cubeList.add(new ModelBox(this.tail2, 134, 27, -6.0F, 34.0F, -5.9F, 12, 12, 12, 0.0F, false));
-      this.Tail1ChildChild = new ModelRenderer(this);
-      this.Tail1ChildChild.setRotationPoint(0.0F, 0.0F, 15.0F);
-      this.tail2.addChild(this.Tail1ChildChild);
-      setRotationAngle(this.Tail1ChildChild, 0.0F, 0.6F, 0.0F);
-      this.Tail1ChildChild.cubeList.add(new ModelBox(this.Tail1ChildChild, 54, 27, -4.5F, 35.5F, -4.5F, 9, 9, 9, 0.0F, false));
-      this.RightFace = new ModelRenderer(this);
-      this.RightFace.setRotationPoint(0.0F, -24.0F, 0.0F);
-      this.RightFace.cubeList.add(new ModelBox(this.RightFace, 121, 27, -21.0F, 37.0F, -27.0F, 12, 18, 6, 0.0F, false));
-      this.Body = new ModelRenderer(this);
-      this.Body.setRotationPoint(0.0F, -24.0F, 0.0F);
-      this.Body.cubeList.add(new ModelBox(this.Body, 81, 27, -18.0F, 28.0F, -21.0F, 36, 27, 42, 0.0F, false));
-    }
-
-    public void render(Entity entity, float f, float f1, float f2, float f3, float f4, float f5) {
-      this.BodyLeftSide2.render(f5);
-      this.BodyLeftSide1.render(f5);
-      this.LeftFace.render(f5);
-      this.Mouth.render(f5);
-      this.BodyRightSide1.render(f5);
-      this.BodyRightSide2.render(f5);
-      this.CloudButt.render(f5);
-      this.tail1.render(f5);
-      this.RightFace.render(f5);
-      this.Body.render(f5);
-    }
-
-    public void setRotationAngle(ModelRenderer modelRenderer, float x, float y, float z) {
-      modelRenderer.rotateAngleX = x;
-      modelRenderer.rotateAngleY = y;
-      modelRenderer.rotateAngleZ = z;
-    }
-
-    public void setRotationAngles(float f, float f1, float f2, float f3, float f4, float f5, Entity e) {
-      super.setRotationAngles(f, f1, f2, f3, f4, f5, e);
-    }
-  }
 }
-

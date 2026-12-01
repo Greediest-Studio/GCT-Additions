@@ -3,6 +3,7 @@ package com.shiver.gct_additions.misc.registry;
 import com.shiver.gct_additions.common.blocks.BlockBesideVoidPortal1;
 import com.shiver.gct_additions.common.blocks.BlockBesideVoidPortal2;
 import com.shiver.gct_additions.common.blocks.BlockBesideVoidPortal3;
+import com.shiver.gct_additions.common.blocks.BlockBlueFire;
 import com.shiver.gct_additions.common.blocks.BlockFinalliumContainer;
 import com.shiver.gct_additions.common.blocks.BlockFinalliumContainerActive;
 import com.shiver.gct_additions.common.blocks.BlockSenterianSummoner;
@@ -24,6 +25,7 @@ public final class GctAdditionsTileEntities {
     }
 
     public static void register() {
+        register(BlockBlueFire.SummonedFire.class, "summoned_blue_fire");
         register(TileEntityBesideVoidPortal1.class, "tileentitybeside_void_portal_1");
         register(TileEntityBesideVoidPortal2.class, "tileentitybeside_void_portal_2");
         register(TileEntityBesideVoidPortal3.class, "tileentitybeside_void_portal_3");

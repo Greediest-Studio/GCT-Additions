@@ -1,6 +1,9 @@
 {
   "variants": {
-    "normal": {
+    "summoned=false": {
+      "model": "gct_additions:blue_fire"
+    },
+    "summoned=true": {
       "model": "gct_additions:blue_fire"
     }
   }

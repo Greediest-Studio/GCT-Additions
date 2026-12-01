@@ -30,3 +30,9 @@ run
 !/tools/draw_starland_wood.py
 !/tools/build_starland_mobs.py
 !/tools/starland_models/
+!/tools/build_beholders.py
+!/tools/build_weather_eye.py
+!/tools/zjarugoth_palette.py
+!/tools/beholder_models/
+!/tools/draw_zethur.py
+/tools

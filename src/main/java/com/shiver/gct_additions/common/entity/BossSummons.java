@@ -58,6 +58,11 @@ public class BossSummons extends WorldSavedData implements IWorldEventListener {
         return false;
     }
 
+    public static boolean hasCapacity(Entity owner, int limit) {
+        Set<UUID> ids = get(owner.world).summons.get(owner.getUniqueID());
+        return (ids == null ? 0 : ids.size()) < limit;
+    }
+
     public static void clear(Entity owner) {
         if (!(owner.world instanceof WorldServer)) return;
         BossSummons data = get(owner.world);

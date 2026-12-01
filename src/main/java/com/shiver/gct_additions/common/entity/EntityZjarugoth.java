@@ -1,5 +1,6 @@
 package com.shiver.gct_additions.common.entity;
 
+import com.shiver.gct_additions.client.render.RenderBeholder;
 import com.shiver.gct_additions.misc.registry.GctAdditionsItems;
 
 import java.util.ArrayList;
@@ -9,46 +10,49 @@ import com.shiver.gct_additions.common.blocks.BlockBlueFire;
 import com.shiver.gct_additions.common.potions.PotionStop;
 import com.shiver.gct_additions.common.potions.PotionZjarugothDamage;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.model.ModelBase;
-import net.minecraft.client.model.ModelBox;
-import net.minecraft.client.model.ModelRenderer;
-import net.minecraft.client.renderer.entity.Render;
-import net.minecraft.client.renderer.entity.RenderLiving;
-import net.minecraft.client.renderer.entity.RenderManager;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.ai.attributes.IAttributeInstance;
 import net.minecraft.entity.ai.EntityAIBase;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
 import net.minecraft.entity.ai.EntityAILookIdle;
 import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
 import net.minecraft.entity.ai.EntityAIWander;
 import net.minecraft.entity.ai.EntityFlyHelper;
-import net.minecraft.entity.ai.EntityMoveHelper;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.datasync.DataParameter;
+import net.minecraft.network.datasync.DataSerializers;
+import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.pathfinding.PathNavigate;
 import net.minecraft.pathfinding.PathNavigateFlying;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.EntityDamageSource;
+import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.registry.RegistryNamespaced;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.BossInfo;
 import net.minecraft.world.BossInfoServer;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
@@ -68,31 +72,81 @@ public final class EntityZjarugoth {
 
   @SideOnly(Side.CLIENT)
   public static void registerRenderers(FMLPreInitializationEvent event) {
-    RenderingRegistry.registerEntityRenderingHandler(ZjarugothEntity.class, renderManager -> new RenderLiving(renderManager, new ModelZjarugoth(), 0.5F) {
-          protected ResourceLocation getEntityTexture(Entity entity) {
-            return new ResourceLocation("gct_additions:textures/zjarugorth.png");
-          }
-        });
+    RenderingRegistry.registerEntityRenderingHandler(ZjarugothEntity.class,
+        manager -> new RenderBeholder<>(manager, "zjarugoth", ZjarugothEntity.MODEL_SCALE, 0.8F,
+            ZjarugothEntity.MODEL_BASE_Y));
   }
 
   public static class ZjarugothEntity extends EntityMob {
+    public static final int ROAR_ANIMATION_TICKS = 112;
+    private static final int ROAR_WINDUP_TICKS = 11;
+    private static final byte ROAR_STATUS = 66;
+    private static final double FOLLOW_RANGE = 32.0D;
+    private static final DataParameter<Integer> SOUL_BEAM_EYES =
+        EntityDataManager.createKey(ZjarugothEntity.class, DataSerializers.VARINT);
+    private static final int SOUL_BEAM_CHARGE = 20;
+    private static final int SOUL_BEAM_COOLDOWN = 100;
+    private static final double SOUL_BEAM_MIN_RANGE_SQ = 8.0D * 8.0D;
+    private static final double SOUL_BEAM_MAX_RANGE_SQ = 64.0D * 64.0D;
+    private static final float MODEL_SCALE = 0.90F;
+    // The lowest resting jaw cuboid starts at model Y=9 and the idle hover moves it by 1.5 pixels.
+    private static final float MODEL_BASE_Y = 7.5F;
+    // Eye fronts in model pixels, in eyestalk_01 through eyestalk_08 order.
+    private static final Vec3d[] SOUL_BEAM_ORIGINS = {
+        new Vec3d(-28, 65, -12), new Vec3d(-10, 73, -6), new Vec3d(11, 75, 0),
+        new Vec3d(27, 65, -9), new Vec3d(34, 44, -10), new Vec3d(-36, 42, -9),
+        new Vec3d(-29, 25, -2), new Vec3d(32, 27, -2)
+    };
     private final BossInfoServer bossInfo;
+    private EntityPlayer soulBeamTarget;
+    private int soulBeamCharge;
+    private int soulBeamCooldown;
+    private int roarTicks;
 
     public ZjarugothEntity(World world) {
       super(world);
       this.bossInfo = new BossInfoServer(getDisplayName(), BossInfo.Color.BLUE, BossInfo.Overlay.NOTCHED_6);
-      setSize(2.0F, 4.0F);
+      setSize(2.6F, 2.7F);
+      setPosition(this.posX, this.posY, this.posZ);
       this.experienceValue = 100;
       this.isImmuneToFire = true;
       setNoAI(false);
       enablePersistence();
       this.navigator = (PathNavigate)new PathNavigateFlying((EntityLiving)this, this.world);
-      this.moveHelper = (EntityMoveHelper)new EntityFlyHelper((EntityLiving)this);
+      this.moveHelper = new ChaseFlightHelper(this);
+    }
+
+    @Override
+    protected void entityInit() {
+      super.entityInit();
+      this.dataManager.register(SOUL_BEAM_EYES, 0);
+    }
+
+    public int getSoulBeamEyes() {
+      return this.dataManager.get(SOUL_BEAM_EYES);
+    }
+
+    @Override
+    public float getEyeHeight() {
+      return (39.5F - MODEL_BASE_Y) * MODEL_SCALE / 16.0F;
+    }
+
+    public int getRoarTicks() {
+      return this.roarTicks;
+    }
+
+    @Override
+    public void handleStatusUpdate(byte id) {
+      if (id == ROAR_STATUS) {
+        this.roarTicks = ROAR_ANIMATION_TICKS;
+      } else {
+        super.handleStatusUpdate(id);
+      }
     }
 
     protected void initEntityAI() {
       super.initEntityAI();
-      this.tasks.addTask(1, new EntityAIFlyingChaseAttack(this, 5.0D, Double.POSITIVE_INFINITY));
+      this.tasks.addTask(1, new EntityAIFlyingChaseAttack(this, 1.05D, Double.POSITIVE_INFINITY, 12));
       this.tasks.addTask(2, (EntityAIBase)new EntityAIWander((EntityCreature)this, 3.0D, 20) {
             protected Vec3d getPosition() {
               Random random = EntityZjarugoth.ZjarugothEntity.this.getRNG();
@@ -103,7 +157,7 @@ public final class EntityZjarugoth {
             }
           });
       this.tasks.addTask(4, (EntityAIBase)new EntityAILookIdle((EntityLiving)this));
-      this.targetTasks.addTask(5, (EntityAIBase)new EntityAINearestAttackableTarget((EntityCreature)this, EntityPlayer.class, false, false));
+      this.targetTasks.addTask(5, new EntityAINearestAttackableTarget<>(this, EntityPlayer.class, 0, false, false, null));
       this.targetTasks.addTask(6, (EntityAIBase)new EntityAIHurtByTarget((EntityCreature)this, false, new Class[0]));
     }
 
@@ -165,6 +219,110 @@ public final class EntityZjarugoth {
       if (!this.world.isRemote && isEntityAlive()) {
         if (!getActivePotionEffects().isEmpty()) clearActivePotions();
         runZjarugothSkills();
+        updateSoulBeam();
+      }
+    }
+
+    private void updateSoulBeam() {
+      if (this.soulBeamCharge > 0) {
+        EntityPlayer target = this.soulBeamTarget;
+        if (!isEntityAlive() || !canFireSoulBeamAt(target)) {
+          endSoulBeam();
+          return;
+        }
+        this.getLookHelper().setLookPositionWithEntity(target, 30.0F, 30.0F);
+        if (--this.soulBeamCharge == 0) {
+          fireSoulBeam((WorldServer) this.world, target, getSoulBeamEyes());
+          endSoulBeam();
+        }
+        return;
+      }
+      if (this.soulBeamCooldown > 0) {
+        this.soulBeamCooldown--;
+        return;
+      }
+
+      EntityLivingBase target = getAttackTarget();
+      if (this.roarTicks == 0 && isEntityAlive() && target instanceof EntityPlayer
+          && canFireSoulBeamAt((EntityPlayer) target)
+          && getDistanceSq(target) > SOUL_BEAM_MIN_RANGE_SQ && canEntityBeSeen(target)) {
+        this.soulBeamTarget = (EntityPlayer) target;
+        this.soulBeamCharge = SOUL_BEAM_CHARGE;
+        this.dataManager.set(SOUL_BEAM_EYES, selectSoulBeamEyes(this.rand));
+        this.playSound(SoundEvents.EVOCATION_ILLAGER_PREPARE_ATTACK, 1.5F, 0.65F);
+      }
+    }
+
+    static int selectSoulBeamEyes(Random random) {
+      int mask = 0;
+      int count = 2 + random.nextInt(5);
+      while (Integer.bitCount(mask) < count) {
+        mask |= 1 << random.nextInt(SOUL_BEAM_ORIGINS.length);
+      }
+      return mask;
+    }
+
+    private boolean canFireSoulBeamAt(EntityPlayer player) {
+      return player != null && player.world == this.world && player.isEntityAlive()
+          && !player.isSpectator() && !player.capabilities.disableDamage
+          && getDistanceSq(player) <= SOUL_BEAM_MAX_RANGE_SQ;
+    }
+
+    private void endSoulBeam() {
+      this.dataManager.set(SOUL_BEAM_EYES, 0);
+      this.soulBeamTarget = null;
+      this.soulBeamCharge = 0;
+      this.soulBeamCooldown = SOUL_BEAM_COOLDOWN;
+    }
+
+    private void fireSoulBeam(WorldServer server, EntityPlayer target, int eyes) {
+      Vec3d aim = target.getPositionVector().add(0.0D, target.height * 0.6D, 0.0D);
+      Vec3d center = getPositionEyes(1.0F);
+      float radians = (float) Math.PI / 180.0F;
+      float yaw = this.renderYawOffset + MathHelper.clamp(
+          this.rotationYawHead - this.renderYawOffset, -55.0F, 55.0F) * 0.65F;
+      float pitch = MathHelper.clamp(this.rotationPitch, -35.0F, 35.0F) * 0.45F * radians;
+      int hits = 0;
+      for (int eye = 0; eye < SOUL_BEAM_ORIGINS.length; eye++) {
+        if ((eyes & (1 << eye)) == 0) {
+          continue;
+        }
+        Vec3d offset = SOUL_BEAM_ORIGINS[eye];
+        Vec3d origin = new Vec3d(offset.x, offset.y - 33.0D, -offset.z).rotatePitch(-pitch)
+            .add(0.0D, 33.0D - MODEL_BASE_Y, 0.0D).rotateYaw(-yaw * radians)
+            .scale(MODEL_SCALE / 16.0D).add(getPositionVector());
+        if (traceSoulBeam(center, origin) != null) {
+          continue;
+        }
+        RayTraceResult obstacle = traceSoulBeam(origin, aim);
+        spawnSoulBeam(server, origin, obstacle == null ? aim : obstacle.hitVec);
+        if (obstacle == null) {
+          hits++;
+        }
+      }
+      if (hits > 0) {
+        // Apply the simultaneous hits together so vanilla damage immunity does not swallow identical beams.
+        target.attackEntityFrom(new EntityDamageSource("zjarugoth_soul_beam", this)
+            .setDamageBypassesArmor().setMagicDamage(), 5.0F * hits);
+      }
+      this.playSound(SoundEvents.EVOCATION_ILLAGER_CAST_SPELL, 1.5F, 0.8F);
+    }
+
+    private RayTraceResult traceSoulBeam(Vec3d start, Vec3d end) {
+      return this.world.rayTraceBlocks(start, end, false, true, false);
+    }
+
+    private static void spawnSoulBeam(WorldServer server, Vec3d start, Vec3d end) {
+      int steps = MathHelper.clamp(MathHelper.ceil(start.distanceTo(end) * 2.5D), 1, 64);
+      Vec3d step = end.subtract(start).scale(1.0D / steps);
+      for (int i = 0; i <= steps; i++) {
+        Vec3d pos = start.add(step.scale(i));
+        server.spawnParticle(EnumParticleTypes.SPELL_MOB, true, pos.x, pos.y, pos.z,
+            0, 0.23D, 0.62D, 1.0D, 1.0D);
+        if (i % 4 == 0) {
+          server.spawnParticle(EnumParticleTypes.END_ROD, true, pos.x, pos.y, pos.z,
+              1, 0.0D, 0.0D, 0.0D, 0.0D);
+        }
       }
     }
 
@@ -181,17 +339,22 @@ public final class EntityZjarugoth {
         sendMessageToNearbyPlayers(64.0D, "<Zjarugoth>Ymg' uaaah ya lloigazath!");
         createRandomExplosion();
       }
-      if (this.rand.nextDouble() < 0.008D) {
-        sendMessageToNearbyPlayers(64.0D, "<Zjarugoth>Ymg' uaaah ya lloigazath!");
-        applyPotionToNearbyPlayers(64.0D, PotionZjarugothDamage.potion, 1, 0, false, false);
-        SoundEvent roar = SoundEvent.REGISTRY.getObject(new ResourceLocation("gct_additions:zjarugoth_roar"));
-        if (roar != null) {
-          this.world.playSound(null, this.posX, this.posY, this.posZ, roar, SoundCategory.NEUTRAL, 4.0F, 1.0F);
-        }
+      if (this.rand.nextDouble() < 0.008D && isEntityAlive() && this.roarTicks == 0 && this.soulBeamCharge == 0) {
+        this.roarTicks = ROAR_ANIMATION_TICKS;
+        this.world.setEntityState(this, ROAR_STATUS);
+        playRoar();
       }
       if (this.rand.nextDouble() < 0.002D) {
         sendMessageToNearbyPlayers(64.0D, "<Zjarugoth>Fm'latghor, fm'latgh!");
         placeBlueFireRing();
+      }
+    }
+
+    private void playRoar() {
+      sendMessageToNearbyPlayers(64.0D, "<Zjarugoth>Ymg' uaaah ya lloigazath!");
+      SoundEvent roar = SoundEvent.REGISTRY.getObject(new ResourceLocation("gct_additions:zjarugoth_roar"));
+      if (roar != null) {
+        this.world.playSound(null, this.posX, this.posY, this.posZ, roar, SoundCategory.NEUTRAL, 4.0F, 1.0F);
       }
     }
 
@@ -214,11 +377,7 @@ public final class EntityZjarugoth {
           { 2, 2 }, { -2, 2 }, { 2, -2 }, { -2, -2 }
       };
       for (int[] offset : offsets) {
-        BlockPos pos = center.add(offset[0], 0, offset[1]);
-        if (pos.getY() >= 0 && pos.getY() < 256 && this.world.isBlockLoaded(pos)
-            && this.world.getBlockState(pos).getBlock().isReplaceable(this.world, pos)) {
-          this.world.setBlockState(pos, BlockBlueFire.block.getDefaultState(), 3);
-        }
+        BlockBlueFire.summon(this.world, center.add(offset[0], 0, offset[1]));
       }
     }
 
@@ -250,6 +409,7 @@ public final class EntityZjarugoth {
 
     protected void applyEntityAttributes() {
       super.applyEntityAttributes();
+      getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE).setBaseValue(FOLLOW_RANGE);
       if (getEntityAttribute(SharedMonsterAttributes.ARMOR) != null)
         getEntityAttribute(SharedMonsterAttributes.ARMOR).setBaseValue(6.0D);
       if (getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED) != null)
@@ -260,6 +420,16 @@ public final class EntityZjarugoth {
         getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(15.0D);
       getAttributeMap().registerAttribute(SharedMonsterAttributes.FLYING_SPEED);
       getEntityAttribute(SharedMonsterAttributes.FLYING_SPEED).setBaseValue(0.4D);
+    }
+
+    @Override
+    public void readEntityFromNBT(NBTTagCompound tag) {
+      super.readEntityFromNBT(tag);
+      IAttributeInstance range = getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE);
+      // Old saves retain the inherited vanilla follow range in their attribute list.
+      if (range.getBaseValue() == 16.0D) {
+        range.setBaseValue(FOLLOW_RANGE);
+      }
     }
 
     public boolean isNonBoss() {
@@ -277,6 +447,10 @@ public final class EntityZjarugoth {
     }
 
     public void onUpdate() {
+      if (this.roarTicks > 0 && --this.roarTicks == ROAR_ANIMATION_TICKS - ROAR_WINDUP_TICKS
+          && !this.world.isRemote && isEntityAlive()) {
+        applyPotionToNearbyPlayers(64.0D, PotionZjarugothDamage.potion, 1, 0, false, false);
+      }
       super.onUpdate();
       setNoGravity(true);
       this.bossInfo.setPercent(getHealth() / getMaxHealth());
@@ -289,304 +463,48 @@ public final class EntityZjarugoth {
     }
   }
 
-  public static class ModelZjarugoth extends ModelBase {
-    private final ModelRenderer main;
+  private static final class ChaseFlightHelper extends EntityFlyHelper {
+    private static final float TURN_RATE = 25.0F;
+    private static final double STEERING = 0.4D;
 
-    private final ModelRenderer mainChild10;
-
-    private final ModelRenderer mainChild0;
-
-    private final ModelRenderer mainChild4;
-
-    private final ModelRenderer mainChild8;
-
-    private final ModelRenderer mainChild2;
-
-    private final ModelRenderer mainChild6;
-
-    private final ModelRenderer mainChild9;
-
-    private final ModelRenderer mainChild;
-
-    private final ModelRenderer mainChild_r1;
-
-    private final ModelRenderer mainChildChild_r1;
-
-    private final ModelRenderer mainChild_r2;
-
-    private final ModelRenderer mainChildChild_r2;
-
-    private final ModelRenderer mainChild_r3;
-
-    private final ModelRenderer mainChild_r4;
-
-    private final ModelRenderer mainChildChild_r3;
-
-    private final ModelRenderer mainChild_r5;
-
-    private final ModelRenderer mainChildChild;
-
-    private final ModelRenderer mainChildChild_r4;
-
-    private final ModelRenderer mainChild1;
-
-    private final ModelRenderer mainChild5;
-
-    private final ModelRenderer mainChild7;
-
-    private final ModelRenderer mainChild3;
-
-    private final ModelRenderer mainChild3_r1;
-
-    private final ModelRenderer bb_main;
-
-    private final ModelRenderer cube_r1;
-
-    private final ModelRenderer cube_r2;
-
-    private final ModelRenderer cube_r3;
-
-    private final ModelRenderer cube_r4;
-
-    public ModelZjarugoth() {
-      this.textureWidth = 32;
-      this.textureHeight = 32;
-      this.main = new ModelRenderer(this);
-      this.main.setRotationPoint(0.0F, -24.0F, 0.0F);
-      this.main.cubeList.add(new ModelBox(this.main, 0, 0, 0.0F, 30.0F, 0.0F, 0, 0, 0, 0.0F, false));
-      this.mainChild10 = new ModelRenderer(this);
-      this.mainChild10.setRotationPoint(0.0F, -2.0F, -2.0F);
-      this.main.addChild(this.mainChild10);
-      setRotationAngle(this.mainChild10, -0.1745F, 0.0F, 0.0F);
-      this.mainChild10.cubeList.add(new ModelBox(this.mainChild10, 0, 0, -4.0F, -6.2126F, -9.5699F, 2, 8, 2, 0.0F, false));
-      this.mainChild0 = new ModelRenderer(this);
-      this.mainChild0.setRotationPoint(0.0F, -2.0F, -2.0F);
-      this.main.addChild(this.mainChild0);
-      setRotationAngle(this.mainChild0, -0.1745F, 0.0F, 0.0F);
-      this.mainChild0.cubeList.add(new ModelBox(this.mainChild0, 0, 0, -16.0F, -26.2126F, -13.5699F, 32, 24, 32, 0.0F, false));
-      this.mainChild4 = new ModelRenderer(this);
-      this.mainChild4.setRotationPoint(0.0F, -2.0F, -2.0F);
-      this.main.addChild(this.mainChild4);
-      setRotationAngle(this.mainChild4, -0.1745F, 0.0F, 0.0F);
-      this.mainChild4.cubeList.add(new ModelBox(this.mainChild4, 0, 0, 10.0F, -6.2126F, -9.5699F, 2, 8, 2, 0.0F, false));
-      this.mainChild8 = new ModelRenderer(this);
-      this.mainChild8.setRotationPoint(0.0F, -2.0F, -2.0F);
-      this.main.addChild(this.mainChild8);
-      setRotationAngle(this.mainChild8, -0.1745F, 0.0F, 0.0F);
-      this.mainChild8.cubeList.add(new ModelBox(this.mainChild8, 0, 0, -8.0F, -6.2126F, -9.5699F, 2, 8, 2, 0.0F, false));
-      this.mainChild2 = new ModelRenderer(this);
-      this.mainChild2.setRotationPoint(0.0F, -2.0F, -2.0F);
-      this.main.addChild(this.mainChild2);
-      setRotationAngle(this.mainChild2, -0.1745F, 0.0F, 0.0F);
-      this.mainChild2.cubeList.add(new ModelBox(this.mainChild2, 8, 7, -4.0F, -18.2126F, -17.5699F, 8, 6, 2, 0.0F, false));
-      this.mainChild6 = new ModelRenderer(this);
-      this.mainChild6.setRotationPoint(0.0F, -2.0F, -2.0F);
-      this.main.addChild(this.mainChild6);
-      setRotationAngle(this.mainChild6, -0.1745F, 0.0F, 0.0F);
-      this.mainChild6.cubeList.add(new ModelBox(this.mainChild6, 0, 0, -16.0F, -6.2126F, -9.5699F, 2, 8, 2, 0.0F, false));
-      this.mainChild9 = new ModelRenderer(this);
-      this.mainChild9.setRotationPoint(0.0F, -2.0F, -2.0F);
-      this.main.addChild(this.mainChild9);
-      setRotationAngle(this.mainChild9, -0.1745F, 0.0F, 0.0F);
-      this.mainChild9.cubeList.add(new ModelBox(this.mainChild9, 0, 0, 2.0F, -6.2126F, -9.5699F, 2, 8, 2, 0.0F, false));
-      this.mainChild = new ModelRenderer(this);
-      this.mainChild.setRotationPoint(8.0F, -24.0F, -8.0F);
-      this.main.addChild(this.mainChild);
-      this.mainChild.cubeList.add(new ModelBox(this.mainChild, 0, 0, -40.0F, -22.0F, 0.0F, 4, 22, 4, 0.0F, false));
-      this.mainChild.cubeList.add(new ModelBox(this.mainChild, 0, 0, 18.0F, -16.0F, 10.0F, 4, 18, 4, 0.0F, false));
-      this.mainChild.cubeList.add(new ModelBox(this.mainChild, 0, 0, 18.0F, -19.0F, 19.0F, 4, 18, 4, 0.0F, false));
-      this.mainChild_r1 = new ModelRenderer(this);
-      this.mainChild_r1.setRotationPoint(12.0F, 98.0F, 52.0F);
-      this.mainChild.addChild(this.mainChild_r1);
-      setRotationAngle(this.mainChild_r1, -0.0873F, 0.0F, 0.0F);
-      this.mainChild_r1.cubeList.add(new ModelBox(this.mainChild_r1, 0, 0, -12.0F, -104.0F, -24.0F, 4, 20, 4, 0.0F, false));
-      this.mainChild_r1.cubeList.add(new ModelBox(this.mainChild_r1, 0, 0, -12.0F, -110.0F, -24.0F, 4, 26, 4, 0.0F, false));
-      this.mainChildChild_r1 = new ModelRenderer(this);
-      this.mainChildChild_r1.setRotationPoint(12.0F, 68.0F, 52.0F);
-      this.mainChild.addChild(this.mainChildChild_r1);
-      setRotationAngle(this.mainChildChild_r1, -1.667F, -0.4346F, 1.4805F);
-      this.mainChildChild_r1.cubeList.add(new ModelBox(this.mainChildChild_r1, 0, 0, -60.7172F, -13.018F, 2.0F, 4, 22, 4, 0.0F, false));
-      this.mainChild_r2 = new ModelRenderer(this);
-      this.mainChild_r2.setRotationPoint(7.0F, 94.0F, 52.0F);
-      this.mainChild.addChild(this.mainChild_r2);
-      setRotationAngle(this.mainChild_r2, -0.0873F, 0.0F, 0.0F);
-      this.mainChild_r2.cubeList.add(new ModelBox(this.mainChild_r2, 0, 0, -12.0F, -110.0F, -24.0F, 4, 26, 4, 0.0F, false));
-      this.mainChild_r2.cubeList.add(new ModelBox(this.mainChild_r2, 0, 0, -12.0F, -110.0F, -24.0F, 4, 26, 4, 0.0F, false));
-      this.mainChildChild_r2 = new ModelRenderer(this);
-      this.mainChildChild_r2.setRotationPoint(7.0F, 64.0F, 52.0F);
-      this.mainChild.addChild(this.mainChildChild_r2);
-      setRotationAngle(this.mainChildChild_r2, -1.667F, -0.4346F, 1.4805F);
-      this.mainChildChild_r2.cubeList.add(new ModelBox(this.mainChildChild_r2, 0, 0, -60.7172F, -13.018F, 2.0F, 4, 22, 4, 0.0F, false));
-      this.mainChild_r3 = new ModelRenderer(this);
-      this.mainChild_r3.setRotationPoint(-8.0F, 102.0F, 52.0F);
-      this.mainChild.addChild(this.mainChild_r3);
-      setRotationAngle(this.mainChild_r3, -0.0873F, 0.0F, 0.0F);
-      this.mainChild_r3.cubeList.add(new ModelBox(this.mainChild_r3, 0, 0, -12.0F, -110.0F, -24.0F, 4, 26, 4, 0.0F, false));
-      this.mainChild_r4 = new ModelRenderer(this);
-      this.mainChild_r4.setRotationPoint(-8.0F, 102.0F, 52.0F);
-      this.mainChild.addChild(this.mainChild_r4);
-      setRotationAngle(this.mainChild_r4, -0.1745F, 0.0F, 0.0F);
-      this.mainChild_r4.cubeList.add(new ModelBox(this.mainChild_r4, 0, 0, -12.0F, -104.0F, -32.0F, 4, 22, 4, 0.0F, false));
-      this.mainChildChild_r3 = new ModelRenderer(this);
-      this.mainChildChild_r3.setRotationPoint(-8.0F, 72.0F, 52.0F);
-      this.mainChild.addChild(this.mainChildChild_r3);
-      setRotationAngle(this.mainChildChild_r3, -1.667F, -0.4346F, 1.4805F);
-      this.mainChildChild_r3.cubeList.add(new ModelBox(this.mainChildChild_r3, 0, 0, -60.7172F, -13.018F, 2.0F, 4, 22, 4, 0.0F, false));
-      this.mainChild_r5 = new ModelRenderer(this);
-      this.mainChild_r5.setRotationPoint(-8.0F, 97.0F, 23.0F);
-      this.mainChild.addChild(this.mainChild_r5);
-      setRotationAngle(this.mainChild_r5, 0.0F, 0.0F, 0.0436F);
-      this.mainChild_r5.cubeList.add(new ModelBox(this.mainChild_r5, 0, 0, -36.0F, -118.0F, -8.0F, 4, 19, 4, 0.0F, false));
-      this.mainChildChild = new ModelRenderer(this);
-      this.mainChildChild.setRotationPoint(-22.0F, -16.0F, 0.0F);
-      this.mainChild.addChild(this.mainChildChild);
-      setRotationAngle(this.mainChildChild, 0.0F, 0.0F, -0.7418F);
-      this.mainChildChild.cubeList.add(new ModelBox(this.mainChildChild, 0, 0, -24.2685F, 0.1176F, 0.0F, 4, 22, 4, 0.0F, false));
-      this.mainChildChild.cubeList.add(new ModelBox(this.mainChildChild, 0, 0, -20.8904F, -3.5687F, 15.0F, 4, 22, 4, 0.0F, false));
-      this.mainChildChild_r4 = new ModelRenderer(this);
-      this.mainChildChild_r4.setRotationPoint(14.0F, 88.0F, 8.0F);
-      this.mainChildChild.addChild(this.mainChildChild_r4);
-      setRotationAngle(this.mainChildChild_r4, 0.0F, 0.0F, 1.4399F);
-      this.mainChildChild_r4.cubeList.add(new ModelBox(this.mainChildChild_r4, 0, 0, -50.6455F, -15.3162F, 11.0F, 4, 22, 4, 0.0F, false));
-      this.mainChildChild_r4.cubeList.add(new ModelBox(this.mainChildChild_r4, 0, 0, -48.7172F, -13.018F, 2.0F, 4, 22, 4, 0.0F, false));
-      this.mainChild1 = new ModelRenderer(this);
-      this.mainChild1.setRotationPoint(0.0F, -2.0F, -2.0F);
-      this.main.addChild(this.mainChild1);
-      setRotationAngle(this.mainChild1, -0.1745F, 0.0F, 0.0F);
-      this.mainChild1.cubeList.add(new ModelBox(this.mainChild1, 0, 3, -12.0F, -22.2126F, -15.5699F, 24, 14, 2, 0.0F, false));
-      this.mainChild5 = new ModelRenderer(this);
-      this.mainChild5.setRotationPoint(0.0F, -2.0F, -2.0F);
-      this.main.addChild(this.mainChild5);
-      setRotationAngle(this.mainChild5, -0.1745F, 0.0F, 0.0F);
-      this.mainChild5.cubeList.add(new ModelBox(this.mainChild5, 0, 0, 6.0F, -6.2126F, -9.5699F, 2, 8, 2, 0.0F, false));
-      this.mainChild7 = new ModelRenderer(this);
-      this.mainChild7.setRotationPoint(0.0F, -2.0F, -2.0F);
-      this.main.addChild(this.mainChild7);
-      setRotationAngle(this.mainChild7, -0.1745F, 0.0F, 0.0F);
-      this.mainChild7.cubeList.add(new ModelBox(this.mainChild7, 0, 0, -12.0F, -6.2126F, -9.5699F, 2, 8, 2, 0.0F, false));
-      this.mainChild3 = new ModelRenderer(this);
-      this.mainChild3.setRotationPoint(0.0F, -2.0F, -2.0F);
-      this.main.addChild(this.mainChild3);
-      setRotationAngle(this.mainChild3, -0.1745F, 0.0F, 0.0F);
-      this.mainChild3.cubeList.add(new ModelBox(this.mainChild3, 0, 0, 14.0F, -6.2126F, -9.5699F, 2, 8, 2, 0.0F, false));
-      this.mainChild3_r1 = new ModelRenderer(this);
-      this.mainChild3_r1.setRotationPoint(0.0F, 50.0F, 2.0F);
-      this.mainChild3.addChild(this.mainChild3_r1);
-      setRotationAngle(this.mainChild3_r1, 0.4363F, 0.0F, 0.0F);
-      this.mainChild3_r1.cubeList.add(new ModelBox(this.mainChild3_r1, 0, 0, -14.0F, -50.7795F, 9.4561F, 2, 8, 2, 0.0F, false));
-      this.mainChild3_r1.cubeList.add(new ModelBox(this.mainChild3_r1, 0, 0, -10.0F, -50.7795F, 9.4561F, 2, 8, 2, 0.0F, false));
-      this.mainChild3_r1.cubeList.add(new ModelBox(this.mainChild3_r1, 0, 0, -6.0F, -50.7795F, 9.4561F, 2, 8, 2, 0.0F, false));
-      this.mainChild3_r1.cubeList.add(new ModelBox(this.mainChild3_r1, 0, 0, -2.0F, -50.7795F, 9.4561F, 2, 8, 2, 0.0F, false));
-      this.mainChild3_r1.cubeList.add(new ModelBox(this.mainChild3_r1, 0, 0, 0.0F, -50.7795F, 9.4561F, 2, 8, 2, 0.0F, false));
-      this.mainChild3_r1.cubeList.add(new ModelBox(this.mainChild3_r1, 0, 0, 4.0F, -50.7795F, 9.4561F, 2, 8, 2, 0.0F, false));
-      this.mainChild3_r1.cubeList.add(new ModelBox(this.mainChild3_r1, 0, 0, 8.0F, -50.7795F, 9.4561F, 2, 8, 2, 0.0F, false));
-      this.mainChild3_r1.cubeList.add(new ModelBox(this.mainChild3_r1, 0, 0, 12.0F, -50.7795F, 9.4561F, 2, 8, 2, 0.0F, false));
-      this.bb_main = new ModelRenderer(this);
-      this.bb_main.setRotationPoint(0.0F, 24.0F, 0.0F);
-      this.bb_main.cubeList.add(new ModelBox(this.bb_main, 5, 3, -32.0F, -97.0F, 6.0F, 6, 6, 6, 0.0F, false));
-      this.bb_main.cubeList.add(new ModelBox(this.bb_main, 5, 3, -32.0F, -100.0F, -9.0F, 6, 6, 6, 0.0F, false));
-      this.bb_main.cubeList.add(new ModelBox(this.bb_main, 5, 3, -10.0F, -106.0F, -1.0F, 6, 6, 6, 0.0F, false));
-      this.bb_main.cubeList.add(new ModelBox(this.bb_main, 5, 3, 7.0F, -105.0F, -1.0F, 6, 6, 6, 0.0F, false));
-      this.bb_main.cubeList.add(new ModelBox(this.bb_main, 5, 3, 25.0F, -91.0F, 1.0F, 6, 6, 6, 0.0F, false));
-      this.bb_main.cubeList.add(new ModelBox(this.bb_main, 5, 3, 25.0F, -95.0F, 10.0F, 6, 6, 6, 0.0F, false));
-      this.bb_main.cubeList.add(new ModelBox(this.bb_main, 5, 3, 2.0F, -94.0F, 28.0F, 6, 6, 6, 0.0F, false));
-      this.bb_main.cubeList.add(new ModelBox(this.bb_main, 5, 3, 8.0F, -92.0F, 29.0F, 6, 6, 6, 0.0F, false));
-      this.bb_main.cubeList.add(new ModelBox(this.bb_main, 5, 3, -14.0F, -87.0F, 29.0F, 6, 6, 6, 0.0F, false));
-      this.cube_r1 = new ModelRenderer(this);
-      this.cube_r1.setRotationPoint(0.0F, 30.0F, 0.0F);
-      this.bb_main.addChild(this.cube_r1);
-      setRotationAngle(this.cube_r1, 0.0F, 0.0F, -0.2182F);
-      this.cube_r1.cubeList.add(new ModelBox(this.cube_r1, 0, 0, 36.0F, -130.0F, 0.0F, 4, 20, 4, 0.0F, false));
-      this.cube_r2 = new ModelRenderer(this);
-      this.cube_r2.setRotationPoint(0.0F, 30.0F, 0.0F);
-      this.bb_main.addChild(this.cube_r2);
-      setRotationAngle(this.cube_r2, 4.0E-4F, 0.0057F, 0.3489F);
-      this.cube_r2.cubeList.add(new ModelBox(this.cube_r2, 0, 0, -30.0F, -114.0F, 0.0F, 4, 16, 4, 0.0F, false));
-      this.cube_r2.cubeList.add(new ModelBox(this.cube_r2, 0, 0, -54.0F, -120.0F, 0.0F, 4, 16, 4, 0.0F, false));
-      this.cube_r3 = new ModelRenderer(this);
-      this.cube_r3.setRotationPoint(0.0F, 30.0F, 0.0F);
-      this.bb_main.addChild(this.cube_r3);
-      setRotationAngle(this.cube_r3, 0.0F, 0.0F, -0.1745F);
-      this.cube_r3.cubeList.add(new ModelBox(this.cube_r3, 0, 0, 6.0F, -118.0F, 0.0F, 4, 24, 4, 0.0F, false));
-      this.cube_r4 = new ModelRenderer(this);
-      this.cube_r4.setRotationPoint(0.0F, -20.0F, -2.0F);
-      this.bb_main.addChild(this.cube_r4);
-      setRotationAngle(this.cube_r4, 0.1309F, 0.0F, 0.0F);
-      this.cube_r4.cubeList.add(new ModelBox(this.cube_r4, 0, 0, -16.0F, -28.0F, -10.0F, 32, 6, 32, 0.0F, false));
+    ChaseFlightHelper(ZjarugothEntity boss) {
+      super(boss);
     }
 
-    public void render(Entity entity, float f, float f1, float f2, float f3, float f4, float f5) {
-      this.main.render(f5);
-      this.bb_main.render(f5);
-    }
+    @Override
+    public void onUpdateMoveHelper() {
+      EntityLivingBase target = this.entity.getAttackTarget();
+      if (target == null || !target.isEntityAlive()) {
+        super.onUpdateMoveHelper();
+        return;
+      }
 
-    public void setRotationAngle(ModelRenderer modelRenderer, float x, float y, float z) {
-      modelRenderer.rotateAngleX = x;
-      modelRenderer.rotateAngleY = y;
-      modelRenderer.rotateAngleZ = z;
-    }
+      this.entity.setAIMoveSpeed(0.0F);
+      this.entity.setMoveStrafing(0.0F);
+      this.entity.setMoveVertical(0.0F);
+      this.entity.setNoGravity(true);
+      Vec3d eyes = target.getPositionEyes(1.0F);
+      double dx = eyes.x - this.entity.posX;
+      double dz = eyes.z - this.entity.posZ;
+      if (dx * dx + dz * dz > 1.0E-7D) {
+        float yaw = (float) Math.toDegrees(MathHelper.atan2(dz, dx)) - 90.0F;
+        this.entity.rotationYaw = limitAngle(this.entity.rotationYaw, yaw, TURN_RATE);
+      }
+      this.entity.getLookHelper().setLookPositionWithEntity(target, TURN_RATE, TURN_RATE);
 
-    public void setRotationAngles(float f, float f1, float f2, float f3, float f4, float f5, Entity e) {
-      super.setRotationAngles(f, f1, f2, f3, f4, f5, e);
-      this.mainChild3_r1.rotateAngleY = f3 / 57.295776F;
-      this.mainChild3_r1.rotateAngleX = f4 / 57.295776F;
-      this.mainChildChild.rotateAngleY = f3 / 57.295776F;
-      this.mainChildChild.rotateAngleX = f4 / 57.295776F;
-      this.mainChild6.rotateAngleY = f3 / 57.295776F;
-      this.mainChild6.rotateAngleX = f4 / 57.295776F;
-      this.mainChild_r4.rotateAngleY = f3 / 57.295776F;
-      this.mainChild_r4.rotateAngleX = f4 / 57.295776F;
-      this.cube_r4.rotateAngleY = f3 / 57.295776F;
-      this.cube_r4.rotateAngleX = f4 / 57.295776F;
-      this.mainChild_r5.rotateAngleY = f3 / 57.295776F;
-      this.mainChild_r5.rotateAngleX = f4 / 57.295776F;
-      this.mainChild5.rotateAngleY = f3 / 57.295776F;
-      this.mainChild5.rotateAngleX = f4 / 57.295776F;
-      this.main.rotateAngleY = f3 / 57.295776F;
-      this.main.rotateAngleX = f4 / 57.295776F;
-      this.mainChild4.rotateAngleY = f3 / 57.295776F;
-      this.mainChild4.rotateAngleX = f4 / 57.295776F;
-      this.mainChild_r2.rotateAngleY = f3 / 57.295776F;
-      this.mainChild_r2.rotateAngleX = f4 / 57.295776F;
-      this.mainChild_r3.rotateAngleY = f3 / 57.295776F;
-      this.mainChild_r3.rotateAngleX = f4 / 57.295776F;
-      this.mainChild3.rotateAngleY = f3 / 57.295776F;
-      this.mainChild3.rotateAngleX = f4 / 57.295776F;
-      this.mainChild9.rotateAngleY = f3 / 57.295776F;
-      this.mainChild9.rotateAngleX = f4 / 57.295776F;
-      this.mainChild_r1.rotateAngleY = f3 / 57.295776F;
-      this.mainChild_r1.rotateAngleX = f4 / 57.295776F;
-      this.cube_r1.rotateAngleY = f3 / 57.295776F;
-      this.cube_r1.rotateAngleX = f4 / 57.295776F;
-      this.mainChild8.rotateAngleY = f3 / 57.295776F;
-      this.mainChild8.rotateAngleX = f4 / 57.295776F;
-      this.cube_r2.rotateAngleY = f3 / 57.295776F;
-      this.cube_r2.rotateAngleX = f4 / 57.295776F;
-      this.mainChild7.rotateAngleY = f3 / 57.295776F;
-      this.mainChild7.rotateAngleX = f4 / 57.295776F;
-      this.cube_r3.rotateAngleY = f3 / 57.295776F;
-      this.cube_r3.rotateAngleX = f4 / 57.295776F;
-      this.bb_main.rotateAngleY = f3 / 57.295776F;
-      this.bb_main.rotateAngleX = f4 / 57.295776F;
-      this.mainChild2.rotateAngleY = f3 / 57.295776F;
-      this.mainChild2.rotateAngleX = f4 / 57.295776F;
-      this.mainChild1.rotateAngleY = f3 / 57.295776F;
-      this.mainChild1.rotateAngleX = f4 / 57.295776F;
-      this.mainChild0.rotateAngleY = f3 / 57.295776F;
-      this.mainChild0.rotateAngleX = f4 / 57.295776F;
-      this.mainChild.rotateAngleY = f3 / 57.295776F;
-      this.mainChild.rotateAngleX = f4 / 57.295776F;
-      this.mainChildChild_r2.rotateAngleY = f3 / 57.295776F;
-      this.mainChildChild_r2.rotateAngleX = f4 / 57.295776F;
-      this.mainChildChild_r3.rotateAngleY = f3 / 57.295776F;
-      this.mainChildChild_r3.rotateAngleX = f4 / 57.295776F;
-      this.mainChildChild_r1.rotateAngleY = f3 / 57.295776F;
-      this.mainChildChild_r1.rotateAngleX = f4 / 57.295776F;
-      this.mainChildChild_r4.rotateAngleY = f3 / 57.295776F;
-      this.mainChildChild_r4.rotateAngleX = f4 / 57.295776F;
-      this.mainChild10.rotateAngleY = f3 / 57.295776F;
-      this.mainChild10.rotateAngleX = f4 / 57.295776F;
+      // Airborne movement normalizes the vanilla forward input. Steer the boss's velocity instead.
+      Vec3d velocity = Vec3d.ZERO;
+      if (this.action == Action.MOVE_TO) {
+        this.action = Action.WAIT;
+        Vec3d offset = new Vec3d(this.posX - this.entity.posX, this.posY - this.entity.posY,
+            this.posZ - this.entity.posZ);
+        double flightSpeed = this.speed * this.entity.getEntityAttribute(SharedMonsterAttributes.FLYING_SPEED)
+            .getAttributeValue();
+        velocity = offset.normalize().scale(Math.min(flightSpeed, offset.length() * 0.25D));
+      }
+      this.entity.motionX += (velocity.x - this.entity.motionX) * STEERING;
+      this.entity.motionY += (velocity.y - this.entity.motionY) * STEERING;
+      this.entity.motionZ += (velocity.z - this.entity.motionZ) * STEERING;
     }
   }
 }
-

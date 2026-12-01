@@ -21,6 +21,7 @@ import com.shiver.gct_additions.common.entity.EntityShadowBase;
 import com.shiver.gct_additions.common.entity.EntityWeatherEyevil;
 import com.shiver.gct_additions.common.entity.EntityWeatherWaterRod;
 import com.shiver.gct_additions.common.entity.EntityZethur;
+import com.shiver.gct_additions.common.entity.EntityZethurStormBall;
 import com.shiver.gct_additions.common.entity.EntityZjarugoth;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
@@ -98,6 +99,7 @@ public final class GctAdditionsEntityRegistry {
             register(event, com.shiver.gct_additions.common.entity.EntityActiveShoggoth.class,
                     "active_shoggoth", nextEntityId++, 128, 3, true, -16777216, -16711681);
         }
+        registerProjectile(event, EntityZethurStormBall.class, "zethur_storm_ball", nextEntityId++, 128, 1, true);
     }
 
     private static void register(RegistryEvent.Register<EntityEntry> event, Class<? extends Entity> entityClass,
