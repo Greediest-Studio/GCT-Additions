@@ -2,16 +2,13 @@ package com.shiver.gct_additions.common.entity;
 
 import java.util.ArrayList;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Random;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelBox;
 import net.minecraft.client.model.ModelRenderer;
-import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderLiving;
-import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLiving;
@@ -140,9 +137,7 @@ public final class EntityWeatherEyevil {
     public void onDeath(DamageSource source) {
       super.onDeath(source);
       if (!this.world.isRemote) {
-        List<EntityWeatherWaterRod.WeatherWaterRodEntity> waterRods = this.world.getEntities(EntityWeatherWaterRod.WeatherWaterRodEntity.class, entity -> true);
-        for (EntityWeatherWaterRod.WeatherWaterRodEntity waterRod : waterRods)
-          waterRod.setDead();
+        BossSummons.clear(this);
       }
     }
 
@@ -153,7 +148,7 @@ public final class EntityWeatherEyevil {
 
     public void onEntityUpdate() {
       super.onEntityUpdate();
-      if (!this.world.isRemote) {
+      if (!this.world.isRemote && isEntityAlive()) {
         runWeatherSkills();
       }
     }
@@ -164,20 +159,23 @@ public final class EntityWeatherEyevil {
         spawnWaterRod();
       }
 
-      Potion frosty = Potion.REGISTRY.getObject(new ResourceLocation("twilightforest", "frosty"));
       if (this.rand.nextDouble() < 0.005D) {
-        applyFrostyToNearestPlayer(frosty, 60, 6);
+        applyFrostyToNearestPlayer(FrostyHolder.POTION, 60, 6);
       }
       if (this.rand.nextDouble() < 0.005D) {
-        applyFrostyToNearestPlayer(frosty, 400, 0);
+        applyFrostyToNearestPlayer(FrostyHolder.POTION, 400, 0);
       }
+    }
+
+    private static class FrostyHolder {
+      private static final Potion POTION = Potion.REGISTRY.getObject(new ResourceLocation("twilightforest", "frosty"));
     }
 
     private void spawnWaterRod() {
       EntityWeatherWaterRod.WeatherWaterRodEntity waterRod =
           new EntityWeatherWaterRod.WeatherWaterRodEntity(this.world);
       waterRod.setLocationAndAngles(this.posX, this.posY, this.posZ, this.rotationYaw, this.rotationPitch);
-      this.world.spawnEntity(waterRod);
+      BossSummons.spawn(this, waterRod, 8);
     }
 
     private void applyFrostyToNearestPlayer(Potion frosty, int ticks, int amplifier) {

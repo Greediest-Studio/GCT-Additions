@@ -141,19 +141,25 @@ public final class EntityApocalypseCube {
 
     public void onEntityUpdate() {
       super.onEntityUpdate();
-      if (!this.world.isRemote) {
+      if (!this.world.isRemote && isEntityAlive()) {
         runApocalypseSkills();
       }
     }
 
     public void onCollideWithPlayer(EntityPlayer entity) {
       super.onCollideWithPlayer(entity);
-      if (!this.world.isRemote && this.rand.nextDouble() < 0.3D) {
+      if (!this.world.isRemote && isEntityAlive() && this.rand.nextDouble() < 0.3D) {
         entity.attackEntityFrom(DamageSource.GENERIC, entity.getMaxHealth() / 15.0F);
-        entity.setPositionAndUpdate(
-            this.posX + this.rand.nextInt(11),
-            this.posY + this.rand.nextInt(11),
-            this.posZ + this.rand.nextInt(11));
+        SafeTeleport.Search search = new SafeTeleport.Search(64);
+        for (int attempt = 0; attempt < 8; attempt++) {
+          double x = Math.floor(this.posX) + this.rand.nextInt(11) + 0.5D;
+          double z = Math.floor(this.posZ) + this.rand.nextInt(11) + 0.5D;
+          BlockPos feet = search.groundBelow(entity, x, z, (int) Math.floor(this.posY) + 10);
+          if (feet != null) {
+            entity.setPositionAndUpdate(x, feet.getY(), z);
+            break;
+          }
+        }
       }
     }
 
@@ -183,7 +189,7 @@ public final class EntityApocalypseCube {
       Entity entity = EntityList.createEntityByIDFromName(new ResourceLocation("twilightforest:adherent"), this.world);
       if (entity != null) {
         entity.setLocationAndAngles(x, y, z, this.rotationYaw, this.rotationPitch);
-        this.world.spawnEntity(entity);
+        BossSummons.spawn(this, entity, 12);
       }
     }
 

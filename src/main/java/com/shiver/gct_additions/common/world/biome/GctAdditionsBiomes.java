@@ -99,6 +99,11 @@ public final class GctAdditionsBiomes {
         BiomeDictionary.addTypes(BiomeSagittariusDenseforest.biome, BiomeDictionary.Type.FOREST);
         BiomeDictionary.addTypes(BiomeScorpioDesert.biome, BiomeDictionary.Type.WASTELAND);
         BiomeDictionary.addTypes(BiomeLibraIsland.biome, BiomeDictionary.Type.WASTELAND);
+        BiomeDictionary.addTypes(BiomeTaurusPlataeu.biome, BiomeDictionary.Type.HILLS);
+        BiomeDictionary.addTypes(BiomeGeminiValley.biome, BiomeDictionary.Type.PLAINS);
+        BiomeDictionary.addTypes(BiomeOrderPlain.biome, BiomeDictionary.Type.PLAINS, BiomeDictionary.Type.MAGICAL);
+        BiomeDictionary.addTypes(BiomeOrderPlateu.biome, BiomeDictionary.Type.HILLS, BiomeDictionary.Type.MAGICAL);
+        BiomeDictionary.addTypes(BiomeOrderBasin.biome, BiomeDictionary.Type.PLAINS, BiomeDictionary.Type.MAGICAL);
         BiomeVoidPlain.init();
         BiomeVoidHill.init();
         BiomeNowhere.init();

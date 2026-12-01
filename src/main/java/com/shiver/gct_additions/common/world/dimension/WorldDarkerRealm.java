@@ -498,12 +498,12 @@ public class WorldDarkerRealm {
       if (!worldIn.isRemote && !entityIn.isRiding() && !entityIn.isBeingRidden() && entityIn instanceof EntityPlayerMP) {
         EntityPlayerMP thePlayer = (EntityPlayerMP)entityIn;
         if (thePlayer.timeUntilPortal > 0) {
-          thePlayer.timeUntilPortal = 10;
+          thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
         } else if (thePlayer.dimension != WorldDarkerRealm.DIMID) {
-          thePlayer.timeUntilPortal = 10;
+          thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
           PlayerDimensionTransferHelper.transfer(thePlayer, WorldDarkerRealm.DIMID, getTeleporterForDimension((Entity)thePlayer, pos, WorldDarkerRealm.DIMID));
         } else {
-          thePlayer.timeUntilPortal = 10;
+          thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
           PlayerDimensionTransferHelper.transfer(thePlayer, 0, getTeleporterForDimension((Entity)thePlayer, pos, 0));
         }
       }
@@ -715,6 +715,10 @@ public class WorldDarkerRealm {
     }
 
     public void populate(int x, int z) {
+      this.random.setSeed(this.world.getSeed());
+      long populateSaltX = this.random.nextLong() / 2L * 2L + 1L;
+      long populateSaltZ = this.random.nextLong() / 2L * 2L + 1L;
+      this.random.setSeed((x * populateSaltX + z * populateSaltZ) ^ this.world.getSeed());
       BlockFalling.fallInstantly = true;
       ForgeEventFactory.onChunkPopulate(true, this, this.world, this.random, x, z, false);
       int i = x * 16;

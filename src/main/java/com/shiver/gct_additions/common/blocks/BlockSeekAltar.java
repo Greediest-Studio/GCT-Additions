@@ -55,6 +55,7 @@ public BlockSeekAltar() {
     if (tileentity instanceof TileEntitySeekAltar)
       InventoryHelper.dropInventoryItems(world, pos, (IInventory)tileentity);
     world.removeTileEntity(pos);
+    world.updateComparatorOutputLevel(pos, this);
     super.breakBlock(world, pos, state);
   }
 
@@ -72,7 +73,7 @@ public BlockSeekAltar() {
   public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
     super.onBlockAdded(world, pos, state);
     if (!world.isRemote) {
-      world.scheduleUpdate(pos, this, tickRate(world));
+      if (world.getBlockState(pos).getBlock() == this) world.scheduleUpdate(pos, this, tickRate(world));
     }
   }
 
@@ -80,7 +81,7 @@ public BlockSeekAltar() {
     super.updateTick(world, pos, state, random);
     if (!world.isRemote) {
       SeekAltarUpdateTick.run(world, pos.getX(), pos.getY(), pos.getZ());
-      world.scheduleUpdate(pos, this, tickRate(world));
+      if (world.getBlockState(pos).getBlock() == this) world.scheduleUpdate(pos, this, tickRate(world));
     }
   }
 

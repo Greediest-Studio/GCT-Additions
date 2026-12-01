@@ -11,9 +11,11 @@ public final class SanityRenderDisplayOverlayIngame {
   }
 
   public static boolean run(Entity entity) {
-    if (entity instanceof EntityPlayer && ((EntityPlayer)entity).inventory
-      .hasItemStack(new ItemStack(GctAdditionsItems.SANITY_OBSERVER, 1)))
-      return true;
+    if (!(entity instanceof EntityPlayer)) return false;
+    EntityPlayer player = (EntityPlayer) entity;
+    for (int slot = 0; slot < player.inventory.getSizeInventory(); slot++) {
+      if (player.inventory.getStackInSlot(slot).getItem() == GctAdditionsItems.SANITY_OBSERVER) return true;
+    }
     return false;
   }
 }

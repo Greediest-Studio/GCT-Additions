@@ -32,7 +32,7 @@ public class BlockSenterianLock extends Block {
 
 
     public boolean onBlockActivated(final World world, final BlockPos pos, final IBlockState state, final EntityPlayer entity, final EnumHand hand, final EnumFacing direction, final float hitX, final float hitY, final float hitZ) {
-    super.onBlockActivated(world, pos, state, entity, hand, direction, hitX, hitY, hitZ);
+    if (hand != EnumHand.MAIN_HAND) return true;
     final int x = pos.getX();
     final int y = pos.getY();
     final int z = pos.getZ();

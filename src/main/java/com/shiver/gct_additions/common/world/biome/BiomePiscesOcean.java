@@ -10,8 +10,8 @@ public class BiomePiscesOcean extends Biome {
   public BiomePiscesOcean() {
     super((new Biome.BiomeProperties("Pisces Ocean")).setRainfall(0.5F).setBaseHeight(0.0F).setHeightVariation(0.0F).setTemperature(0.5F));
     setRegistryName("pisces_ocean");
-    this.topBlock = Blocks.FLOWING_WATER.getDefaultState();
-    this.fillerBlock = Blocks.FLOWING_WATER.getDefaultState();
+    this.topBlock = Blocks.SAND.getDefaultState();
+    this.fillerBlock = Blocks.SAND.getDefaultState();
     this.decorator.treesPerChunk = 0;
     this.decorator.flowersPerChunk = 4;
     this.decorator.grassPerChunk = 8;

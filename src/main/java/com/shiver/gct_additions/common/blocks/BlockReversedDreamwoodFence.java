@@ -16,14 +16,14 @@ import net.minecraftforge.fml.relauncher.SideOnly;
   public static final Block block = new BlockReversedDreamwoodFence();
 
   public BlockReversedDreamwoodFence() {
-    super(Material.ROCK, Material.ROCK.getMaterialMapColor());
+    super(Material.WOOD, Material.WOOD.getMaterialMapColor());
     setTranslationKey("reversed_dreamwood_fence");
     setSoundType(SoundType.WOOD);
     setHarvestLevel("axe", 1);
     setHardness(2.0F);
     setResistance(2.0F);
     setLightLevel(0.0F);
-    setLightOpacity(255);
+    setLightOpacity(0);
     setCreativeTab(GctAdditionsCreativeTab.TAB);
   }
 

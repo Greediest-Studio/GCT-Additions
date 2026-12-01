@@ -58,12 +58,20 @@ import net.minecraft.world.gen.feature.WorldGenMinable;
     return 0;
   }
 
+  @Override
+  public boolean canSilkHarvest(World world, BlockPos pos, IBlockState state, EntityPlayer player) {
+    // 碎片已在移除时生成，不能再通过精准采集返还原方块。
+    return false;
+  }
+
   public boolean removedByPlayer(IBlockState state, World world, BlockPos pos, EntityPlayer entity, boolean willHarvest) {
+    boolean canHarvest = willHarvest && entity != null && !entity.capabilities.isCreativeMode
+        && net.minecraftforge.common.ForgeHooks.canHarvestBlock(this, entity, world, pos);
     boolean retval = super.removedByPlayer(state, world, pos, entity, willHarvest);
     int x = pos.getX();
     int y = pos.getY();
     int z = pos.getZ();
-      ResonateDebrisMine.run(entity, world, x, y, z);
+    if (retval && canHarvest) ResonateDebrisMine.run(entity, world, x, y, z);
     return retval;
   }
 

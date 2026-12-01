@@ -27,7 +27,7 @@ public class PotionCurseOfTwilight extends Potion {
 
     @Override
     public void performEffect(EntityLivingBase entity, int amplifier) {
-        if (entity.world.rand.nextDouble() < 0.5D) {
+        if (!entity.world.isRemote && entity.world.rand.nextDouble() < 0.5D) {
             entity.attackEntityFrom(DamageSource.GENERIC, entity.getMaxHealth() / (20 + entity.world.rand.nextInt(11)));
         }
     }

@@ -11,12 +11,11 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.play.server.SPacketUpdateTileEntity;
-import net.minecraft.tileentity.TileEntityLockableLoot;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
-public class TileEntityEarthboundAltar extends TileEntityLockableLoot {
+public class TileEntityEarthboundAltar extends ServerLootInventory {
     private NonNullList<ItemStack> stacks = NonNullList.withSize(9, ItemStack.EMPTY);
 
     @Override
@@ -37,11 +36,6 @@ public class TileEntityEarthboundAltar extends TileEntityLockableLoot {
     @Override
     public boolean isItemValidForSlot(int index, ItemStack stack) {
         return true;
-    }
-
-    @Override
-    public ItemStack getStackInSlot(int slot) {
-        return stacks.get(slot);
     }
 
     @Override

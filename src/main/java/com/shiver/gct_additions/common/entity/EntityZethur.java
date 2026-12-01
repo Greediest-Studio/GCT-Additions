@@ -9,9 +9,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelBox;
 import net.minecraft.client.model.ModelRenderer;
-import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderLiving;
-import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityList;
@@ -35,7 +33,6 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.pathfinding.PathNavigate;
 import net.minecraft.pathfinding.PathNavigateFlying;
 import net.minecraft.util.DamageSource;
-import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -55,7 +52,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public final class EntityZethur {
   private static final float ZETHUR_FALL_DAMAGE_DISTANCE = 13.0F;
   private static final double RANDOM_TELEPORT_RADIUS = 50.0D;
-  private static final int RANDOM_TELEPORT_ATTEMPTS = 96;
+  private static final int RANDOM_TELEPORT_ATTEMPTS = 16;
 
 
   private Biome[] allbiomes(RegistryNamespaced<ResourceLocation, Biome> in) {
@@ -158,7 +155,7 @@ public final class EntityZethur {
 
     public void onEntityUpdate() {
       super.onEntityUpdate();
-      if (!this.world.isRemote) {
+      if (!this.world.isRemote && isEntityAlive()) {
         runZethurSkills();
       }
     }
@@ -223,17 +220,18 @@ public final class EntityZethur {
       Entity entity = EntityList.createEntityByIDFromName(new ResourceLocation("aether_legacy:zephyr"), this.world);
       if (entity != null) {
         entity.setLocationAndAngles(x, y, z, this.rotationYaw, this.rotationPitch);
-        this.world.spawnEntity(entity);
+        BossSummons.spawn(this, entity, 12);
       }
     }
 
     private void teleportPlayersToGroundBelow(BlockPos center, double triggerRadius) {
+      SafeTeleport.Search search = new SafeTeleport.Search(128);
       for (EntityPlayer player : playersWithin(center, triggerRadius)) {
-        BlockPos destination = findGroundBelow(player);
+        BlockPos destination = search.groundBelow(player, player.posX, player.posZ, MathHelper.floor(player.posY));
         double targetX = player.posX;
         double targetZ = player.posZ;
         if (destination == null) {
-          destination = findRandomGround(center, triggerRadius, player.posY);
+          destination = findRandomGround(player, search, center, triggerRadius, player.posY);
           if (destination != null) {
             targetX = destination.getX() + 0.5D;
             targetZ = destination.getZ() + 0.5D;
@@ -257,20 +255,7 @@ public final class EntityZethur {
       player.fall(ZETHUR_FALL_DAMAGE_DISTANCE, 1.0F);
     }
 
-    private BlockPos findGroundBelow(EntityPlayer player) {
-      int x = MathHelper.floor(player.posX);
-      int z = MathHelper.floor(player.posZ);
-      int startY = Math.min(this.world.getHeight() - 2, MathHelper.floor(player.posY) - 1);
-      for (int groundY = startY; groundY >= 0; groundY--) {
-        BlockPos feet = new BlockPos(x, groundY + 1, z);
-        if (canStandAt(feet)) {
-          return feet;
-        }
-      }
-      return null;
-    }
-
-    private BlockPos findRandomGround(BlockPos center, double triggerRadius, double maxY) {
+    private BlockPos findRandomGround(EntityPlayer player, SafeTeleport.Search search, BlockPos center, double triggerRadius, double maxY) {
       double minDistanceSq = triggerRadius * triggerRadius;
       double maxDistanceSq = RANDOM_TELEPORT_RADIUS * RANDOM_TELEPORT_RADIUS;
       int highestY = Math.min(this.world.getHeight() - 2, MathHelper.floor(maxY));
@@ -289,27 +274,10 @@ public final class EntityZethur {
         if (finalDistanceSq > maxDistanceSq || finalDistanceSq <= minDistanceSq) {
           continue;
         }
-        for (int groundY = highestY - 1; groundY >= 0; groundY--) {
-          BlockPos feet = new BlockPos(x, groundY + 1, z);
-          if (canStandAt(feet)) {
-            return feet;
-          }
-        }
+        BlockPos feet = search.groundBelow(player, x + 0.5D, z + 0.5D, highestY);
+        if (feet != null) return feet;
       }
       return null;
-    }
-
-    private boolean canStandAt(BlockPos feet) {
-      BlockPos ground = feet.down();
-      IBlockState groundState = this.world.getBlockState(ground);
-      return isClear(feet)
-          && isClear(feet.up())
-          && groundState.getMaterial().blocksMovement()
-          && groundState.isSideSolid(this.world, ground, EnumFacing.UP);
-    }
-
-    private boolean isClear(BlockPos pos) {
-      return !this.world.getBlockState(pos).getMaterial().blocksMovement();
     }
 
     protected void applyEntityAttributes() {

@@ -225,11 +225,11 @@ public final class SanityEvents {
     @SubscribeEvent
     public void onPlayerInteractBlock(PlayerInteractEvent.RightClickBlock event) {
         EntityPlayer player = event.getEntityPlayer();
-        if (event.isCanceled() || player.world.isRemote || !GameStageHelper.hasStage(player, FINAL_STAGE)) {
+        if (event.isCanceled() || !GameStageHelper.hasStage(player, FINAL_STAGE)) {
             return;
         }
         if (getSanity(player) <= -50.0F) {
-            player.sendStatusMessage(new TextComponentString("\u00a7e\u4f60\u611f\u5230\u4e00\u9635\u7cbe\u795e\u604d\u60da\uff0c\u8fd9\u8ba9\u4f60\u65e0\u6cd5\u601d\u8003\u63a5\u4e0b\u6765\u7684\u884c\u52a8\u3002"), true);
+            if (!player.world.isRemote) player.sendStatusMessage(new TextComponentString("\u00a7e\u4f60\u611f\u5230\u4e00\u9635\u7cbe\u795e\u604d\u60da\uff0c\u8fd9\u8ba9\u4f60\u65e0\u6cd5\u601d\u8003\u63a5\u4e0b\u6765\u7684\u884c\u52a8\u3002"), true);
             event.setCanceled(true);
         }
     }

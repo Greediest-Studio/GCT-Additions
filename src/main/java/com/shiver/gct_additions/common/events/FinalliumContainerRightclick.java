@@ -17,12 +17,13 @@ public final class FinalliumContainerRightclick
     }
     
     public static void run(Entity entity, World world, int x, int y, int z) {
-        if (((entity instanceof EntityLivingBase) ? ((EntityLivingBase)entity).getHeldItemMainhand() : ItemStack.EMPTY).getItem() == new ItemStack(GctAdditionsItems.ORDERED_CORE, 1).getItem()) {
+        if (world.isRemote) return;
+        if (((entity instanceof EntityLivingBase) ? ((EntityLivingBase)entity).getHeldItemMainhand() : ItemStack.EMPTY).getItem() == GctAdditionsItems.ORDERED_CORE) {
             if (entity instanceof EntityLivingBase) {
                 ((EntityLivingBase)entity).swingArm(EnumHand.MAIN_HAND);
             }
-            if (entity instanceof EntityPlayer) {
-                ((EntityPlayer)entity).inventory.clearMatchingItems(new ItemStack(GctAdditionsItems.ORDERED_CORE, 1).getItem(), -1, 1, (NBTTagCompound)null);
+            if (entity instanceof EntityPlayer && !((EntityPlayer)entity).capabilities.isCreativeMode) {
+                ((EntityPlayer)entity).getHeldItemMainhand().shrink(1);
             }
             world.setBlockState(new BlockPos(x, y, z), BlockFinalliumContainerActive.block.getDefaultState(), 3);
         }

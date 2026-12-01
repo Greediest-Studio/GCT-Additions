@@ -813,3 +813,5 @@ tile.luna_fern.name=月光蕨
 tile.crystal_tussock.name=须晶草
 tile.dune_moonflower.name=沙月花
 tile.crystal_cactus.name=水晶仙人掌
+container.finallium_container=终焉容器（闲置）
+container.finallium_container_active=终焉容器（激活）

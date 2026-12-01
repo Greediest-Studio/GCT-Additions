@@ -50,8 +50,8 @@ import net.minecraft.world.World;
 
   public void neighborChanged(IBlockState state, World world, BlockPos pos, Block neighborBlock, BlockPos fromPos) {
     super.neighborChanged(state, world, pos, neighborBlock, fromPos);
-    if (world.getRedstonePowerFromNeighbors(pos) > 0) {
-      moveUpIfPossible(world, pos);
+    if (!world.isRemote) {
+      world.scheduleUpdate(pos, this, tickRate(world));
     }
   }
 
@@ -59,9 +59,6 @@ import net.minecraft.world.World;
     super.updateTick(world, pos, state, random);
     if (!world.isRemote) {
       moveUpIfPossible(world, pos);
-      if (world.getBlockState(pos).getBlock() == this) {
-        world.scheduleUpdate(pos, this, tickRate(world));
-      }
     }
   }
 
@@ -87,12 +84,15 @@ import net.minecraft.world.World;
   }
 
   private void moveUpIfPossible(World world, BlockPos pos) {
-    if (world.isRemote || world.getBlockState(pos.up()).getBlock() != Blocks.AIR) {
+    if (world.isRemote || pos.getY() >= world.getHeight() - 1
+        || !world.isBlockLoaded(pos.up()) || world.getBlockState(pos).getBlock() != this
+        || !world.isAirBlock(pos.up())) {
       return;
     }
-    world.setBlockToAir(pos);
-    if (pos.getY() < 255) {
-      world.setBlockState(pos.up(), getDefaultState(), 3);
+    // 先确认放置成功再删除原方块；新位置的 onBlockAdded 会安排下一次移动。
+    if (world.setBlockState(pos.up(), getDefaultState(), 2)) {
+      world.setBlockToAir(pos);
+      world.notifyNeighborsOfStateChange(pos.up(), this, false);
     }
   }
 }

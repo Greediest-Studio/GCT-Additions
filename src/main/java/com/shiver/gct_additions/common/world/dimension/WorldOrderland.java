@@ -511,14 +511,14 @@ public class WorldOrderland {
             if (!worldIn.isRemote && !entityIn.isRiding() && !entityIn.isBeingRidden() && entityIn instanceof EntityPlayerMP) {
                 final EntityPlayerMP thePlayer = (EntityPlayerMP)entityIn;
                 if (thePlayer.timeUntilPortal > 0) {
-                    thePlayer.timeUntilPortal = 10;
+                    thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
                 }
                 else if (thePlayer.dimension != WorldOrderland.DIMID) {
-                    thePlayer.timeUntilPortal = 10;
+                    thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
           PlayerDimensionTransferHelper.transfer(thePlayer, WorldOrderland.DIMID, this.getTeleporterForDimension((Entity)thePlayer, pos, WorldOrderland.DIMID));
                 }
                 else {
-                    thePlayer.timeUntilPortal = 10;
+                    thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
           PlayerDimensionTransferHelper.transfer(thePlayer, 0, this.getTeleporterForDimension((Entity)thePlayer, pos, 0));
                 }
             }

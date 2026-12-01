@@ -22,7 +22,6 @@ import net.minecraft.entity.ai.EntityAIHurtByTarget;
 import net.minecraft.entity.ai.EntityAILeapAtTarget;
 import net.minecraft.entity.ai.EntityAILookIdle;
 import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
-import net.minecraft.entity.ai.EntityAIPanic;
 import net.minecraft.entity.ai.EntityAISwimming;
 import net.minecraft.entity.ai.EntityAIWander;
 import net.minecraft.entity.monster.EntityMob;
@@ -89,8 +88,6 @@ public final class EntityDarkerLesserShoggoth {
       this.tasks.addTask(4, (EntityAIBase)new EntityAILookIdle((EntityLiving)this));
       this.tasks.addTask(5, (EntityAIBase)new EntityAISwimming((EntityLiving)this));
       this.tasks.addTask(6, (EntityAIBase)new EntityAILeapAtTarget((EntityLiving)this, 0.8F));
-      this.tasks.addTask(7, (EntityAIBase)new EntityAIPanic((EntityCreature)this, 1.2D));
-      this.targetTasks.addTask(8, (EntityAIBase)new EntityAIHurtByTarget((EntityCreature)this, false, new Class[0]));
       this.tasks.addTask(1, (EntityAIBase)new EntityAIAttackRanged(this, 1.25D, 20, 10.0F));
     }
 
@@ -142,6 +139,7 @@ public final class EntityDarkerLesserShoggoth {
 
     public void onCollideWithPlayer(EntityPlayer entity) {
       super.onCollideWithPlayer(entity);
+      if (this.world.isRemote) return;
       entity.addPotionEffect(new PotionEffect(MobEffects.BLINDNESS, 100, 1, false, false));
     }
 

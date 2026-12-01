@@ -20,6 +20,7 @@ public final class WrenchBreak
     }
     
     public static void run(Entity entity, World world, int x, int y, int z) {
+        if (world.isRemote) return;
         BlockPos pos = new BlockPos(x, y, z);
         Block journeyLament = ForgeRegistries.BLOCKS.getValue(JOURNEY_LAMENT);
         IBlockState state = world.getBlockState(pos);

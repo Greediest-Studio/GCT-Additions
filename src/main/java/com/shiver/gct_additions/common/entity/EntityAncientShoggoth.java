@@ -156,6 +156,7 @@ public final class EntityAncientShoggoth {
 
     public void onCollideWithPlayer(EntityPlayer entity) {
       super.onCollideWithPlayer(entity);
+      if (this.world.isRemote) return;
       entity.addPotionEffect(new PotionEffect(PotionAbyssPlague.potion, 100, 1));
       entity.addPotionEffect(new PotionEffect(MobEffects.BLINDNESS, 100, 1));
     }

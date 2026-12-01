@@ -495,12 +495,12 @@ public static void registerDimension() {
       if (!worldIn.isRemote && !entityIn.isRiding() && !entityIn.isBeingRidden() && entityIn instanceof EntityPlayerMP) {
         EntityPlayerMP thePlayer = (EntityPlayerMP)entityIn;
         if (thePlayer.timeUntilPortal > 0) {
-          thePlayer.timeUntilPortal = 10;
+          thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
         } else if (thePlayer.dimension != WorldWarpedRuin.DIMID) {
-          thePlayer.timeUntilPortal = 10;
+          thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
           PlayerDimensionTransferHelper.transfer(thePlayer, WorldWarpedRuin.DIMID, getTeleporterForDimension((Entity)thePlayer, pos, WorldWarpedRuin.DIMID));
         } else {
-          thePlayer.timeUntilPortal = 10;
+          thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
           PlayerDimensionTransferHelper.transfer(thePlayer, 0, getTeleporterForDimension((Entity)thePlayer, pos, 0));
         }
       }
@@ -734,6 +734,7 @@ public static void registerDimension() {
       for (int i = 0; i < abyte.length; i++)
         abyte[i] = (byte)Biome.getIdForBiome(this.biomesForGeneration[i]);
       chunk.generateSkylightMap();
+      com.shiver.gct_additions.common.world.structure.TerrainSurfaceSnapshot.capture(chunk);
       return chunk;
     }
 

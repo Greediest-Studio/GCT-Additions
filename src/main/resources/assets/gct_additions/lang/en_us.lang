@@ -813,3 +813,5 @@ tile.faded_lidues_stairs.name=Faded Lidues Stairs
 tile.faded_lidues_fence.name=Faded Lidues Fence
 tile.faded_lidues_fence_gate.name=Faded Lidues Fence Gate
 tile.faded_lidues_vine.name=Faded Lidues Vines
+container.finallium_container=Finallium Container
+container.finallium_container_active=Active Finallium Container

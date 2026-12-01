@@ -499,14 +499,14 @@ public class WorldTheNowhere {
             if (!worldIn.isRemote && !entityIn.isRiding() && !entityIn.isBeingRidden() && entityIn instanceof EntityPlayerMP) {
                 final EntityPlayerMP thePlayer = (EntityPlayerMP)entityIn;
                 if (thePlayer.timeUntilPortal > 0) {
-                    thePlayer.timeUntilPortal = 10;
+                    thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
                 }
                 else if (thePlayer.dimension != WorldTheNowhere.DIMID) {
-                    thePlayer.timeUntilPortal = 10;
+                    thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
           PlayerDimensionTransferHelper.transfer(thePlayer, WorldTheNowhere.DIMID, this.getTeleporterForDimension((Entity)thePlayer, pos, WorldTheNowhere.DIMID));
                 }
                 else {
-                    thePlayer.timeUntilPortal = 10;
+                    thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
           PlayerDimensionTransferHelper.transfer(thePlayer, 0, this.getTeleporterForDimension((Entity)thePlayer, pos, 0));
                 }
             }

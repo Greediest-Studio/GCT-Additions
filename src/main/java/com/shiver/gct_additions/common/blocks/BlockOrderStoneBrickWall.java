@@ -24,7 +24,7 @@ public class BlockOrderStoneBrickWall extends BlockWall {
     this.setHardness(50.0f);
     this.setResistance(4000.0f);
     this.setLightLevel(0.0f);
-    this.setLightOpacity(15);
+    this.setLightOpacity(0);
     this.setCreativeTab(GctAdditionsCreativeTab.TAB);
 
     }

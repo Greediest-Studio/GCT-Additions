@@ -31,6 +31,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
   public class BlockPrimordialPortalHolder extends Block implements ITileEntityProvider {
+  private static final AxisAlignedBB BOUNDS = new AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 0.6D, 1.0D);
   public static final Block block = new BlockPrimordialPortalHolder();
 public BlockPrimordialPortalHolder() {
     super(Material.ROCK);
@@ -54,7 +55,7 @@ public BlockPrimordialPortalHolder() {
   }
 
   public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return (new AxisAlignedBB(0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D)).union(new AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 0.6D, 1.0D));
+    return BOUNDS;
   }
 
   public boolean isOpaqueCube(IBlockState state) {
@@ -80,6 +81,7 @@ public BlockPrimordialPortalHolder() {
     if (tileentity instanceof TileEntityPrimordialPortalHolder)
       InventoryHelper.dropInventoryItems(world, pos, (IInventory)tileentity);
     world.removeTileEntity(pos);
+    world.updateComparatorOutputLevel(pos, this);
     super.breakBlock(world, pos, state);
   }
 

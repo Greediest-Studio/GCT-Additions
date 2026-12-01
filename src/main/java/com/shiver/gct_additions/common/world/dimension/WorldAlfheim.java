@@ -749,6 +749,7 @@ public static class WorldProviderMod extends WorldProvider {
         biomeIds[i] = (byte) Biome.getIdForBiome(biomes[i]);
       }
       chunk.generateSkylightMap();
+      com.shiver.gct_additions.common.world.structure.TerrainSurfaceSnapshot.capture(chunk);
       return chunk;
     }
 

@@ -84,6 +84,7 @@ public BlockBesideVoidPortal3() {
     if (tileentity instanceof TileEntityBesideVoidPortal3)
       InventoryHelper.dropInventoryItems(world, pos, (IInventory)tileentity);
     world.removeTileEntity(pos);
+    world.updateComparatorOutputLevel(pos, this);
     super.breakBlock(world, pos, state);
   }
 

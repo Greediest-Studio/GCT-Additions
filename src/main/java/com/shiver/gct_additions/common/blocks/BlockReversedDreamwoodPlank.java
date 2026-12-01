@@ -22,7 +22,7 @@ import net.minecraft.world.World;
   public static final Block block = new BlockReversedDreamwoodPlank();
 
   public BlockReversedDreamwoodPlank() {
-    super(Material.ROCK);
+    super(Material.WOOD);
     setTranslationKey("reversed_dreamwood_plank");
     setSoundType(SoundType.WOOD);
     setHarvestLevel("axe", 1);

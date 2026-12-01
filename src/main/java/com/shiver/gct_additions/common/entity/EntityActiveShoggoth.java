@@ -135,7 +135,7 @@ public class EntityActiveShoggoth extends EntityTameable {
                 playSound(SoundEvents.ENTITY_CHICKEN_EGG, 1.0F, 1.0F);
             }
         }
-        if (ACConfig.shoggothOoze && !isInvisible() && !isSitting()
+        if (ticksExisted % 10 == 0 && ACConfig.shoggothOoze && !isInvisible() && !isSitting()
                 && ForgeEventFactory.getMobGriefingEvent(world, this)) {
             BlockPos pos = getPosition();
             spawnOoze(pos);

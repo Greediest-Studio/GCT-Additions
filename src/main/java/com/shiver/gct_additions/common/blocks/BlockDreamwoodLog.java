@@ -22,7 +22,7 @@ import net.minecraft.world.World;
   public static final Block block = new BlockDreamwoodLog();
 
   public BlockDreamwoodLog() {
-    super(Material.ROCK);
+    super(Material.WOOD);
     setTranslationKey("dreamwood_log");
     setSoundType(SoundType.WOOD);
     setHarvestLevel("axe", 1);

@@ -12,7 +12,7 @@ public final class ModeChanger
     }
     
     public static void run(Entity entity, World world, int x, int y, int z) {
-        if (entity instanceof EntityPlayerMP) {
+        if (!world.isRemote && entity instanceof EntityPlayerMP && entity.canUseCommand(2, "gamemode")) {
             EntityPlayerMP player = (EntityPlayerMP) entity;
             player.setGameType(player.capabilities.isCreativeMode ? GameType.SURVIVAL : GameType.CREATIVE);
         }

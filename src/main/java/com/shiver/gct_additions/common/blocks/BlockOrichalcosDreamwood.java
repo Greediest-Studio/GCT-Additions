@@ -11,7 +11,7 @@ import net.minecraft.item.Item;
   public static final Block block = new BlockOrichalcosDreamwood();
 
   public BlockOrichalcosDreamwood() {
-    super(Material.ROCK);
+    super(Material.WOOD);
     setTranslationKey("orichalcos_dreamwood");
     setSoundType(SoundType.WOOD);
     setHarvestLevel("axe", 8);

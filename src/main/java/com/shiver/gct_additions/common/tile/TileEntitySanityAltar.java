@@ -12,12 +12,11 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.play.server.SPacketUpdateTileEntity;
-import net.minecraft.tileentity.TileEntityLockableLoot;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
-public class TileEntitySanityAltar extends TileEntityLockableLoot implements ITickable {
+public class TileEntitySanityAltar extends ServerLootInventory implements ITickable {
     private NonNullList<ItemStack> stacks = NonNullList.withSize(1, ItemStack.EMPTY);
     private int summonCursor = -1;
 
@@ -64,12 +63,8 @@ public class TileEntitySanityAltar extends TileEntityLockableLoot implements ITi
 
     @Override
     public boolean isItemValidForSlot(int index, ItemStack stack) {
-        return true;
-    }
-
-    @Override
-    public ItemStack getStackInSlot(int slot) {
-        return stacks.get(slot);
+        return index == 0 && !stack.isEmpty()
+                && stack.getItem() == com.shiver.gct_additions.misc.registry.GctAdditionsItems.ANCIENT_MUD;
     }
 
     @Override

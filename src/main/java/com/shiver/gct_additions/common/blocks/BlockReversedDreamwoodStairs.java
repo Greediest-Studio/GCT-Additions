@@ -16,7 +16,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
   public static final Block block = new BlockReversedDreamwoodStairs();
 
   public BlockReversedDreamwoodStairs() {
-    super((new Block(Material.ROCK)).getDefaultState());
+    super((new Block(Material.WOOD)).getDefaultState());
     setTranslationKey("reversed_dreamwood_stairs");
     setSoundType(SoundType.WOOD);
     setHarvestLevel("axe", 1);

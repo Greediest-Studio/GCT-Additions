@@ -35,6 +35,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
   public class BlockEarthboundReceiver extends Block implements ITileEntityProvider {
+  private static final AxisAlignedBB BOUNDS = new AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 0.7D, 1.0D);
   public static final Block block = new BlockEarthboundReceiver();
 public BlockEarthboundReceiver() {
     super(Material.ROCK);
@@ -58,7 +59,7 @@ public BlockEarthboundReceiver() {
   }
 
   public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return (new AxisAlignedBB(0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D)).union(new AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 0.7D, 1.0D));
+    return BOUNDS;
   }
 
   public boolean isOpaqueCube(IBlockState state) {
@@ -84,6 +85,7 @@ public BlockEarthboundReceiver() {
     if (tileentity instanceof TileEntityEarthboundReceiver)
       InventoryHelper.dropInventoryItems(world, pos, (IInventory)tileentity);
     world.removeTileEntity(pos);
+    world.updateComparatorOutputLevel(pos, this);
     super.breakBlock(world, pos, state);
   }
 

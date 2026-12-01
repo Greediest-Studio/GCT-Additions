@@ -19,15 +19,20 @@ public final class OverlayTconState {
     private static final ResourceLocation GROUND_TEXTURE = new ResourceLocation("contenttweaker", "textures/gui/tcon_states/ground_state.png");
     private static final ResourceLocation EXCITED_TEXTURE = new ResourceLocation("contenttweaker", "textures/gui/tcon_states/excited_state.png");
 
+    private static class Effects {
+        private static final Potion EXCITED = ForgeRegistries.POTIONS.getValue(EXCITED_STATE);
+        private static final Potion GROUND = ForgeRegistries.POTIONS.getValue(GROUND_STATE);
+    }
+
     @SubscribeEvent
-    public void render(RenderGameOverlayEvent event) {
+    public void render(RenderGameOverlayEvent.Post event) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (event.isCancelable() || event.getType() != RenderGameOverlayEvent.ElementType.HELMET || mc.player == null) {
+        if (event.getType() != RenderGameOverlayEvent.ElementType.HELMET || mc.player == null) {
             return;
         }
 
-        Potion excited = ForgeRegistries.POTIONS.getValue(EXCITED_STATE);
-        Potion ground = ForgeRegistries.POTIONS.getValue(GROUND_STATE);
+        Potion excited = Effects.EXCITED;
+        Potion ground = Effects.GROUND;
         ResourceLocation texture;
         if (excited != null && mc.player.isPotionActive(excited)) {
             texture = EXCITED_TEXTURE;

@@ -27,16 +27,14 @@ public class PotionBluefire extends Potion {
 
     @Override
     public void performEffect(EntityLivingBase entity, int amplifier) {
-        double counter = entity.getEntityData().getDouble("counter1") + 1.0D;
-        entity.getEntityData().setDouble("counter1", counter);
-        if (counter % 10.0D == 0.0D) {
+        if (!entity.world.isRemote) {
             entity.attackEntityFrom(DamageSource.MAGIC, entity.getHealth() * 0.2F);
         }
     }
 
     @Override
     public boolean isReady(int duration, int amplifier) {
-        return true;
+        return duration > 0 && duration % 10 == 0;
     }
 
     @SideOnly(Side.CLIENT)

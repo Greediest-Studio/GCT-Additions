@@ -18,12 +18,14 @@ public final class SenterianLockUnlock
     }
     
     public static void run(Entity entity, World world, int x, int y, int z) {
-        if (((entity instanceof EntityLivingBase) ? ((EntityLivingBase)entity).getHeldItemMainhand() : ItemStack.EMPTY).getItem() == new ItemStack(GctAdditionsItems.SENTERIAN_KEY, 1).getItem()) {
-            if (entity instanceof EntityPlayer) {
-                ((EntityPlayer)entity).inventory.clearMatchingItems(new ItemStack(GctAdditionsItems.SENTERIAN_KEY, 1).getItem(), -1, 1, (NBTTagCompound)null);
+        if (world.isRemote) return;
+        if (((entity instanceof EntityLivingBase) ? ((EntityLivingBase)entity).getHeldItemMainhand() : ItemStack.EMPTY).getItem() == GctAdditionsItems.SENTERIAN_KEY) {
+            if (entity instanceof EntityPlayer && !((EntityPlayer)entity).capabilities.isCreativeMode) {
+                ((EntityPlayer)entity).getHeldItemMainhand().shrink(1);
             }
             world.setBlockToAir(new BlockPos(x, y, z));
-            world.playSound((EntityPlayer)null, (double)x, (double)y, (double)z, (SoundEvent)SoundEvent.REGISTRY.getObject(new ResourceLocation("block.fence_gate.open")), SoundCategory.NEUTRAL, 1.0f, 1.0f);
+            SoundEvent sound = SoundEvent.REGISTRY.getObject(new ResourceLocation("block.fence_gate.open"));
+            if (sound != null) world.playSound(null, x, y, z, sound, SoundCategory.NEUTRAL, 1.0F, 1.0F);
         }
     }
 }

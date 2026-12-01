@@ -69,6 +69,7 @@ public BlockSanityAltar() {
     if (tileentity instanceof TileEntitySanityAltar)
       InventoryHelper.dropInventoryItems(world, pos, (IInventory)tileentity);
     world.removeTileEntity(pos);
+    world.updateComparatorOutputLevel(pos, this);
     super.breakBlock(world, pos, state);
   }
 

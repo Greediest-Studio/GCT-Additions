@@ -34,7 +34,7 @@ public class BlockOrderStoneBrickCrashedSlab extends BlockSlab {
     this.setHardness(50.0f);
     this.setResistance(4000.0f);
     this.setLightLevel(0.0f);
-    this.setLightOpacity(15);
+    this.setLightOpacity(isDouble() ? 255 : 0);
     this.setCreativeTab(GctAdditionsCreativeTab.TAB);
     IBlockState state = this.blockState.getBaseState().withProperty((IProperty)VARIANT, (Comparable)Variant.DEFAULT);
     if (!this.isDouble()) {
@@ -61,14 +61,15 @@ public class BlockOrderStoneBrickCrashedSlab extends BlockSlab {
     if (this.isDouble()) {
     return this.getDefaultState();
     }
-    return this.getDefaultState().withProperty((IProperty)HALF, (Comparable)BlockSlab.EnumBlockHalf.values()[meta % 2]);
+    return this.getDefaultState().withProperty((IProperty)HALF, (Comparable)((meta & 1) == 0 ? BlockSlab.EnumBlockHalf.TOP : BlockSlab.EnumBlockHalf.BOTTOM));
     }
 
     public int getMetaFromState(final IBlockState state) {
     if (this.isDouble()) {
     return 0;
     }
-    return ((BlockSlab.EnumBlockHalf)state.getValue((IProperty)HALF)).ordinal();
+    // 兼容已发布版本的 metadata，不能调换上下半格。
+    return state.getValue(HALF) == BlockSlab.EnumBlockHalf.TOP ? 0 : 1;
     }
 
     public String getTranslationKey(final int meta) {
@@ -97,7 +98,7 @@ public class BlockOrderStoneBrickCrashedSlab extends BlockSlab {
     }
 
     public boolean isOpaqueCube(final IBlockState state) {
-    return false;
+    return isDouble();
     }
 
     public enum Variant implements IStringSerializable

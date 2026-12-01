@@ -52,6 +52,7 @@ public final class EarthboundAltarClick {
   }
 
   public static void run(Entity entity, World world, int x, int y, int z) {
+    if (world.isRemote) return;
     BlockPos altarPos = new BlockPos(x, y, z);
     if (!hasValidStructure(world, altarPos)) {
       playSound(world, x, y, z, "block.anvil.land");
@@ -67,25 +68,22 @@ public final class EarthboundAltarClick {
       return;
     }
 
-    if (entity instanceof EntityPlayer) {
-      ((EntityPlayer) entity).inventory.clearMatchingItems(GctAdditionsItems.HOLYSTEEL_INGOT, -1, 1, null);
+    if (entity instanceof EntityPlayer && !((EntityPlayer) entity).capabilities.isCreativeMode) {
+      living.getHeldItemMainhand().shrink(1);
     }
     living.swingArm(EnumHand.MAIN_HAND);
 
-    for (int i = 0; i < 10; i++) {
-      world.spawnParticle(EnumParticleTypes.EXPLOSION_NORMAL, x, y, z, 0.0D, 1.0D, 0.0D);
-    }
+    ((net.minecraft.world.WorldServer) world).spawnParticle(
+        EnumParticleTypes.EXPLOSION_NORMAL, x, y, z, 10, 0.0D, 1.0D, 0.0D, 0.0D);
 
-    if (!world.isRemote) {
-      ItemStack result = world.rand.nextDouble() < 0.5D
-          ? new ItemStack(GctAdditionsItems.EARTH_INGOT, 1)
-          : new ItemStack(Blocks.DIRT, 1, 0);
-      EntityItem item = new EntityItem(world, x, y + 1, z, result);
-      item.setPickupDelay(10);
-      world.spawnEntity(item);
-    }
+    ItemStack result = world.rand.nextDouble() < 0.5D
+        ? new ItemStack(GctAdditionsItems.EARTH_INGOT, 1)
+        : new ItemStack(Blocks.DIRT, 1, 0);
+    EntityItem item = new EntityItem(world, x, y + 1, z, result);
+    item.setPickupDelay(10);
+    world.spawnEntity(item);
 
-    Random random = new Random();
+    Random random = world.rand;
     for (int[] offset : RECEIVER_OFFSETS) {
       damageOrb(world, altarPos.add(offset[0], offset[1], offset[2]), random);
     }
@@ -135,6 +133,7 @@ public final class EarthboundAltarClick {
       stack.shrink(1);
       stack.setItemDamage(0);
     }
+    inv.markDirty();
   }
 
   private static void playSound(World world, int x, int y, int z, String soundId) {

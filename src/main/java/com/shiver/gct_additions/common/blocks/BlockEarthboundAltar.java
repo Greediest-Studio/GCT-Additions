@@ -27,6 +27,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
   public class BlockEarthboundAltar extends Block implements ITileEntityProvider {
+  private static final AxisAlignedBB BOUNDS = new AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 0.7D, 1.0D);
   public static final Block block = new BlockEarthboundAltar();
 public BlockEarthboundAltar() {
     super(Material.ROCK);
@@ -50,7 +51,7 @@ public BlockEarthboundAltar() {
   }
 
   public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return (new AxisAlignedBB(0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D)).union(new AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 0.7D, 1.0D));
+    return BOUNDS;
   }
 
   public boolean isOpaqueCube(IBlockState state) {
@@ -76,6 +77,7 @@ public BlockEarthboundAltar() {
     if (tileentity instanceof TileEntityEarthboundAltar)
       InventoryHelper.dropInventoryItems(world, pos, (IInventory)tileentity);
     world.removeTileEntity(pos);
+    world.updateComparatorOutputLevel(pos, this);
     super.breakBlock(world, pos, state);
   }
 
@@ -91,7 +93,7 @@ public BlockEarthboundAltar() {
   }
 
   public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer entity, EnumHand hand, EnumFacing direction, float hitX, float hitY, float hitZ) {
-    super.onBlockActivated(world, pos, state, entity, hand, direction, hitX, hitY, hitZ);
+    if (hand != EnumHand.MAIN_HAND) return true;
     int x = pos.getX();
     int y = pos.getY();
     int z = pos.getZ();

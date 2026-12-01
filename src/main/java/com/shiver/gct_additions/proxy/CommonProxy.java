@@ -1,6 +1,8 @@
 package com.shiver.gct_additions.proxy;
 
 import com.shiver.gct_additions.misc.registry.GctAdditionsLifecycle;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.world.World;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
@@ -21,6 +23,10 @@ public class CommonProxy {
     }
 
     public void postInit(FMLPostInitializationEvent event) {
+    }
+
+    public Object getClientGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+        return null;
     }
 
     public void serverLoad(FMLServerStartingEvent event) {

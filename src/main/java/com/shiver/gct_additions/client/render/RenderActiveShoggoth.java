@@ -45,8 +45,12 @@ public class RenderActiveShoggoth extends RenderLiving<EntityActiveShoggoth> {
         GlStateManager.color(1.0F, 1.0F, 1.0F, entity.getBrightness());
         GlStateManager.enableBlend();
         GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        super.renderModel(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scaleFactor);
-        GlStateManager.disableBlend();
+        try {
+            super.renderModel(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scaleFactor);
+        } finally {
+            GlStateManager.disableBlend();
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        }
     }
 
     @Override
@@ -83,13 +87,18 @@ public class RenderActiveShoggoth extends RenderLiving<EntityActiveShoggoth> {
             } else {
                 GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             }
-            this.renderer.getMainModel().render(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale);
-            i = entity.getBrightnessForRender();
-            j = i % 65536;
-            k = i / 65536;
-            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, (float)j / 1.0F, (float)k / 1.0F);
-            this.renderer.setLightmap(entity);
-            GlStateManager.disableBlend();
+            try {
+                this.renderer.getMainModel().render(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale);
+            } finally {
+                i = entity.getBrightnessForRender();
+                j = i % 65536;
+                k = i / 65536;
+                OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, (float)j / 1.0F, (float)k / 1.0F);
+                this.renderer.setLightmap(entity);
+                GlStateManager.disableBlend();
+                GlStateManager.depthMask(true);
+                GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            }
         }
 
         @Override

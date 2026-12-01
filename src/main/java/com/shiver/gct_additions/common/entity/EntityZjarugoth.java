@@ -138,9 +138,6 @@ public final class EntityZjarugoth {
     public void fall(float l, float d) {}
 
     public boolean attackEntityFrom(DamageSource source, float amount) {
-      if (!this.world.isRemote && this.rand.nextDouble() < 0.02D) {
-        applyPotionToNearbyPlayers(128.0D, PotionStop.potion, 60, 0, false, false);
-      }
       if (source.getImmediateSource() instanceof net.minecraft.entity.projectile.EntityPotion)
         return false;
       if (source == DamageSource.FALL)
@@ -151,7 +148,11 @@ public final class EntityZjarugoth {
         return false;
       if (source == DamageSource.LIGHTNING_BOLT)
         return false;
-      return super.attackEntityFrom(source, amount);
+      boolean accepted = super.attackEntityFrom(source, amount);
+      if (accepted && !this.world.isRemote && isEntityAlive() && this.rand.nextDouble() < 0.02D) {
+        applyPotionToNearbyPlayers(128.0D, PotionStop.potion, 60, 0, false, false);
+      }
+      return accepted;
     }
 
     public void onDeath(DamageSource source) {
@@ -161,18 +162,15 @@ public final class EntityZjarugoth {
 
     public void onEntityUpdate() {
       super.onEntityUpdate();
-      if (!this.world.isRemote) {
-        clearNearbyZjarugothPotions();
+      if (!this.world.isRemote && isEntityAlive()) {
+        if (!getActivePotionEffects().isEmpty()) clearActivePotions();
         runZjarugothSkills();
       }
     }
 
-    private void clearNearbyZjarugothPotions() {
-      AxisAlignedBB area = new AxisAlignedBB(getPosition()).grow(10.0D);
-      for (ZjarugothEntity entity : this.world.getEntitiesWithinAABB(ZjarugothEntity.class, area,
-          entity -> entity.getDistanceSq(this) <= 100.0D)) {
-        entity.clearActivePotions();
-      }
+    @Override
+    public boolean isPotionApplicable(PotionEffect effect) {
+      return false;
     }
 
     private void runZjarugothSkills() {

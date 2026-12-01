@@ -56,7 +56,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     setHardness(12.0F);
     setResistance(4000.0F);
     setLightLevel(0.0F);
-    setLightOpacity(255);
+    setLightOpacity(0);
     setCreativeTab(GctAdditionsCreativeTab.TAB);
   }
 

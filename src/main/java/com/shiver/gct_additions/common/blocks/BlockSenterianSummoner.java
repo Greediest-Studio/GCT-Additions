@@ -1,5 +1,7 @@
 package com.shiver.gct_additions.common.blocks;
 
+import com.shiver.gct_additions.common.tile.ServerLootInventory;
+
 import com.shiver.gct_additions.misc.GctAdditionsCreativeTab;
 import com.shiver.gct_additions.common.events.SenterianSummonerSummon;
 import java.util.Random;
@@ -22,7 +24,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.tileentity.TileEntityLockableLoot;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.NonNullList;
@@ -78,6 +79,7 @@ public class BlockSenterianSummoner extends Block implements ITileEntityProvider
             InventoryHelper.dropInventoryItems(world, pos, (IInventory) tileentity);
         }
         world.removeTileEntity(pos);
+        world.updateComparatorOutputLevel(pos, this);
         super.breakBlock(world, pos, state);
     }
 
@@ -116,7 +118,7 @@ public class BlockSenterianSummoner extends Block implements ITileEntityProvider
         return 40;
     }
 
-    public static class SenterianSummonerTileEntity extends TileEntityLockableLoot {
+    public static class SenterianSummonerTileEntity extends ServerLootInventory {
         private NonNullList<ItemStack> stacks;
 
         public SenterianSummonerTileEntity() {
@@ -138,10 +140,6 @@ public class BlockSenterianSummoner extends Block implements ITileEntityProvider
 
         public boolean isItemValidForSlot(int index, ItemStack stack) {
             return true;
-        }
-
-        public ItemStack getStackInSlot(int slot) {
-            return this.stacks.get(slot);
         }
 
         public String getName() {

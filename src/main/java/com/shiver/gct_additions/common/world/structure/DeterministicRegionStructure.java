@@ -101,11 +101,8 @@ abstract class DeterministicRegionStructure implements StructureFeature {
     }
 
     static int findDeterministicSurfaceY(World world, @Nullable IChunkGenerator chunkGenerator, int worldX, int worldZ) {
-        if (chunkGenerator != null) {
-            Chunk rawChunk = chunkGenerator.generateChunk(worldX >> 4, worldZ >> 4);
-            return findChunkSurfaceY(rawChunk, worldX, worldZ);
-        }
-        return StructureGenerationHelper.findSurfaceY(world, worldX, worldZ, false);
+        Chunk chunk = world.getChunkProvider().getLoadedChunk(worldX >> 4, worldZ >> 4);
+        return chunk == null ? -1 : TerrainSurfaceSnapshot.surfaceY(chunk, worldX, worldZ);
     }
 
     static int findChunkSurfaceY(Chunk chunk, int worldX, int worldZ) {

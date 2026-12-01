@@ -497,14 +497,14 @@ public class WorldTheVoid {
             if (!worldIn.isRemote && !entityIn.isRiding() && !entityIn.isBeingRidden() && entityIn instanceof EntityPlayerMP) {
                 final EntityPlayerMP thePlayer = (EntityPlayerMP)entityIn;
                 if (thePlayer.timeUntilPortal > 0) {
-                    thePlayer.timeUntilPortal = 10;
+                    thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
                 }
                 else if (thePlayer.dimension != WorldTheVoid.DIMID) {
-                    thePlayer.timeUntilPortal = 10;
+                    thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
           PlayerDimensionTransferHelper.transfer(thePlayer, WorldTheVoid.DIMID, this.getTeleporterForDimension((Entity)thePlayer, pos, WorldTheVoid.DIMID));
                 }
                 else {
-                    thePlayer.timeUntilPortal = 10;
+                    thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
           PlayerDimensionTransferHelper.transfer(thePlayer, 0, this.getTeleporterForDimension((Entity)thePlayer, pos, 0));
                 }
             }
@@ -702,6 +702,10 @@ public class WorldTheVoid {
         }
         
         public void populate(final int x, final int z) {
+      this.random.setSeed(this.world.getSeed());
+      long populateSaltX = this.random.nextLong() / 2L * 2L + 1L;
+      long populateSaltZ = this.random.nextLong() / 2L * 2L + 1L;
+      this.random.setSeed((x * populateSaltX + z * populateSaltZ) ^ this.world.getSeed());
             ForgeEventFactory.onChunkPopulate(BlockFalling.fallInstantly = true, (IChunkGenerator)this, this.world, this.random, x, z, false);
             final int i = x * 16;
             final int j = z * 16;

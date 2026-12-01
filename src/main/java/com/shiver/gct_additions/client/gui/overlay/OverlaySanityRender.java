@@ -17,18 +17,26 @@ public final class OverlaySanityRender {
   }
 
   public static class SanityOverlayRenderer {
+    private boolean visible;
+
+    @SubscribeEvent
+    @SideOnly(Side.CLIENT)
+    public void onClientTick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent event) {
+      if (event.phase == net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END) {
+        EntityPlayerSP player = Minecraft.getMinecraft().player;
+        visible = player != null && SanityRenderDisplayOverlayIngame.run(player);
+      }
+    }
+
     @SubscribeEvent(priority = EventPriority.NORMAL)
     @SideOnly(Side.CLIENT)
-    public void eventHandler(RenderGameOverlayEvent event) {
-      if (!event.isCancelable() && event.getType() == RenderGameOverlayEvent.ElementType.HELMET) {
+    public void eventHandler(RenderGameOverlayEvent.Post event) {
+      if (event.getType() == RenderGameOverlayEvent.ElementType.HELMET) {
         int posX = event.getResolution().getScaledWidth() / 2;
         int posY = event.getResolution().getScaledHeight() / 2;
         EntityPlayerSP entityPlayerSP = (Minecraft.getMinecraft()).player;
-        World world = ((EntityPlayer)entityPlayerSP).world;
-        int x = (int)((EntityPlayer)entityPlayerSP).posX;
-        int y = (int)((EntityPlayer)entityPlayerSP).posY;
-        int z = (int)((EntityPlayer)entityPlayerSP).posZ;
-        if (SanityRenderDisplayOverlayIngame.run(entityPlayerSP)) {
+        if (entityPlayerSP == null) return;
+        if (visible) {
           (Minecraft.getMinecraft()).fontRenderer.drawString("San", posX + -9, posY + -94, -1);
           (Minecraft.getMinecraft()).fontRenderer.drawString("" + SanityEvents.getSanity(entityPlayerSP) + "", posX + -7, posY + -85, -1);
         }

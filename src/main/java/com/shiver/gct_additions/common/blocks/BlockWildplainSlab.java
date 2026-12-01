@@ -35,7 +35,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
     setHardness(2.0F);
     setResistance(3.0F);
     setLightLevel(0.0F);
-    setLightOpacity(255);
+    setLightOpacity(isDouble() ? 255 : 0);
     setCreativeTab(GctAdditionsCreativeTab.TAB);
     IBlockState state = this.blockState.getBaseState().withProperty((IProperty)VARIANT, Variant.DEFAULT);
     if (!isDouble())
@@ -59,13 +59,14 @@ import net.minecraftforge.fml.relauncher.SideOnly;
   public IBlockState getStateFromMeta(int meta) {
     if (isDouble())
       return getDefaultState();
-    return getDefaultState().withProperty((IProperty)HALF, (Comparable)BlockSlab.EnumBlockHalf.values()[meta % 2]);
+    return getDefaultState().withProperty((IProperty)HALF, (Comparable)((meta & 1) == 0 ? BlockSlab.EnumBlockHalf.TOP : BlockSlab.EnumBlockHalf.BOTTOM));
   }
 
   public int getMetaFromState(IBlockState state) {
     if (isDouble())
       return 0;
-    return ((BlockSlab.EnumBlockHalf)state.getValue((IProperty)HALF)).ordinal();
+    // 兼容已发布版本的 metadata，不能调换上下半格。
+    return state.getValue(HALF) == BlockSlab.EnumBlockHalf.TOP ? 0 : 1;
   }
 
   public String getTranslationKey(int meta) {
@@ -104,7 +105,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
   }
 
   public boolean isOpaqueCube(IBlockState state) {
-    return false;
+    return isDouble();
   }
 
   public static class Double extends BlockWildplainSlab {

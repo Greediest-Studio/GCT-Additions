@@ -15,6 +15,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
   public class BlockPrimordialPortalHolder2 extends Block {
+  private static final AxisAlignedBB BOUNDS = new AxisAlignedBB(0.0D, 0.4D, 0.0D, 1.0D, 1.0D, 1.0D);
   public static final Block block = new BlockPrimordialPortalHolder2();
 
   public BlockPrimordialPortalHolder2() {
@@ -39,7 +40,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
   }
 
   public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return (new AxisAlignedBB(0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D)).union(new AxisAlignedBB(0.0D, 0.4D, 0.0D, 1.0D, 1.0D, 1.0D));
+    return BOUNDS;
   }
 
   public boolean isOpaqueCube(IBlockState state) {

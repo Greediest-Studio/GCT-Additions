@@ -10,12 +10,11 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.play.server.SPacketUpdateTileEntity;
-import net.minecraft.tileentity.TileEntityLockableLoot;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
-public class TileEntityEarthboundReceiver extends TileEntityLockableLoot {
+public class TileEntityEarthboundReceiver extends ServerLootInventory {
     private NonNullList<ItemStack> stacks = NonNullList.withSize(1, ItemStack.EMPTY);
 
     @Override
@@ -36,11 +35,6 @@ public class TileEntityEarthboundReceiver extends TileEntityLockableLoot {
     @Override
     public boolean isItemValidForSlot(int index, ItemStack stack) {
         return true;
-    }
-
-    @Override
-    public ItemStack getStackInSlot(int slot) {
-        return stacks.get(slot);
     }
 
     @Override
@@ -94,6 +88,28 @@ public class TileEntityEarthboundReceiver extends TileEntityLockableLoot {
     @Override
     public void handleUpdateTag(NBTTagCompound tag) {
         readFromNBT(tag);
+    }
+
+    @Override
+    public void markDirty() {
+        super.markDirty();
+        if (world != null && !world.isRemote) {
+            IBlockState state = world.getBlockState(pos);
+            world.notifyBlockUpdate(pos, state, state, 2);
+        }
+    }
+
+    @Override
+    public ItemStack removeStackFromSlot(int index) {
+        ItemStack removed = super.removeStackFromSlot(index);
+        if (!removed.isEmpty()) markDirty();
+        return removed;
+    }
+
+    @Override
+    public void clear() {
+        super.clear();
+        markDirty();
     }
 
     @Override

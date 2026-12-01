@@ -17,6 +17,7 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
   public class BlockApocalypseAltar extends Block {
+  private static final AxisAlignedBB BOUNDS = new AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 0.7D, 1.0D);
   public static final Block block = new BlockApocalypseAltar();
 
   public BlockApocalypseAltar() {
@@ -36,7 +37,7 @@ import net.minecraft.world.World;
   }
 
   public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-    return (new AxisAlignedBB(0.0D, 0.0D, 0.0D, 0.0D, 0.0D, 0.0D)).union(new AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 0.7D, 1.0D));
+    return BOUNDS;
   }
 
   public boolean isOpaqueCube(IBlockState state) {
@@ -44,7 +45,7 @@ import net.minecraft.world.World;
   }
 
   public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer entity, EnumHand hand, EnumFacing direction, float hitX, float hitY, float hitZ) {
-    super.onBlockActivated(world, pos, state, entity, hand, direction, hitX, hitY, hitZ);
+    if (hand != EnumHand.MAIN_HAND) return true;
     int x = pos.getX();
     int y = pos.getY();
     int z = pos.getZ();

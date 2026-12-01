@@ -25,7 +25,7 @@ public class GctAdditionsLeavesBlock extends BlockLeaves {
         setSoundType(SoundType.PLANT);
         setHardness(0.2F);
         setResistance(0.2F);
-        setLightOpacity(255);
+        setLightOpacity(1);
         setCreativeTab(GctAdditionsCreativeTab.TAB);
         setDefaultState(this.blockState.getBaseState()
                 .withProperty(CHECK_DECAY, Boolean.FALSE)

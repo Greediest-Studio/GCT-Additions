@@ -187,6 +187,7 @@ public final class GuiGUISanityAltar {
     }
   }
 
+  @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
   public static class SanityAltarScreen extends GuiContainer {
     private World world;
 

@@ -190,6 +190,7 @@ public final class GuiEarthbound {
     }
   }
 
+  @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
   public static class EarthboundScreen extends GuiContainer {
     private World world;
 

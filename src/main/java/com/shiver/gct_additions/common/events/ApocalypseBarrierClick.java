@@ -13,6 +13,7 @@ public final class ApocalypseBarrierClick {
   }
 
   public static void run(Entity entity, World world, int x, int y, int z) {
+        if (world.isRemote) return;
     if (((entity instanceof EntityLivingBase) ? ((EntityLivingBase)entity).getHeldItemMainhand() : ItemStack.EMPTY)
       .getItem() == (new ItemStack(GctAdditionsItems.APOCALYPSE_RUIN, 1)).getItem())
       world.setBlockToAir(new BlockPos(x, y, z));

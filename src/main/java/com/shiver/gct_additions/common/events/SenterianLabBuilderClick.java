@@ -18,6 +18,7 @@ public final class SenterianLabBuilderClick
     }
     
     public static void run(World world, EntityPlayer player, int x, int y, int z) {
+        if (world.isRemote) return;
         if (world.provider.getDimension() == 829 && y == 21) {
             world.setBlockState(new BlockPos(x, y, z), Blocks.AIR.getDefaultState(), 3);
             if (player != null) {

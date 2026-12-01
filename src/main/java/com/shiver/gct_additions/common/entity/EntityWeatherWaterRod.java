@@ -126,7 +126,7 @@ public final class EntityWeatherWaterRod {
 
     public void onEntityUpdate() {
       super.onEntityUpdate();
-      if (!this.world.isRemote) {
+      if (!this.world.isRemote && isEntityAlive()) {
         if (this.ticksExisted % 5 == 0) {
           clearColumn();
         }

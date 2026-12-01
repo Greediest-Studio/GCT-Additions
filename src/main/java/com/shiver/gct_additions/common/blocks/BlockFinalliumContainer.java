@@ -1,5 +1,7 @@
 package com.shiver.gct_additions.common.blocks;
 
+import com.shiver.gct_additions.common.tile.ServerLootInventory;
+
 import com.shiver.gct_additions.misc.GctAdditionsCreativeTab;
 import com.shiver.gct_additions.common.events.FinalliumContainerRightclick;
 import java.util.List;
@@ -14,7 +16,7 @@ import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
-import net.minecraft.inventory.ContainerChest;
+import com.shiver.gct_additions.common.inventory.SingleSlotContainer;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.InventoryHelper;
 import net.minecraft.inventory.ItemStackHelper;
@@ -25,7 +27,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.tileentity.TileEntityLockableLoot;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
@@ -101,6 +102,7 @@ public class BlockFinalliumContainer extends Block implements ITileEntityProvide
             InventoryHelper.dropInventoryItems(world, pos, (IInventory) tileentity);
         }
         world.removeTileEntity(pos);
+        world.updateComparatorOutputLevel(pos, this);
         super.breakBlock(world, pos, state);
     }
 
@@ -138,12 +140,17 @@ public class BlockFinalliumContainer extends Block implements ITileEntityProvide
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer entity, EnumHand hand,
             EnumFacing direction, float hitX, float hitY, float hitZ) {
-        super.onBlockActivated(world, pos, state, entity, hand, direction, hitX, hitY, hitZ);
-      FinalliumContainerRightclick.run(entity, world, pos.getX(), pos.getY(), pos.getZ());
+        if (hand != EnumHand.MAIN_HAND) return true;
+        if (entity.getHeldItemMainhand().getItem() == com.shiver.gct_additions.misc.registry.GctAdditionsItems.ORDERED_CORE) {
+            FinalliumContainerRightclick.run(entity, world, pos.getX(), pos.getY(), pos.getZ());
+        } else if (!world.isRemote) {
+            entity.openGui(com.shiver.gct_additions.GctAdditions.INSTANCE, SingleSlotContainer.GUI_ID,
+                    world, pos.getX(), pos.getY(), pos.getZ());
+        }
         return true;
     }
 
-    public static class FinalliumContainerTileEntity extends TileEntityLockableLoot {
+    public static class FinalliumContainerTileEntity extends ServerLootInventory {
         private NonNullList<ItemStack> stacks;
 
         public FinalliumContainerTileEntity() {
@@ -165,10 +172,6 @@ public class BlockFinalliumContainer extends Block implements ITileEntityProvide
 
         public boolean isItemValidForSlot(int index, ItemStack stack) {
             return true;
-        }
-
-        public ItemStack getStackInSlot(int slot) {
-            return this.stacks.get(slot);
         }
 
         public String getName() {
@@ -217,7 +220,7 @@ public class BlockFinalliumContainer extends Block implements ITileEntityProvide
 
         public Container createContainer(InventoryPlayer playerInventory, EntityPlayer playerIn) {
             this.fillWithLoot(playerIn);
-            return new ContainerChest(playerInventory, this, playerIn);
+            return new SingleSlotContainer(playerInventory, this);
         }
 
         protected NonNullList<ItemStack> getItems() {

@@ -23,7 +23,7 @@ public final class ElfTrade {
       if (entity instanceof EntityPlayer) {
         EntityPlayer player = (EntityPlayer)entity;
         if (!player.capabilities.isCreativeMode) {
-          player.inventory.clearMatchingItems(GctAdditionsItems.ELF_PASSES, -1, 1, null);
+          player.getHeldItemMainhand().shrink(1);
         }
         ItemStack reward = new ItemStack(GctAdditionsItems.NATURALLINE_SCRAP, 1);
         ItemHandlerHelper.giveItemToPlayer(player, reward);

@@ -27,16 +27,14 @@ public class PotionAbyssPlague extends Potion {
 
     @Override
     public void performEffect(EntityLivingBase entity, int amplifier) {
-        double counter = entity.getEntityData().getDouble("abypla") + 1.0D;
-        entity.getEntityData().setDouble("abypla", counter);
-        if (counter % 10.0D == 0.0D) {
+        if (!entity.world.isRemote) {
             entity.attackEntityFrom(DamageSource.MAGIC, 2.0F);
         }
     }
 
     @Override
     public boolean isReady(int duration, int amplifier) {
-        return true;
+        return duration > 0 && duration % 10 == 0;
     }
 
     @SideOnly(Side.CLIENT)
