@@ -15,31 +15,39 @@ import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.EntityAIBase;
+import net.minecraft.entity.ai.EntityAIAttackMelee;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
-import net.minecraft.entity.ai.EntityAILeapAtTarget;
 import net.minecraft.entity.ai.EntityAILookIdle;
 import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
-import net.minecraft.entity.ai.EntityAIPanic;
 import net.minecraft.entity.ai.EntityAISwimming;
 import net.minecraft.entity.ai.EntityAIWander;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.MobEffects;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.network.datasync.DataParameter;
+import net.minecraft.network.datasync.DataSerializers;
+import net.minecraft.network.datasync.EntityDataManager;
+import net.minecraft.pathfinding.PathNavigate;
+import net.minecraft.pathfinding.PathNavigateClimber;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.registry.RegistryNamespaced;
 import net.minecraft.world.BossInfo;
 import net.minecraft.world.BossInfoServer;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -58,33 +66,88 @@ public final class EntityAncientShoggoth {
 
   @SideOnly(Side.CLIENT)
   public static void registerRenderers(FMLPreInitializationEvent event) {
-    RenderingRegistry.registerEntityRenderingHandler(AncientShoggothEntity.class, renderManager -> new RenderLiving(renderManager, new ModelAncientShoggoth(), 8.0F) {
-          protected ResourceLocation getEntityTexture(Entity entity) {
+    RenderingRegistry.registerEntityRenderingHandler(AncientShoggothEntity.class,
+        renderManager -> new RenderLiving<AncientShoggothEntity>(renderManager, new ModelAncientShoggoth(), 8.0F) {
+          @Override
+          protected ResourceLocation getEntityTexture(AncientShoggothEntity entity) {
             return new ResourceLocation("gct_additions:textures/as.png");
+          }
+
+          @Override
+          protected void preRenderCallback(AncientShoggothEntity entity, float partialTicks) {
+            // RenderLiving has already flipped the model's Y axis.
+            GlStateManager.translate(0.0F, -2.85F, 0.0F);
           }
         });
   }
 
   public static class AncientShoggothEntity extends EntityMob {
     private static final ResourceLocation LOOT_TABLE = new ResourceLocation(Tags.MOD_ID, "entities/ancientshoggoth");
+    private static final DataParameter<Boolean> CLIMBING =
+        EntityDataManager.createKey(AncientShoggothEntity.class, DataSerializers.BOOLEAN);
+    private static final DataParameter<Boolean> WINDING_UP_SPIT =
+        EntityDataManager.createKey(AncientShoggothEntity.class, DataSerializers.BOOLEAN);
 
     private final BossInfoServer bossInfo;
+    private int spitRecoilTicks;
 
     public AncientShoggothEntity(World world) {
       super(world);
       this.bossInfo = new BossInfoServer(getDisplayName(), BossInfo.Color.PURPLE, BossInfo.Overlay.PROGRESS);
-      setSize(8.0F, 8.0F);
+      setSize(6.0F, 6.25F);
+      setPosition(posX, posY, posZ);
       this.experienceValue = 30;
       this.isImmuneToFire = true;
       setNoAI(false);
       enablePersistence();
     }
 
+    @Override
+    protected void entityInit() {
+      super.entityInit();
+      dataManager.register(CLIMBING, false);
+      dataManager.register(WINDING_UP_SPIT, false);
+    }
+
+    @Override
+    protected PathNavigate createNavigator(World world) {
+      return new PathNavigateClimber(this, world);
+    }
+
+    @Override
+    public boolean isOnLadder() {
+      return dataManager.get(CLIMBING);
+    }
+
+    @Override
+    public boolean canBreatheUnderwater() {
+      return true;
+    }
+
+    @Override
+    public boolean isPushedByWater() {
+      return false;
+    }
+
+    @Override
     protected void initEntityAI() {
       super.initEntityAI();
-      this.tasks.addTask(0, (EntityAIBase)new EntityAISwimming((EntityLiving)this));
-      this.tasks.addTask(1, (EntityAIBase)new net.minecraft.entity.ai.EntityAIAttackMelee((EntityCreature)this, 1.2D, false));
-      this.tasks.addTask(2, (EntityAIBase)new EntityAILeapAtTarget((EntityLiving)this, 0.8F));
+      this.tasks.addTask(0, new EntityAISwimming(this));
+      this.tasks.addTask(1, new AISlimeVolley(this));
+      this.tasks.addTask(2, new EntityAIAttackMelee(this, 1.2D, false) {
+        @Override
+        protected void checkAndPerformAttack(EntityLivingBase target, double distanceSq) {
+          AncientShoggothEntity shoggoth = AncientShoggothEntity.this;
+          if (attackTick <= 0 && distanceSq > getAttackReachSqr(target)
+              && shoggoth.motionX == 0.0D && shoggoth.motionZ == 0.0D
+              && ForgeEventFactory.getMobGriefingEvent(shoggoth.world, shoggoth)) {
+            attackTick = attackInterval;
+            ShoggothAcid.spray(shoggoth, target.posY >= shoggoth.posY);
+          } else {
+            super.checkAndPerformAttack(target, distanceSq);
+          }
+        }
+      });
       this.tasks.addTask(3, (EntityAIBase)new EntityAIWander((EntityCreature)this, 1.0D));
       this.tasks.addTask(4, (EntityAIBase)new EntityAILookIdle((EntityLiving)this));
       this.targetTasks.addTask(1, (EntityAIBase)new EntityAIHurtByTarget((EntityCreature)this, true, new Class[0]));
@@ -121,7 +184,12 @@ public final class EntityAncientShoggoth {
       return 1.0F;
     }
 
+    @Override
     public boolean attackEntityFrom(DamageSource source, float amount) {
+      if (source.isProjectile() && DarkerShoggothCompat.projectileImmune()) {
+        playSound(SoundEvents.ENTITY_SLIME_JUMP, getSoundVolume(), getSoundPitch() / 0.8F);
+        return false;
+      }
       if (source.getImmediateSource() instanceof net.minecraft.entity.projectile.EntityPotion)
         return false;
       if (source == DamageSource.FALL)
@@ -132,7 +200,47 @@ public final class EntityAncientShoggoth {
         return false;
       if (source == DamageSource.LIGHTNING_BOLT)
         return false;
+      if (DarkerShoggothCompat.isNativeAcid(source) || DarkerShoggothCompat.isRadiationDamage(source))
+        return false;
+      if (source == DamageSource.IN_WALL) {
+        if (DarkerShoggothCompat.isMonolith(world, getPosition()) || !ForgeEventFactory.getMobGriefingEvent(world, this)) {
+          return false;
+        }
+        if (ticksExisted % 20 == 0) {
+          ShoggothAcid.spray(this, true);
+        }
+      }
       return super.attackEntityFrom(source, amount);
+    }
+
+    @Override
+    public boolean isPotionApplicable(PotionEffect effect) {
+      return effect.getPotion() != MobEffects.POISON && super.isPotionApplicable(effect);
+    }
+
+    private Vec3d getMouthPosition() {
+      return getPositionVector().add(0.0D, 4.25D, 0.0D).add(getLookVec().scale(2.3D));
+    }
+
+    private void setSpitWindup(boolean windingUp) {
+      dataManager.set(WINDING_UP_SPIT, windingUp);
+    }
+
+    @SideOnly(Side.CLIENT)
+    private float getSpitHeadLift(float partialTicks) {
+      float windup = dataManager.get(WINDING_UP_SPIT) ? 0.16F : 0.0F;
+      return windup + 0.15F * ShoggothAcid.spitRecoil(spitRecoilTicks - partialTicks);
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void handleStatusUpdate(byte id) {
+      if (id == ShoggothAcid.SPIT_STATUS) {
+        spitRecoilTicks = ShoggothAcid.SPIT_RECOIL_TICKS;
+        ShoggothAcid.spawnSpitParticles(this, getMouthPosition());
+      } else {
+        super.handleStatusUpdate(id);
+      }
     }
 
     public void onEntityUpdate() {
@@ -198,6 +306,17 @@ public final class EntityAncientShoggoth {
 
     public void onLivingUpdate() {
       super.onLivingUpdate();
+      if (isInWater()) {
+        Vec3d direction = getLookVec();
+        motionX += direction.x * 0.005D;
+        motionY += direction.y * 0.005D;
+        motionZ += direction.z * 0.005D;
+      }
+      if (!world.isRemote) {
+        dataManager.set(CLIMBING, collidedHorizontally);
+      } else if (spitRecoilTicks > 0) {
+        --spitRecoilTicks;
+      }
       int i = (int)this.posX;
       int j = (int)this.posY;
       int k = (int)this.posZ;
@@ -212,6 +331,73 @@ public final class EntityAncientShoggoth {
         double d5 = (random.nextFloat() - 0.5D) * 0.5D;
         this.world.spawnParticle(EnumParticleTypes.SMOKE_NORMAL, d0, d1, d2, d3, d4, d5, new int[0]);
       }
+    }
+  }
+
+  private static final class AISlimeVolley extends EntityAIBase {
+    private static final int WINDUP_TICKS = 12;
+    private static final int PULSES = 10;
+    private static final int PULSE_INTERVAL = 4;
+    private static final int VOLLEY_TICKS = WINDUP_TICKS + PULSES * PULSE_INTERVAL;
+    private static final double MIN_START_RANGE_SQ = 64.0D;
+    private static final double MAX_RANGE_SQ = 576.0D;
+
+    private final AncientShoggothEntity shoggoth;
+    private EntityLivingBase target;
+    private int elapsed;
+    private int nextVolleyTick;
+
+    private AISlimeVolley(AncientShoggothEntity shoggoth) {
+      this.shoggoth = shoggoth;
+      setMutexBits(3);
+    }
+
+    @Override
+    public boolean shouldExecute() {
+      EntityLivingBase candidate = shoggoth.getAttackTarget();
+      if (shoggoth.ticksExisted < nextVolleyTick || DarkerShoggothCompat.acidSpitFrequency() <= 0
+          || !hasVisibleTarget(candidate)) {
+        return false;
+      }
+      return shoggoth.getDistanceSq(candidate) >= MIN_START_RANGE_SQ;
+    }
+
+    @Override
+    public void startExecuting() {
+      target = shoggoth.getAttackTarget();
+      elapsed = 0;
+      nextVolleyTick = shoggoth.ticksExisted + VOLLEY_TICKS + DarkerShoggothCompat.acidSpitFrequency();
+      shoggoth.getNavigator().clearPath();
+      shoggoth.setSpitWindup(true);
+    }
+
+    @Override
+    public boolean shouldContinueExecuting() {
+      return elapsed < VOLLEY_TICKS && target == shoggoth.getAttackTarget() && hasVisibleTarget(target);
+    }
+
+    private boolean hasVisibleTarget(EntityLivingBase candidate) {
+      return candidate != null && candidate.isEntityAlive() && shoggoth.getDistanceSq(candidate) <= MAX_RANGE_SQ
+          && shoggoth.getEntitySenses().canSee(candidate);
+    }
+
+    @Override
+    public void updateTask() {
+      shoggoth.getLookHelper().setLookPositionWithEntity(target, 30.0F, 30.0F);
+      if (elapsed >= WINDUP_TICKS && (elapsed - WINDUP_TICKS) % PULSE_INTERVAL == 0) {
+        shoggoth.setSpitWindup(false);
+        Vec3d mouth = shoggoth.getMouthPosition();
+        for (int i = 0; i < 3; i++) {
+          ShoggothAcid.shoot(shoggoth, target, mouth, 1.0F, 12.0F, i == 0);
+        }
+      }
+      ++elapsed;
+    }
+
+    @Override
+    public void resetTask() {
+      target = null;
+      shoggoth.setSpitWindup(false);
     }
   }
 
@@ -1305,6 +1491,10 @@ public final class EntityAncientShoggoth {
       super.setRotationAngles(f, f1, f2, f3, f4, f5, e);
       this.headJoint.rotateAngleY = f3 / 57.295776F;
       this.headJoint.rotateAngleX = f4 / 57.295776F;
+      if (e instanceof AncientShoggothEntity) {
+        AncientShoggothEntity shoggoth = (AncientShoggothEntity) e;
+        this.headJoint.rotateAngleX -= shoggoth.getSpitHeadLift(f2 - shoggoth.ticksExisted);
+      }
     }
   }
 }

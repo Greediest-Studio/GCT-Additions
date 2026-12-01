@@ -51,7 +51,6 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
-import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RayTraceResult;
@@ -114,6 +113,7 @@ public final class EntityDarkerLesserShoggoth {
     private final ShoggothPart body;
     private final Entity[] parts;
     private int foodLevel;
+    private int spitRecoilTicks;
 
     public DarkerLesserShoggothEntity(World world) {
       super(world);
@@ -299,6 +299,9 @@ public final class EntityDarkerLesserShoggoth {
     @Override
     public void onLivingUpdate() {
       super.onLivingUpdate();
+      if (world.isRemote && spitRecoilTicks > 0) {
+        spitRecoilTicks--;
+      }
       if (isInWater()) {
         Vec3d look = getLookVec();
         motionX += look.x * 0.005D;
@@ -418,57 +421,26 @@ public final class EntityDarkerLesserShoggoth {
     }
 
     private EntityThrowable shootAcid(Entity target, float speed, float spread) {
-      EntityThrowable projectile = DarkerShoggothCompat.createAcidProjectile(world, this);
-      if (projectile == null) {
-        projectile = new DarkerLesserShoggothProjectileEntity(world, this);
-      }
-      double dx = target.posX - projectile.posX;
-      double dy = target.posY + target.getEyeHeight() - projectile.posY - 1.1D;
-      double dz = target.posZ - projectile.posZ;
-      projectile.shoot(dx, dy + MathHelper.sqrt(dx * dx + dz * dz) * 0.2F, dz, speed, spread);
-      if (!world.spawnEntity(projectile)) {
-        return null;
-      }
-      playShoggothSound("shoot", 1.0F, 1.0F / (rand.nextFloat() * 0.4F + 0.8F));
-      return projectile;
+      return ShoggothAcid.shoot(this, target, getSpitOrigin(), speed, spread);
+    }
+
+    private Vec3d getSpitOrigin() {
+      return new Vec3d(posX, posY + getEyeHeight() - 0.1D, posZ);
     }
 
     void sprayAcid(boolean upward) {
-      if (world.isRemote) {
-        return;
-      }
-      AxisAlignedBB area = getEntityBoundingBox().grow(1.0D, 0.0D, 1.0D);
-      world.setEntityState(this, (byte) 23);
-      for (EntityLivingBase target : world.getEntitiesWithinAABB(EntityLivingBase.class, area,
-          living -> living != null && living.isEntityAlive() && living != this
-              && !(living instanceof DarkerLesserShoggothEntity) && !DarkerShoggothCompat.isNativeShoggoth(living))) {
-        DarkerShoggothCompat.damageWithAcid(this, target);
-      }
-      if (!ForgeEventFactory.getMobGriefingEvent(world, this)) {
-        return;
-      }
-      int floor = MathHelper.floor(upward ? area.maxY : area.minY);
-      for (BlockPos pos : BlockPos.getAllInBox(
-          new BlockPos(MathHelper.floor(area.minX), upward ? floor : floor - 1, MathHelper.floor(area.minZ)),
-          new BlockPos(MathHelper.floor(area.maxX), upward ? floor + 1 : floor, MathHelper.floor(area.maxZ)))) {
-        DarkerShoggothCompat.dissolveBlock(world, pos, this);
-      }
+      ShoggothAcid.spray(this, upward);
     }
 
     @Override
     @SideOnly(Side.CLIENT)
     public void handleStatusUpdate(byte id) {
-      if (id != 23) {
+      if (id != ShoggothAcid.SPIT_STATUS) {
         super.handleStatusUpdate(id);
         return;
       }
-      Vec3d direction = getLookVec();
-      for (int i = 0; i < 24; i++) {
-        world.spawnParticle(EnumParticleTypes.SLIME, posX + rand.nextDouble() - 0.5D,
-            posY + rand.nextDouble() * height, posZ + rand.nextDouble() - 0.5D,
-            direction.x + rand.nextGaussian() * 0.2D, direction.y + rand.nextGaussian() * 0.2D,
-            direction.z + rand.nextGaussian() * 0.2D);
-      }
+      spitRecoilTicks = ShoggothAcid.SPIT_RECOIL_TICKS;
+      ShoggothAcid.spawnSpitParticles(this, getSpitOrigin());
     }
 
     private void updateParts() {
@@ -572,7 +544,7 @@ public final class EntityDarkerLesserShoggoth {
       }
       EntityLivingBase shooter = getThrower();
       Entity victim = hit.entityHit;
-      if ((victim != null && victim == shooter) || victim instanceof DarkerLesserShoggothEntity) {
+      if (victim != null && (victim == shooter || ShoggothAcid.isShoggoth(victim))) {
         return;
       }
       if (victim instanceof EntityLivingBase) {
@@ -1694,7 +1666,11 @@ public final class EntityDarkerLesserShoggoth {
     public void setRotationAngles(float f, float f1, float f2, float f3, float f4, float f5, Entity e) {
       super.setRotationAngles(f, f1, f2, f3, f4, f5, e);
       this.headJoint.rotateAngleY = f3 / 57.295776F;
-      this.headJoint.rotateAngleX = f4 / 57.295776F;
+      DarkerLesserShoggothEntity shoggoth = (DarkerLesserShoggothEntity) e;
+      float partialTick = MathHelper.clamp(f2 - shoggoth.ticksExisted, 0.0F, 1.0F);
+      float recoil = ShoggothAcid.spitRecoil(shoggoth.spitRecoilTicks - partialTick);
+      float halfPi = (float) Math.PI / 2.0F;
+      this.headJoint.rotateAngleX = MathHelper.clamp(f4 / 57.295776F - recoil * 0.15F, -halfPi, halfPi);
     }
   }
 }

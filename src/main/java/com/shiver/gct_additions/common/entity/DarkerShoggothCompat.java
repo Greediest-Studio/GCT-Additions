@@ -24,7 +24,6 @@ import com.shinoow.abyssalcraft.common.items.armor.ItemEthaxiumArmor;
 import com.shinoow.abyssalcraft.lib.ACConfig;
 import com.shinoow.abyssalcraft.lib.ACSounds;
 import com.shiver.gct_additions.Tags;
-import com.shiver.gct_additions.common.entity.EntityDarkerLesserShoggoth.DarkerLesserShoggothEntity;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityCreature;
@@ -156,7 +155,7 @@ final class DarkerShoggothCompat {
                 && (!abyssalCraft || !AbyssalCraft.isProtectedBlock(state)) && world.destroyBlock(pos, false);
     }
 
-    static void damageWithAcid(DarkerLesserShoggothEntity attacker, EntityLivingBase target) {
+    static void damageWithAcid(EntityLivingBase attacker, EntityLivingBase target) {
         if (installed()) {
             AbyssalCraft.damageWithAcid(attacker, target);
             return;
@@ -288,7 +287,7 @@ final class DarkerShoggothCompat {
             return isMonolith(state) || state.getBlock() == ACBlocks.shoggoth_biomass;
         }
 
-        static void damageWithAcid(DarkerLesserShoggothEntity attacker, EntityLivingBase target) {
+        static void damageWithAcid(EntityLivingBase attacker, EntityLivingBase target) {
             if (ACConfig.shieldsBlockAcid && EntityUtil.canEntityBlockDamageSource(DamageSource.causeMobDamage(attacker), target)) {
                 if (EntityUtil.damageShield(target, attacker.isChild() ? 6 : 12)) {
                     target.attackEntityFrom(AbyssalCraftAPI.acid, 1.0F);
