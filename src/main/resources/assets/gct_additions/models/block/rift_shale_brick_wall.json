@@ -1,0 +1,7 @@
+{
+  "parent": "block/wall_side",
+  "textures": {
+    "wall": "gct_additions:blocks/rift_shale_bricks",
+    "particle": "gct_additions:blocks/rift_shale_bricks"
+  }
+}

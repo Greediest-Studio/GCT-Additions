@@ -121,6 +121,120 @@ def rift_vine():
     return tile
 
 
+def pixel_line(tile, points, color):
+    """Rasterize connected one-pixel strokes without smoothing."""
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        dx, dy = abs(x1 - x0), -abs(y1 - y0)
+        sx, sy = (1 if x0 < x1 else -1), (1 if y0 < y1 else -1)
+        error = dx + dy
+        while True:
+            tile.putpixel((x0 % 16, y0 % 16), color)
+            if x0 == x1 and y0 == y1:
+                break
+            double_error = error * 2
+            if double_error >= dy:
+                error += dy
+                x0 += sx
+            if double_error <= dx:
+                error += dx
+                y0 += sy
+
+
+def masonry_tiles(prefix, warped):
+    """Paint distinct cut stone, weathering, carvings and pillar ends."""
+    palette = (((45, 36, 47), (55, 43, 54), (65, 50, 62), (76, 59, 71), (89, 70, 82), (104, 83, 94))
+               if warped else ((43, 49, 58), (52, 58, 68), (65, 70, 80), (77, 82, 92), (91, 96, 104), (108, 111, 119)))
+    grout = (27, 21, 31) if warped else (27, 32, 41)
+    shadow = (42, 30, 43) if warped else (42, 47, 58)
+    highlight = (118, 90, 108) if warped else (125, 129, 137)
+    rng = random.Random(55217 if warped else 55319)
+    brick = Image.new("RGB", (16, 16))
+    course_height = 8 if warped else 4
+    brick_tones = [[rng.randrange(2, 5) for _ in range(2)] for _ in range(16 // course_height)]
+    for y in range(16):
+        row, local_y = divmod(y, course_height)
+        offset = (2 if row % 2 else 6) if warped else (4 if row % 2 else 0)
+        for x in range(16):
+            local_x = (x - offset) % 8
+            tone = brick_tones[row][((x - offset) % 16) // 8]
+            tone += rng.choices((-1, 0, 1), (2, 8, 2))[0]
+            if local_y == course_height - 1 or local_x == 7:
+                color = grout
+            elif local_y == 0 or local_x == 0:
+                color = pick(palette, tone + 1)
+            elif local_y == course_height - 2 or local_x == 6:
+                color = pick(palette, tone - 1)
+            else:
+                color = pick(palette, tone)
+            brick.putpixel((x, y), color)
+    if warped:
+        pixel_line(brick, ((3, 4), (4, 4), (5, 5)), shadow)
+        pixel_line(brick, ((11, 11), (12, 11), (13, 12)), highlight)
+    else:
+        for stroke in (((1, 2), (4, 2)), ((9, 6), (12, 6)), ((5, 10), (7, 10)), ((10, 14), (14, 14))):
+            pixel_line(brick, stroke, pick(palette, 2))
+
+    cracked = brick.copy()
+    for stroke in (((3, 0), (3, 2), (5, 3), (4, 5), (6, 7)),
+                   ((11, 8), (10, 10), (12, 12), (11, 14), (11, 15)),
+                   ((0, 11), (2, 10), (4, 11)), ((10, 10), (8, 11), (8, 12))):
+        pixel_line(cracked, tuple((x + 1, y) for x, y in stroke), pick(palette, 4))
+        pixel_line(cracked, stroke, grout)
+
+    mossy = brick.copy()
+    moss_colors = (((43, 45, 37), (58, 61, 44), (74, 76, 50), (91, 91, 61))
+                   if warped else ((38, 48, 47), (49, 65, 58), (63, 81, 65), (81, 96, 75)))
+    patches = ((2, 2, 3), (12, 6, 3), (4, 11, 3), (11, 14, 2))
+    for y in range(16):
+        for x in range(16):
+            distance = min(abs(x - cx) + abs(y - cy) - radius for cx, cy, radius in patches)
+            if distance <= 0 and rng.randrange(5) > 0:
+                mossy.putpixel((x, y), moss_colors[rng.randrange(4)])
+    for stroke in (((1, 2), (2, 3), (2, 5), (3, 6)), ((12, 4), (11, 5), (12, 7), (10, 8)),
+                   ((3, 10), (4, 11), (4, 13), (5, 14))):
+        pixel_line(mossy, stroke, moss_colors[2])
+
+    chiseled = mottled(palette, 55621 if warped else 55631)
+    for inset in (0, 2, 4):
+        pixel_line(chiseled, ((inset, inset), (15 - inset, inset), (15 - inset, 15 - inset),
+                             (inset, 15 - inset), (inset, inset)), grout)
+        if inset < 4:
+            pixel_line(chiseled, ((inset + 1, 14 - inset), (inset + 1, inset + 1),
+                                 (14 - inset, inset + 1)), highlight)
+    rune = (((6, 6), (9, 6), (9, 9), (7, 9), (7, 8), (8, 8)) if warped else
+            ((6, 6), (9, 6), (9, 9), (6, 9), (6, 8), (8, 8)))
+    pixel_line(chiseled, rune, highlight)
+    chiseled.putpixel((6, 10), grout)
+
+    pillar_side = mottled(palette, 55781 if warped else 55791)
+    for x in range(16):
+        for y in range(16):
+            if x in (0, 3, 8, 11):
+                pillar_side.putpixel((x, y), grout)
+            elif x in (1, 4, 9, 12):
+                pillar_side.putpixel((x, y), highlight if y % 4 else pick(palette, 4))
+            elif x in (2, 7, 10, 15):
+                pillar_side.putpixel((x, y), shadow)
+            if y in (0, 15):
+                pillar_side.putpixel((x, y), pick(palette, 3 if y == 0 else 1))
+
+    pillar_top = mottled(palette, 55811 if warped else 55831)
+    for inset in (0, 3, 6):
+        pixel_line(pillar_top, ((inset, inset), (15 - inset, inset), (15 - inset, 15 - inset),
+                               (inset, 15 - inset), (inset, inset)), grout)
+        if inset < 6:
+            pixel_line(pillar_top, ((inset + 1, 14 - inset), (inset + 1, inset + 1),
+                                   (14 - inset, inset + 1)), highlight)
+    return {
+        f"{prefix}_bricks": brick,
+        f"cracked_{prefix}_bricks": cracked,
+        f"mossy_{prefix}_bricks": mossy,
+        f"chiseled_{prefix}_bricks": chiseled,
+        f"{prefix}_brick_pillar_side": pillar_side,
+        f"{prefix}_brick_pillar_top": pillar_top,
+    }
+
+
 def main():
     bog, bog_side = bog_tiles()
     tiles = {
@@ -132,6 +246,8 @@ def main():
         "warped_flesh_bloom": flesh_bloom(),
         "warped_rift_vine": rift_vine(),
     }
+    tiles.update(masonry_tiles("warped_stone", True))
+    tiles.update(masonry_tiles("rift_shale", False))
     for name, texture in tiles.items():
         texture.save(ASSETS / f"{name}.png")
 

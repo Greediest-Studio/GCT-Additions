@@ -1,0 +1,15 @@
+{
+    "ingredients":  [
+                        {
+                            "item":  "gct_additions:rift_shale_bricks"
+                        },
+                        {
+                            "item":  "gct_additions:warped_bog_fungus"
+                        }
+                    ],
+    "result":  {
+                   "count":  1,
+                   "item":  "gct_additions:mossy_rift_shale_bricks"
+               },
+    "type":  "minecraft:crafting_shapeless"
+}

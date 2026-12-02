@@ -7,6 +7,7 @@ import com.shiver.gct_additions.common.blocks.BlockOrderCobblestone;
 import com.shiver.gct_additions.common.blocks.BlockOrderStone;
 import com.shiver.gct_additions.common.blocks.BlockOrderStoneBrick;
 import com.shiver.gct_additions.common.blocks.BlockOrderStoneBrickCrashed;
+import com.shiver.gct_additions.common.blocks.WarpedRuinMasonry;
 import com.shiver.gct_additions.misc.registry.GctAdditionsAddonItems;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
@@ -17,6 +18,7 @@ public final class GctAdditionsRecipes {
     }
 
     public static void registerSmelting() {
+        WarpedRuinMasonry.registerSmelting();
         GameRegistry.addSmelting(new ItemStack(BlockAlfSand.block), new ItemStack(Blocks.GLASS), 0.1F);
         GameRegistry.addSmelting(new ItemStack(BlockManaCobbleStone.block), new ItemStack(BlockManaStone.block), 0.0F);
         GameRegistry.addSmelting(new ItemStack(BlockOrderCobblestone.block), new ItemStack(BlockOrderStone.block), 1.0F);

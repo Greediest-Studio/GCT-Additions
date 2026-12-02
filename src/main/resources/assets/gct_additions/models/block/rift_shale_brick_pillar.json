@@ -1,0 +1,7 @@
+{
+  "parent": "block/cube_column",
+  "textures": {
+    "end": "gct_additions:blocks/rift_shale_brick_pillar_top",
+    "side": "gct_additions:blocks/rift_shale_brick_pillar_side"
+  }
+}

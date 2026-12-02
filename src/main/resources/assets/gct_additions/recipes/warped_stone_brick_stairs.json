@@ -1,0 +1,17 @@
+{
+    "key":  {
+                "B":  {
+                          "item":  "gct_additions:warped_stone_bricks"
+                      }
+            },
+    "pattern":  [
+                    "B  ",
+                    "BB ",
+                    "BBB"
+                ],
+    "result":  {
+                   "count":  4,
+                   "item":  "gct_additions:warped_stone_brick_stairs"
+               },
+    "type":  "minecraft:crafting_shaped"
+}

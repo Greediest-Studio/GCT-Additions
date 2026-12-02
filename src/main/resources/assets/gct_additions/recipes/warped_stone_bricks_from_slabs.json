@@ -1,0 +1,17 @@
+{
+    "ingredients":  [
+                        {
+                            "item":  "gct_additions:warped_stone_brick_slab",
+                            "data":  0
+                        },
+                        {
+                            "item":  "gct_additions:warped_stone_brick_slab",
+                            "data":  0
+                        }
+                    ],
+    "result":  {
+                   "count":  1,
+                   "item":  "gct_additions:warped_stone_bricks"
+               },
+    "type":  "minecraft:crafting_shapeless"
+}

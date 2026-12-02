@@ -1,0 +1,16 @@
+{
+    "key":  {
+                "B":  {
+                          "item":  "gct_additions:rift_shale_bricks"
+                      }
+            },
+    "pattern":  [
+                    "BBB"
+                ],
+    "result":  {
+                   "count":  6,
+                   "item":  "gct_additions:rift_shale_brick_slab",
+                   "data":  0
+               },
+    "type":  "minecraft:crafting_shaped"
+}

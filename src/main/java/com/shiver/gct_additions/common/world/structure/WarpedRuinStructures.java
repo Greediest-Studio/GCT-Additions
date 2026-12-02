@@ -1,7 +1,10 @@
 package com.shiver.gct_additions.common.world.structure;
 
+import com.google.common.base.Optional;
 import com.shiver.gct_additions.Tags;
 import com.shiver.gct_additions.common.blocks.BlockWarprack;
+import com.shiver.gct_additions.common.blocks.WarpedRuinMasonry;
+import com.shiver.gct_additions.common.blocks.WarpedRuinMasonry.Family;
 import com.shiver.gct_additions.common.world.structure.DeterministicRegionStructure.RegionCandidate;
 import java.io.IOException;
 import java.io.InputStream;
@@ -11,7 +14,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.IntBinaryOperator;
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockStoneBrick;
+import net.minecraft.block.BlockSlab;
+import net.minecraft.block.BlockStairs;
+import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.CompressedStreamTools;
@@ -20,6 +25,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntityChest;
 import net.minecraft.tileentity.TileEntitySign;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
@@ -39,14 +45,15 @@ public final class WarpedRuinStructures {
     private static final ResourceLocation WASTELAND = new ResourceLocation(Tags.MOD_ID, "warped");
     private static final ResourceLocation INCURSION = new ResourceLocation(Tags.MOD_ID, "warped_incursion");
     private static final int VILLAGE_SPACING = 11;
-    private static final int VILLAGE_REACH = 2;
+    private static final int VILLAGE_REACH = 3;
     private static final long VILLAGE_SALT = 72136001L;
     private static final long ARCH_SALT = 72137001L;
     private static final IBlockState AIR = Blocks.AIR.getDefaultState();
-    private static final IBlockState MASONRY = Blocks.STONEBRICK.getDefaultState();
-    private static final IBlockState CRACKED = MASONRY.withProperty(BlockStoneBrick.VARIANT, BlockStoneBrick.EnumType.CRACKED);
-    private static final IBlockState MOTTLED = MASONRY.withProperty(BlockStoneBrick.VARIANT, BlockStoneBrick.EnumType.MOSSY);
-    private static final IBlockState CHISELED = MASONRY.withProperty(BlockStoneBrick.VARIANT, BlockStoneBrick.EnumType.CHISELED);
+    private static final IBlockState MASONRY = WarpedRuinMasonry.WARPED.bricks.getDefaultState();
+    private static final IBlockState CRACKED = WarpedRuinMasonry.WARPED.cracked.getDefaultState();
+    private static final IBlockState MOTTLED = WarpedRuinMasonry.WARPED.mossy.getDefaultState();
+    private static final IBlockState CHISELED = WarpedRuinMasonry.WARPED.chiseled.getDefaultState();
+    private static final Family[] MASONRY_FAMILIES = { WarpedRuinMasonry.WARPED, WarpedRuinMasonry.RIFT };
 
     private WarpedRuinStructures() {}
 
@@ -103,7 +110,7 @@ public final class WarpedRuinStructures {
         if (centerY < world.getSeaLevel() + 1 || centerY > 205
                 || (!WASTELAND.equals(centerBiome) && !INCURSION.equals(centerBiome))
                 || StructureSeekAltarStructure.reservesBounds(seed, new StructureBoundingBox(
-                        centerX - 27, 0, centerZ - 24, centerX + 27, 255, centerZ + 24))) {
+                        centerX - 27, 0, centerZ - 32, centerX + 27, 255, centerZ + 32))) {
             return false;
         }
         boolean eroded = INCURSION.equals(centerBiome)
@@ -112,18 +119,22 @@ public final class WarpedRuinStructures {
                 || INCURSION.equals(biome(world, centerX, centerZ + 22))
                 || INCURSION.equals(biome(world, centerX, centerZ - 22));
 
-        List<Plot> plots = new ArrayList<>(4);
-        addPlot(plots, piece, Templates.CHURCH, centerX - 19, centerZ - 4, centerX, centerZ, -5, 0);
-        addPlot(plots, piece, Templates.STORAGE, centerX + 7, centerZ - 7, centerX, centerZ, 6, 0);
-        addPlot(plots, piece, Templates.FARMHOUSE, centerX - 4, centerZ - 16, centerX, centerZ, 0, -7);
-        addPlot(plots, piece, Templates.BLACKSMITH, centerX - 5, centerZ + 7, centerX, centerZ, 0, 6);
-        if (plots.size() < 2) {
+        // A longer main street leaves room for two rows of buildings and short side lanes.
+        List<Plot> plots = new ArrayList<>(6);
+        addPlot(plots, piece, Templates.CHURCH, centerX - 19, centerZ - 14, centerX, centerZ, -5, -10);
+        addPlot(plots, piece, Templates.STORAGE, centerX + 7, centerZ - 17, centerX, centerZ, 6, -10);
+        addPlot(plots, piece, Templates.FARMHOUSE, centerX - 4, centerZ - 31, centerX, centerZ, 0, -22);
+        addPlot(plots, piece, Templates.BLACKSMITH, centerX - 5, centerZ + 20, centerX, centerZ, 0, 19);
+        addPlot(plots, piece, Templates.WEST_HOUSE, centerX - 14, centerZ + 5, centerX, centerZ, -5, 9);
+        addPlot(plots, piece, Templates.EAST_HOUSE, centerX + 7, centerZ + 5, centerX, centerZ, 6, 9);
+        if (plots.size() < 3) {
             return false;
         }
         ResourceLocation loot = eroded ? INCURSION_LOOT : VILLAGE_LOOT;
         path(piece, centerX, centerZ, 0, 0, eroded, seed);
         for (Plot plot : plots) {
-            path(piece, centerX, centerZ, plot.pathX, plot.pathZ, eroded, seed);
+            path(piece, centerX, centerZ, 0, plot.pathZ, eroded, seed);
+            path(piece, centerX, centerZ + plot.pathZ, plot.pathX, 0, eroded, seed);
             stampBuilding(piece, plot, eroded, seed, loot);
         }
         return true;
@@ -144,13 +155,14 @@ public final class WarpedRuinStructures {
             }
         }
         int previous = piece.surface.applyAsInt(centerX, centerZ);
-        int steps = Math.abs(pathX) + Math.abs(pathZ);
-        for (int step = 1; step <= steps; step++) {
-            int height = piece.surface.applyAsInt(centerX + Integer.signum(pathX) * step,
-                    centerZ + Integer.signum(pathZ) * step);
-            if (height < 0 || Math.abs(height - previous) > 1) {
-                return;
-            }
+        for (int step = 1; step <= Math.abs(pathZ); step++) {
+            int height = piece.surface.applyAsInt(centerX, centerZ + Integer.signum(pathZ) * step);
+            if (height < 0 || Math.abs(height - previous) > 1) return;
+            previous = height;
+        }
+        for (int step = 1; step <= Math.abs(pathX); step++) {
+            int height = piece.surface.applyAsInt(centerX + Integer.signum(pathX) * step, centerZ + pathZ);
+            if (height < 0 || Math.abs(height - previous) > 1) return;
             previous = height;
         }
         if (last - first <= 5 && Math.abs(last - previous) <= 1) {
@@ -183,7 +195,8 @@ public final class WarpedRuinStructures {
                     continue;
                 }
                 piece.support(px, y - 1, pz);
-                piece.set(px, y, pz, wear < 7 ? CRACKED : MOTTLED);
+                Family road = side == 0 ? WarpedRuinMasonry.RIFT : WarpedRuinMasonry.WARPED;
+                piece.set(px, y, pz, weathered(road.bricks.getDefaultState(), wear));
             }
         }
     }
@@ -199,9 +212,10 @@ public final class WarpedRuinStructures {
             }
             IBlockState state = block.blockState;
             int wear = variation(seed, x, y, z);
-            if (state == MASONRY) {
-                state = wear < 3 ? CRACKED : wear < 6 ? MOTTLED : MASONRY;
+            if (state == MASONRY && block.pos.getY() == 0) {
+                state = WarpedRuinMasonry.RIFT.bricks.getDefaultState();
             }
+            state = weathered(state, wear);
             if (block.pos.getY() == 0 && state.getMaterial().blocksMovement()) {
                 piece.support(x, y - 1, z);
             }
@@ -261,7 +275,7 @@ public final class WarpedRuinStructures {
         int signY = piece.surface.applyAsInt(signX, signZ);
         if (signY >= 0 && piece.state(signX, signY, signZ).getMaterial().blocksMovement()
                 && piece.state(signX, signY + 1, signZ) == AIR) {
-            piece.set(signX, signY, signZ, CHISELED);
+            piece.set(signX, signY, signZ, WarpedRuinMasonry.RIFT.chiseled.getDefaultState());
             BlockPos inscription = new BlockPos(signX, signY + 1, signZ);
             piece.set(signX, signY + 1, signZ, Blocks.STANDING_SIGN.getDefaultState());
             piece.tiles.put(inscription, ARCH_INSCRIPTION);
@@ -272,8 +286,28 @@ public final class WarpedRuinStructures {
         int px = eastWest ? x + offset : x;
         int pz = eastWest ? z : z + offset;
         if (!piece.state(px, y, pz).getMaterial().isLiquid()) {
-            piece.set(px, y, pz, variation(seed, px, y, pz) < 5 ? CRACKED : BlockWarprack.block.getDefaultState());
+            IBlockState state;
+            if (Math.abs(offset) == 4) {
+                state = WarpedRuinMasonry.RIFT.pillar.getDefaultState();
+            } else if (Math.abs(offset) == 3) {
+                EnumFacing inward = eastWest ? (offset < 0 ? EnumFacing.EAST : EnumFacing.WEST)
+                        : (offset < 0 ? EnumFacing.SOUTH : EnumFacing.NORTH);
+                state = WarpedRuinMasonry.WARPED.stairs.getDefaultState()
+                        .withProperty(BlockStairs.FACING, inward).withProperty(BlockStairs.HALF, BlockStairs.EnumHalf.TOP);
+            } else {
+                state = weathered(MASONRY, variation(seed, px, y, pz));
+            }
+            piece.set(px, y, pz, state);
         }
+    }
+
+    private static IBlockState weathered(IBlockState state, int wear) {
+        for (Family family : MASONRY_FAMILIES) {
+            if (state.getBlock() == family.bricks) {
+                return (wear < 3 ? family.cracked : wear < 6 ? family.mossy : family.bricks).getDefaultState();
+            }
+        }
+        return state;
     }
 
     private static int variation(long seed, int x, int y, int z) {
@@ -288,9 +322,11 @@ public final class WarpedRuinStructures {
     }
 
     private static final class Templates {
-        private static final Building CHURCH = new Building(GctAdditionsStructureTemplates.CHURCH, Rotation.NONE, 8, 2);
+        private static final Building CHURCH = new Building(GctAdditionsStructureTemplates.CHURCH, Rotation.CLOCKWISE_180, 8, 2);
         private static final Building STORAGE = new Building(GctAdditionsStructureTemplates.STORAGE, Rotation.NONE, 9, 7);
         private static final Building FARMHOUSE = new Building(GctAdditionsStructureTemplates.FARMHOUSE, Rotation.CLOCKWISE_90, 4, 4);
+        private static final Building WEST_HOUSE = new Building(GctAdditionsStructureTemplates.FARMHOUSE, Rotation.NONE, 4, 4);
+        private static final Building EAST_HOUSE = new Building(GctAdditionsStructureTemplates.FARMHOUSE, Rotation.CLOCKWISE_180, 4, 4);
         private static final Building BLACKSMITH = new Building(GctAdditionsStructureTemplates.BLACKSMITH, Rotation.CLOCKWISE_180, 8, 7);
     }
 
@@ -337,39 +373,65 @@ public final class WarpedRuinStructures {
 
     private static IBlockState ruinedState(NBTTagCompound state) {
         ResourceLocation id = new ResourceLocation(state.getString("Name"));
+        String path = id.getPath();
+        NBTTagCompound properties = state.getCompoundTag("Properties");
+        // Translate masonry before resolving optional-mod blocks so absent dependencies
+        // still produce the dimension's own building palette.
+        if (path.contains("stairs")) {
+            return withProperties(WarpedRuinMasonry.RIFT.stairs.getDefaultState(), properties);
+        }
+        if (path.contains("slab")) {
+            Block slab = path.contains("double") ? WarpedRuinMasonry.RIFT.doubleSlab : WarpedRuinMasonry.RIFT.slab;
+            IBlockState result = slab.getDefaultState();
+            if (slab == WarpedRuinMasonry.RIFT.slab && "top".equals(properties.getString("half"))) {
+                result = result.withProperty(BlockSlab.HALF, BlockSlab.EnumBlockHalf.TOP);
+            }
+            return result;
+        }
+        if (path.endsWith("_wall") || path.contains("fence") && !path.contains("gate")) {
+            return WarpedRuinMasonry.RIFT.wall.getDefaultState();
+        }
+        if (path.contains("pillar") || path.equals("quartz_block") && "lines".equals(properties.getString("variant"))) {
+            return withProperties(WarpedRuinMasonry.WARPED.pillar.getDefaultState(), properties);
+        }
+        if (path.contains("chiseled") || "chiseled".equals(properties.getString("variant"))) {
+            return CHISELED;
+        }
+        if (path.contains("cracked") || "cracked".equals(properties.getString("variant"))) {
+            return CRACKED;
+        }
+        if (path.contains("mossy") || "mossy".equals(properties.getString("variant"))) {
+            return MOTTLED;
+        }
+        if (path.equals("cobblestone") || path.equals("stone") || path.equals("omotholstone")) {
+            return WarpedRuinMasonry.RIFT.bricks.getDefaultState();
+        }
+        if (path.contains("brick") || path.equals("quartz_block") || path.equals("sandstone")
+                || path.equals("red_sandstone") || path.equals("stonebrick")) {
+            return MASONRY;
+        }
         if ("minecraft".equals(id.getNamespace())) {
             Block block = Block.REGISTRY.getObject(id);
             return block.hasTileEntity(block.getDefaultState()) ? AIR : NBTUtil.readBlockState(state);
-        }
-        String path = id.getPath();
-        if (path.contains("stairs") || path.contains("slab") || path.contains("fence")) {
-            NBTTagCompound replacement = state.copy();
-            if (path.contains("stairs")) {
-                replacement.setString("Name", "minecraft:stone_brick_stairs");
-            } else if (path.contains("slab")) {
-                replacement.setString("Name", "minecraft:stone_slab");
-                replacement.getCompoundTag("Properties").setString("variant", "stone_brick");
-            } else {
-                replacement.setString("Name", "minecraft:nether_brick_fence");
-            }
-            return NBTUtil.readBlockState(replacement);
-        }
-        if (path.contains("pillar") || path.contains("chiseled")) {
-            return CHISELED;
-        }
-        if (path.contains("cracked")) {
-            return CRACKED;
-        }
-        if (path.equals("omotholstone")) {
-            return BlockWarprack.block.getDefaultState();
-        }
-        if (path.equals("ethaxiumbrick")) {
-            return MASONRY;
         }
         if (path.equals("crate")) {
             return Blocks.PLANKS.getDefaultState();
         }
         return AIR;
+    }
+
+    private static IBlockState withProperties(IBlockState target, NBTTagCompound properties) {
+        for (IProperty<?> property : target.getPropertyKeys()) {
+            if (properties.hasKey(property.getName(), 8)) {
+                target = withProperty(target, property, properties.getString(property.getName()));
+            }
+        }
+        return target;
+    }
+
+    private static <T extends Comparable<T>> IBlockState withProperty(IBlockState target, IProperty<T> property, String value) {
+        Optional<T> parsed = property.parseValue(value);
+        return parsed.isPresent() ? target.withProperty(property, parsed.get()) : target;
     }
 
     private static final class Plot {

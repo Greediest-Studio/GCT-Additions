@@ -8,6 +8,7 @@ import com.shiver.gct_additions.common.blocks.GctAdditionsBlocks;
 import com.shiver.gct_additions.common.blocks.MachineBlock;
 import com.shiver.gct_additions.common.blocks.StarlandStone;
 import com.shiver.gct_additions.common.blocks.WarpedRuinBlocks;
+import com.shiver.gct_additions.common.blocks.WarpedRuinMasonry;
 import com.shiver.gct_additions.client.GctAdditionsModels;
 import com.shiver.gct_additions.misc.GctAdditionsCreativeTab;
 import com.shiver.gct_additions.common.world.dimension.GctAdditionsDimensions;
@@ -52,6 +53,7 @@ public final class GctAdditionsContent {
                 ENDER_FORGE);
         DarkerRealmPlants.registerBlocks(event);
         WarpedRuinBlocks.registerBlocks(event);
+        WarpedRuinMasonry.registerBlocks(event);
     }
 
     public static void registerItems(RegistryEvent.Register<Item> event) {
@@ -70,6 +72,7 @@ public final class GctAdditionsContent {
                 itemBlock(ENDER_FORGE));
         DarkerRealmPlants.registerItems(event);
         WarpedRuinBlocks.registerItems(event);
+        WarpedRuinMasonry.registerItems(event);
     }
 
     @SideOnly(Side.CLIENT)
@@ -84,6 +87,7 @@ public final class GctAdditionsContent {
         StarlandStone.registerModels();
         DarkerRealmPlants.registerModels();
         WarpedRuinBlocks.registerModels();
+        WarpedRuinMasonry.registerModels();
 
         GctAdditionsModels.block(ATOMIC_VIBRATOR);
         GctAdditionsModels.block(ATOMIC_DECAYER);

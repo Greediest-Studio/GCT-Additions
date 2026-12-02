@@ -1,0 +1,17 @@
+{
+    "key":  {
+                "S":  {
+                          "item":  "gct_additions:warped_stone_brick_slab",
+                          "data":  0
+                      }
+            },
+    "pattern":  [
+                    "S",
+                    "S"
+                ],
+    "result":  {
+                   "count":  1,
+                   "item":  "gct_additions:chiseled_warped_stone_bricks"
+               },
+    "type":  "minecraft:crafting_shaped"
+}
