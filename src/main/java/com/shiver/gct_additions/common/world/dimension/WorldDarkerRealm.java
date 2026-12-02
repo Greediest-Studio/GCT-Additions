@@ -9,8 +9,8 @@ import javax.annotation.Nullable;
 import com.shiver.gct_additions.common.blocks.BlockDenseDarkstone;
 import com.shiver.gct_additions.common.events.TeleporterDirect;
 import com.shiver.gct_additions.common.world.biome.BiomeDarkerRealm;
+import com.shiver.gct_additions.common.world.biome.BiomeDarkerRealmGrove;
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockFalling;
 import net.minecraft.block.BlockPortal;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.IProperty;
@@ -20,7 +20,6 @@ import net.minecraft.block.state.pattern.BlockPattern;
 import net.minecraft.crash.CrashReport;
 import net.minecraft.crash.CrashReportCategory;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Biomes;
@@ -39,34 +38,23 @@ import net.minecraft.util.math.Vec3i;
 import net.minecraft.world.DimensionType;
 import net.minecraft.world.Teleporter;
 import net.minecraft.world.World;
-import net.minecraft.world.WorldEntitySpawner;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeCache;
 import net.minecraft.world.biome.BiomeProvider;
 import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.chunk.ChunkPrimer;
 import net.minecraft.world.gen.IChunkGenerator;
-import net.minecraft.world.gen.MapGenBase;
-import net.minecraft.world.gen.MapGenCavesHell;
-import net.minecraft.world.gen.NoiseGeneratorOctaves;
 import net.minecraft.world.gen.layer.GenLayer;
 import net.minecraft.world.gen.layer.GenLayerVoronoiZoom;
 import net.minecraft.world.gen.layer.GenLayerZoom;
 import net.minecraft.world.gen.layer.IntCache;
 import net.minecraftforge.common.DimensionManager;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.ForgeEventFactory;
-import net.minecraftforge.event.terraingen.ChunkGeneratorEvent;
-import net.minecraftforge.event.terraingen.DecorateBiomeEvent;
-import net.minecraftforge.event.terraingen.PopulateChunkEvent;
-import net.minecraftforge.event.terraingen.TerrainGen;
-import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class WorldDarkerRealm {
+  public static final int PORTAL_SOURCE_DIMID = 53;
   public static int DIMID = 54;
 
   public static final boolean NETHER_TYPE = true;
@@ -112,7 +100,12 @@ public class WorldDarkerRealm {
     }
 
     public IChunkGenerator createChunkGenerator() {
-      return new WorldDarkerRealm.ChunkProviderModded(this.world, this.world.getSeed() - WorldDarkerRealm.DIMID);
+      return new DarkerRealmChunkGenerator(this.world, this.world.getSeed() - WorldDarkerRealm.DIMID);
+    }
+
+    @Override
+    public int getActualHeight() {
+      return DarkerRealmChunkGenerator.HEIGHT;
     }
 
     public boolean isSurfaceWorld() {
@@ -161,6 +154,7 @@ public class WorldDarkerRealm {
 
     public boolean makePortal(Entity entityIn) {
       int i = 16;
+      int maxPortalY = this.world.getActualHeight() - 5;
       double d0 = -1.0D;
       int j = MathHelper.floor(entityIn.posX);
       int k = MathHelper.floor(entityIn.posY);
@@ -176,7 +170,7 @@ public class WorldDarkerRealm {
         for (int l2 = l - 16; l2 <= l + 16; l2++) {
           double d2 = l2 + 0.5D - entityIn.posZ;
           int j3;
-          label173: for (j3 = this.world.getActualHeight() - 1; j3 >= 0; j3--) {
+          label173: for (j3 = maxPortalY; j3 >= 0; j3--) {
             if (this.world.isAirBlock((BlockPos)blockpos$mutableblockpos.setPos(j2, j3, l2))) {
               while (j3 > 0 && this.world.isAirBlock((BlockPos)blockpos$mutableblockpos.setPos(j2, j3 - 1, l2)))
                 j3--;
@@ -222,7 +216,7 @@ public class WorldDarkerRealm {
           for (int j6 = l - 16; j6 <= l + 16; j6++) {
             double d4 = j6 + 0.5D - entityIn.posZ;
             int i7;
-            label170: for (i7 = this.world.getActualHeight() - 1; i7 >= 0; i7--) {
+            label170: for (i7 = maxPortalY; i7 >= 0; i7--) {
               if (this.world.isAirBlock((BlockPos)blockpos$mutableblockpos.setPos(l5, i7, j6))) {
                 while (i7 > 0 && this.world.isAirBlock((BlockPos)blockpos$mutableblockpos.setPos(l5, i7 - 1, j6)))
                   i7--;
@@ -380,7 +374,8 @@ public class WorldDarkerRealm {
         entityIn.motionZ = d3 * f2 + d4 * f1;
         entityIn
           .rotationYaw = rotationYaw - (this.teleportDirection.getOpposite().getHorizontalIndex() * 90) + (blockpattern$patternhelper.getForwards().getHorizontalIndex() * 90);
-        BlockPos safePos = TeleporterDirect.findSafeTeleportPos(this.world, new BlockPos(d5, d6, d7));
+        double safeY = Math.min(d6, this.world.getActualHeight() - 3);
+        BlockPos safePos = TeleporterDirect.findSafeTeleportPos(this.world, new BlockPos(d5, safeY, d7));
         d5 = safePos.getX() + 0.5D;
         d6 = safePos.getY();
         d7 = safePos.getZ() + 0.5D;
@@ -409,6 +404,9 @@ public class WorldDarkerRealm {
     public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {}
 
     public void portalSpawn(World worldIn, BlockPos pos) {
+      if (worldIn.provider.getDimension() != PORTAL_SOURCE_DIMID) {
+        return;
+      }
       Size portalsize = new Size(worldIn, pos, EnumFacing.Axis.X);
       if (portalsize.isValid() && portalsize.portalBlockCount == 0) {
         portalsize.placePortalBlocks();
@@ -494,22 +492,36 @@ public class WorldDarkerRealm {
             .nextFloat() * 0.4F + 0.8F, false);
     }
 
+    @Override
     public void onEntityCollision(World worldIn, BlockPos pos, IBlockState state, Entity entityIn) {
-      if (!worldIn.isRemote && !entityIn.isRiding() && !entityIn.isBeingRidden() && entityIn instanceof EntityPlayerMP) {
-        EntityPlayerMP thePlayer = (EntityPlayerMP)entityIn;
-        if (thePlayer.timeUntilPortal > 0) {
-          thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
-        } else if (thePlayer.dimension != WorldDarkerRealm.DIMID) {
-          thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
-          PlayerDimensionTransferHelper.transfer(thePlayer, WorldDarkerRealm.DIMID, getTeleporterForDimension((Entity)thePlayer, pos, WorldDarkerRealm.DIMID));
-        } else {
-          thePlayer.timeUntilPortal = thePlayer.getPortalCooldown();
-          PlayerDimensionTransferHelper.transfer(thePlayer, 0, getTeleporterForDimension((Entity)thePlayer, pos, 0));
+      if (worldIn.isRemote || entityIn.isRiding() || entityIn.isBeingRidden() || !(entityIn instanceof EntityPlayerMP)) {
+        return;
+      }
+      int source = worldIn.provider.getDimension();
+      int destination;
+      if (source == PORTAL_SOURCE_DIMID) {
+        destination = DIMID;
+      } else if (source == DIMID) {
+        destination = PORTAL_SOURCE_DIMID;
+      } else {
+        return;
+      }
+
+      EntityPlayerMP player = (EntityPlayerMP) entityIn;
+      if (player.timeUntilPortal > 0) {
+        player.timeUntilPortal = player.getPortalCooldown();
+        return;
+      }
+      if (DimensionManager.isDimensionRegistered(destination)) {
+        WorldServer targetWorld = player.server.getWorld(destination);
+        if (targetWorld != null) {
+          player.timeUntilPortal = player.getPortalCooldown();
+          PlayerDimensionTransferHelper.transfer(player, destination, getTeleporter(player, pos, targetWorld));
         }
       }
     }
 
-    private WorldDarkerRealm.TeleporterDimensionMod getTeleporterForDimension(Entity entity, BlockPos pos, int dimid) {
+    private WorldDarkerRealm.TeleporterDimensionMod getTeleporter(Entity entity, BlockPos pos, WorldServer targetWorld) {
       BlockPattern.PatternHelper bph = WorldDarkerRealm.portal.createPatternHelper(entity.world, new BlockPos((Vec3i)pos));
       double d0 = (bph.getForwards().getAxis() == EnumFacing.Axis.X) ? bph.getFrontTopLeft().getZ() : bph.getFrontTopLeft().getX();
       double d1 = (bph.getForwards().getAxis() == EnumFacing.Axis.X) ? entity.posZ : entity.posX;
@@ -517,7 +529,7 @@ public class WorldDarkerRealm {
             .getWidth()));
       double d2 = MathHelper.pct(entity.posY - 1.0D, bph.getFrontTopLeft().getY(), (bph
           .getFrontTopLeft().getY() - bph.getHeight()));
-      return WorldDarkerRealm.TeleporterDimensionMod.getForWorld(entity.getServer().getWorld(dimid), new Vec3d(d1, d2, 0.0D), bph.getForwards());
+      return WorldDarkerRealm.TeleporterDimensionMod.getForWorld(targetWorld, new Vec3d(d1, d2, 0.0D), bph.getForwards());
     }
 
     public static class Size {
@@ -635,302 +647,7 @@ public class WorldDarkerRealm {
     }
   }
 
-  public static class ChunkProviderModded implements IChunkGenerator {
-    private static final IBlockState STONE = BlockDenseDarkstone.block.getDefaultState();
-
-    private static final IBlockState STONE2 = BlockDenseDarkstone.block.getDefaultState();
-
-    private static final IBlockState STONE3 = BlockDenseDarkstone.block.getDefaultState();
-
-    private static final IBlockState FLUID = Blocks.FLOWING_WATER.getDefaultState();
-
-    private static final IBlockState AIR = Blocks.AIR.getDefaultState();
-
-    private static final IBlockState BEDROCK = Blocks.BEDROCK.getDefaultState();
-
-    private static final int SEALEVEL = 63;
-
-    private final World world;
-
-    private final Random random;
-
-    private final NoiseGeneratorOctaves lperlinNoise1;
-
-    private final NoiseGeneratorOctaves lperlinNoise2;
-
-    private final NoiseGeneratorOctaves perlinNoise1;
-
-    private final NoiseGeneratorOctaves secondaryStoneNoiseGen;
-
-    private final NoiseGeneratorOctaves depthNoiseGen;
-
-    private final NoiseGeneratorOctaves depthNoise;
-
-    private final MapGenBase genNetherCaves;
-
-    private double[] stoneNoise3 = new double[256];
-
-    private double[] stoneNoise2 = new double[256];
-
-    private double[] depthBuffer = new double[256];
-
-    private double[] buffer;
-
-    private double[] pnr;
-
-    private double[] ar;
-
-    private double[] br;
-
-    private double[] dr;
-
-    double[] unused;
-
-    public ChunkProviderModded(World worldIn, long seed) {
-      worldIn.setSeaLevel(63);
-      this.world = worldIn;
-      this.random = new Random(seed);
-      this.lperlinNoise1 = new NoiseGeneratorOctaves(this.random, 16);
-      this.lperlinNoise2 = new NoiseGeneratorOctaves(this.random, 16);
-      this.perlinNoise1 = new NoiseGeneratorOctaves(this.random, 8);
-      this.secondaryStoneNoiseGen = new NoiseGeneratorOctaves(this.random, 4);
-      this.depthNoiseGen = new NoiseGeneratorOctaves(this.random, 4);
-      this.depthNoise = new NoiseGeneratorOctaves(this.random, 16);
-      this.genNetherCaves = (MapGenBase)new MapGenCavesHell();
-    }
-
-    public Chunk generateChunk(int x, int z) {
-      this.random.setSeed(x * 347539041L + z * 535358712L);
-      ChunkPrimer chunkprimer = new ChunkPrimer();
-      prepareHeights(x, z, chunkprimer);
-      buildSurfaces(x, z, chunkprimer);
-      this.genNetherCaves.generate(this.world, x, z, chunkprimer);
-      Chunk chunk = new Chunk(this.world, chunkprimer, x, z);
-      Biome[] abiome = this.world.getBiomeProvider().getBiomes((Biome[])null, x * 16, z * 16, 16, 16);
-      byte[] abyte = chunk.getBiomeArray();
-      for (int i = 0; i < abyte.length; i++)
-        abyte[i] = (byte)Biome.getIdForBiome(abiome[i]);
-      chunk.resetRelightChecks();
-      return chunk;
-    }
-
-    public void populate(int x, int z) {
-      this.random.setSeed(this.world.getSeed());
-      long populateSaltX = this.random.nextLong() / 2L * 2L + 1L;
-      long populateSaltZ = this.random.nextLong() / 2L * 2L + 1L;
-      this.random.setSeed((x * populateSaltX + z * populateSaltZ) ^ this.world.getSeed());
-      BlockFalling.fallInstantly = true;
-      ForgeEventFactory.onChunkPopulate(true, this, this.world, this.random, x, z, false);
-      int i = x * 16;
-      int j = z * 16;
-      BlockPos blockpos = new BlockPos(i, 0, j);
-      Biome biome = this.world.getBiome(blockpos.add(16, 0, 16));
-      ChunkPos chunkpos = new ChunkPos(x, z);
-      MinecraftForge.EVENT_BUS
-        .post((Event)new DecorateBiomeEvent.Pre(this.world, this.random, blockpos));
-      biome.decorate(this.world, this.random, new BlockPos(i, 0, j));
-      MinecraftForge.EVENT_BUS
-        .post((Event)new DecorateBiomeEvent.Post(this.world, this.random, blockpos));
-      if (TerrainGen.populate(this, this.world, this.random, x, z, false, PopulateChunkEvent.Populate.EventType.ANIMALS))
-        WorldEntitySpawner.performWorldGenSpawning(this.world, biome, i + 8, j + 8, 16, 16, this.random);
-      ForgeEventFactory.onChunkPopulate(false, this, this.world, this.random, x, z, false);
-      BlockFalling.fallInstantly = false;
-    }
-
-    public List<Biome.SpawnListEntry> getPossibleCreatures(EnumCreatureType creatureType, BlockPos pos) {
-      return this.world.getBiome(pos).getSpawnableList(creatureType);
-    }
-
-    public void recreateStructures(Chunk chunkIn, int x, int z) {}
-
-    public boolean isInsideStructure(World worldIn, String structureName, BlockPos pos) {
-      return false;
-    }
-
-    public BlockPos getNearestStructurePos(World worldIn, String structureName, BlockPos position, boolean findUnexplored) {
-      return null;
-    }
-
-    public boolean generateStructures(Chunk chunkIn, int x, int z) {
-      return false;
-    }
-
-    public void prepareHeights(int p_185936_1_, int p_185936_2_, ChunkPrimer primer) {
-      int i = 4;
-      int j = this.world.getSeaLevel() / 2 + 1;
-      int k = 5;
-      int l = 17;
-      int i1 = 5;
-      this.buffer = getHeights(this.buffer, p_185936_1_ * 4, 0, p_185936_2_ * 4, 5, 17, 5);
-      for (int j1 = 0; j1 < 4; j1++) {
-        for (int k1 = 0; k1 < 4; k1++) {
-          for (int l1 = 0; l1 < 16; l1++) {
-            double d0 = 0.125D;
-            double d1 = this.buffer[((j1 + 0) * 5 + k1 + 0) * 17 + l1 + 0];
-            double d2 = this.buffer[((j1 + 0) * 5 + k1 + 1) * 17 + l1 + 0];
-            double d3 = this.buffer[((j1 + 1) * 5 + k1 + 0) * 17 + l1 + 0];
-            double d4 = this.buffer[((j1 + 1) * 5 + k1 + 1) * 17 + l1 + 0];
-            double d5 = (this.buffer[((j1 + 0) * 5 + k1 + 0) * 17 + l1 + 1] - d1) * 0.125D;
-            double d6 = (this.buffer[((j1 + 0) * 5 + k1 + 1) * 17 + l1 + 1] - d2) * 0.125D;
-            double d7 = (this.buffer[((j1 + 1) * 5 + k1 + 0) * 17 + l1 + 1] - d3) * 0.125D;
-            double d8 = (this.buffer[((j1 + 1) * 5 + k1 + 1) * 17 + l1 + 1] - d4) * 0.125D;
-            for (int i2 = 0; i2 < 8; i2++) {
-              double d9 = 0.25D;
-              double d10 = d1;
-              double d11 = d2;
-              double d12 = (d3 - d1) * 0.25D;
-              double d13 = (d4 - d2) * 0.25D;
-              for (int j2 = 0; j2 < 4; j2++) {
-                double d14 = 0.25D;
-                double d15 = d10;
-                double d16 = (d11 - d10) * 0.25D;
-                for (int k2 = 0; k2 < 4; k2++) {
-                  IBlockState iblockstate = AIR;
-                  if (l1 * 8 + i2 < j)
-                    iblockstate = FLUID;
-                  if (d15 > 0.0D)
-                    iblockstate = STONE;
-                  int l2 = j2 + j1 * 4;
-                  int i3 = i2 + l1 * 8;
-                  int j3 = k2 + k1 * 4;
-                  primer.setBlockState(l2, i3, j3, iblockstate);
-                  d15 += d16;
-                }
-                d10 += d12;
-                d11 += d13;
-              }
-              d1 += d5;
-              d2 += d6;
-              d3 += d7;
-              d4 += d8;
-            }
-          }
-        }
-      }
-    }
-
-    private double[] getHeights(double[] p_185938_1_, int p_185938_2_, int p_185938_3_, int p_185938_4_, int p_185938_5_, int p_185938_6_, int p_185938_7_) {
-      if (p_185938_1_ == null)
-        p_185938_1_ = new double[p_185938_5_ * p_185938_6_ * p_185938_7_];
-      ChunkGeneratorEvent.InitNoiseField event = new ChunkGeneratorEvent.InitNoiseField(this, p_185938_1_, p_185938_2_, p_185938_3_, p_185938_4_, p_185938_5_, p_185938_6_, p_185938_7_);
-      MinecraftForge.EVENT_BUS.post((Event)event);
-      if (event.getResult() == Event.Result.DENY)
-        return event.getNoisefield();
-      double d0 = 684.412D;
-      double d1 = 2053.236D;
-      this.dr = this.depthNoise.generateNoiseOctaves(this.dr, p_185938_2_, p_185938_3_, p_185938_4_, p_185938_5_, 1, p_185938_7_, 100.0D, 0.0D, 100.0D);
-      this.pnr = this.perlinNoise1.generateNoiseOctaves(this.pnr, p_185938_2_, p_185938_3_, p_185938_4_, p_185938_5_, p_185938_6_, p_185938_7_, 8.555150000000001D, 34.2206D, 8.555150000000001D);
-      this.ar = this.lperlinNoise1.generateNoiseOctaves(this.ar, p_185938_2_, p_185938_3_, p_185938_4_, p_185938_5_, p_185938_6_, p_185938_7_, 684.412D, 2053.236D, 684.412D);
-      this.br = this.lperlinNoise2.generateNoiseOctaves(this.br, p_185938_2_, p_185938_3_, p_185938_4_, p_185938_5_, p_185938_6_, p_185938_7_, 684.412D, 2053.236D, 684.412D);
-      int i = 0;
-      double[] adouble = new double[p_185938_6_];
-      for (int j = 0; j < p_185938_6_; j++) {
-        adouble[j] = Math.cos(j * Math.PI * 6.0D / p_185938_6_) * 2.0D;
-        double d2 = j;
-        if (j > p_185938_6_ / 2)
-          d2 = (p_185938_6_ - 1 - j);
-        if (d2 < 4.0D) {
-          d2 = 4.0D - d2;
-          adouble[j] = adouble[j] - d2 * d2 * d2 * 10.0D;
-        }
-      }
-      for (int l = 0; l < p_185938_5_; l++) {
-        for (int i1 = 0; i1 < p_185938_7_; i1++) {
-          double d3 = 0.0D;
-          for (int k = 0; k < p_185938_6_; k++) {
-            double d8, d4 = adouble[k];
-            double d5 = this.ar[i] / 512.0D;
-            double d6 = this.br[i] / 512.0D;
-            double d7 = (this.pnr[i] / 10.0D + 1.0D) / 2.0D;
-            if (d7 < 0.0D) {
-              d8 = d5;
-            } else if (d7 > 1.0D) {
-              d8 = d6;
-            } else {
-              d8 = d5 + (d6 - d5) * d7;
-            }
-            d8 -= d4;
-            if (k > p_185938_6_ - 4) {
-              double d9 = ((k - (p_185938_6_ - 4)) / 3.0F);
-              d8 = d8 * (1.0D - d9) + -10.0D * d9;
-            }
-            if (k < 0.0D) {
-              double d10 = (0.0D - k) / 4.0D;
-              d10 = MathHelper.clamp(d10, 0.0D, 1.0D);
-              d8 = d8 * (1.0D - d10) + -10.0D * d10;
-            }
-            p_185938_1_[i] = d8;
-            i++;
-          }
-        }
-      }
-      return p_185938_1_;
-    }
-
-    public void buildSurfaces(int p_185937_1_, int p_185937_2_, ChunkPrimer primer) {
-      if (!ForgeEventFactory.onReplaceBiomeBlocks(this, p_185937_1_, p_185937_2_, primer, this.world))
-        return;
-      int i = this.world.getSeaLevel() + 1;
-      double d0 = 0.03125D;
-      this.stoneNoise2 = this.secondaryStoneNoiseGen.generateNoiseOctaves(this.stoneNoise2, p_185937_1_ * 16, p_185937_2_ * 16, 0, 16, 16, 1, 0.03125D, 0.03125D, 1.0D);
-      this.stoneNoise3 = this.secondaryStoneNoiseGen.generateNoiseOctaves(this.stoneNoise3, p_185937_1_ * 16, 109, p_185937_2_ * 16, 16, 1, 16, 0.03125D, 1.0D, 0.03125D);
-      this.depthBuffer = this.depthNoiseGen.generateNoiseOctaves(this.depthBuffer, p_185937_1_ * 16, p_185937_2_ * 16, 0, 16, 16, 1, 0.0625D, 0.0625D, 0.0625D);
-      for (int j = 0; j < 16; j++) {
-        for (int k = 0; k < 16; k++) {
-          boolean flag = (this.stoneNoise2[j + k * 16] + this.random.nextDouble() * 0.2D > 0.0D);
-          boolean flag1 = (this.stoneNoise3[j + k * 16] + this.random.nextDouble() * 0.2D > 0.0D);
-          int l = (int)(this.depthBuffer[j + k * 16] / 3.0D + 3.0D + this.random.nextDouble() * 0.25D);
-          int i1 = -1;
-          IBlockState iblockstate = STONE;
-          IBlockState iblockstate1 = STONE;
-          for (int j1 = 127; j1 >= 0; j1--) {
-            if (j1 < 127 - this.random.nextInt(5) && j1 > this.random.nextInt(5)) {
-              IBlockState iblockstate2 = primer.getBlockState(k, j1, j);
-              if (iblockstate2.getBlock() != null && iblockstate2.getMaterial() != Material.AIR) {
-                if (iblockstate2.getBlock() == STONE.getBlock())
-                  if (i1 == -1) {
-                    if (l <= 0) {
-                      iblockstate = AIR;
-                      iblockstate1 = STONE;
-                    } else if (j1 >= i - 4 && j1 <= i + 1) {
-                      iblockstate = STONE;
-                      iblockstate1 = STONE;
-                      if (flag1) {
-                        iblockstate = STONE3;
-                        iblockstate1 = STONE;
-                      }
-                      if (flag) {
-                        iblockstate = STONE2;
-                        iblockstate1 = STONE2;
-                      }
-                    }
-                    if (j1 < i && (iblockstate == null || iblockstate.getMaterial() == Material.AIR))
-                      iblockstate = FLUID;
-                    i1 = l;
-                    if (j1 >= i - 1) {
-                      primer.setBlockState(k, j1, j, iblockstate);
-                    } else {
-                      primer.setBlockState(k, j1, j, iblockstate1);
-                    }
-                  } else if (i1 > 0) {
-                    i1--;
-                    primer.setBlockState(k, j1, j, iblockstate1);
-                  }
-              } else {
-                i1 = -1;
-              }
-            } else {
-              primer.setBlockState(k, j1, j, BEDROCK);
-            }
-          }
-        }
-      }
-    }
-  }
-
   public static class GenLayerBiomesCustom extends GenLayer {
-    private Biome[] allowedBiomes = new Biome[] { BiomeDarkerRealm.biome };
-
     public GenLayerBiomesCustom(long seed) {
       super(seed);
     }
@@ -940,7 +657,7 @@ public class WorldDarkerRealm {
       for (int dz = 0; dz < depth; dz++) {
         for (int dx = 0; dx < width; dx++) {
           initChunkSeed((dx + x), (dz + z));
-          dest[dx + dz * width] = Biome.getIdForBiome(this.allowedBiomes[nextInt(this.allowedBiomes.length)]);
+          dest[dx + dz * width] = Biome.getIdForBiome(nextInt(4) == 0 ? BiomeDarkerRealmGrove.biome : BiomeDarkerRealm.biome);
         }
       }
       return dest;
@@ -971,8 +688,6 @@ public class WorldDarkerRealm {
       genLayerZoom = new GenLayerZoom(1001L, (GenLayer)genLayerZoom);
       genLayerZoom = new GenLayerZoom(1002L, (GenLayer)genLayerZoom);
       genLayerZoom = new GenLayerZoom(1003L, (GenLayer)genLayerZoom);
-      genLayerZoom = new GenLayerZoom(1004L, (GenLayer)genLayerZoom);
-      genLayerZoom = new GenLayerZoom(1005L, (GenLayer)genLayerZoom);
       GenLayerVoronoiZoom genLayerVoronoiZoom = new GenLayerVoronoiZoom(10L, (GenLayer)genLayerZoom);
       genLayerZoom.initWorldGenSeed(seed);
       genLayerVoronoiZoom.initWorldGenSeed(seed);

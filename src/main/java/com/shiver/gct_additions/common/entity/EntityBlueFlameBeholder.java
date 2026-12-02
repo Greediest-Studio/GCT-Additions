@@ -7,7 +7,6 @@ import com.shiver.gct_additions.common.events.SanityEvents;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
-import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.IRangedAttackMob;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.EntityAIAttackRanged;
@@ -31,21 +30,13 @@ import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
-import net.minecraft.world.biome.Biome;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
-import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
-import net.minecraftforge.fml.common.registry.EntityRegistry;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 public final class EntityBlueFlameBeholder {
   private static final float MODEL_SCALE = 0.44F;
-
-  public static void init(FMLInitializationEvent event) {
-    Biome[] spawnBiomes = { (Biome)Biome.REGISTRY.getObject(new ResourceLocation("gct_additions:warped")) };
-    EntityRegistry.addSpawn(BlueFlameBeholderEntity.class, 20, 4, 4, EnumCreatureType.MONSTER, spawnBiomes);
-  }
 
   @SideOnly(Side.CLIENT)
   public static void registerRenderers(FMLPreInitializationEvent event) {

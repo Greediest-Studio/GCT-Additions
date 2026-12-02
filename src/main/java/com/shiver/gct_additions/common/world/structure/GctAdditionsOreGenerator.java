@@ -23,10 +23,8 @@ import com.shiver.gct_additions.common.blocks.BlockWitheriumOreEnd;
 import com.shiver.gct_additions.common.blocks.BlockWitheriumOreNether;
 import com.shiver.gct_additions.common.blocks.BlockWitheriumOreOverworld;
 import com.shiver.gct_additions.common.blocks.BlockYogsothothiumOreComplex;
-import com.shiver.gct_additions.common.world.biome.BiomeDarkerRealm;
 import com.shiver.gct_additions.common.world.biome.BiomeManaForest;
 import com.shiver.gct_additions.common.world.biome.BiomeManaForestHill;
-import com.shiver.gct_additions.common.world.biome.BiomeWarped;
 import com.shiver.gct_additions.common.world.dimension.WorldAlfheim;
 import com.shiver.gct_additions.common.world.dimension.WorldDarkerRealm;
 import com.shiver.gct_additions.common.world.dimension.WorldOrderland;
@@ -72,9 +70,6 @@ final class GctAdditionsOreGenerator {
     }
 
     private static void generateWarpedRuin(Random random, int chunkX, int chunkZ, World world) {
-        if (world.getBiome(new BlockPos(chunkX, 128, chunkZ)) != BiomeWarped.biome) {
-            return;
-        }
         generateOre(random, chunkX, chunkZ, world, BlockAzathothiumOreComplex.block, BlockWarprack.block, 3, 2, 0, 60);
         generateOre(random, chunkX, chunkZ, world, BlockNyralathotepiumOreComplex.block, BlockWarprack.block, 3, 2, 0, 60);
         generateOre(random, chunkX, chunkZ, world, BlockShubniggurathiumOreComplex.block, BlockWarprack.block, 3, 2, 0, 60);
@@ -82,12 +77,10 @@ final class GctAdditionsOreGenerator {
     }
 
     private static void generateDarkerRealm(Random random, int chunkX, int chunkZ, World world) {
-        if (world.getBiome(new BlockPos(chunkX, 128, chunkZ)) != BiomeDarkerRealm.biome) {
-            return;
-        }
-        generateOre(random, chunkX, chunkZ, world, BlockDreadiumOre.block, BlockDenseDarkstone.block, 8, 5, 0, 128);
-        generateOre(random, chunkX, chunkZ, world, BlockEthauxiumOre.block, BlockDenseDarkstone.block, 7, 3, 0, 128);
-        generateOre(random, chunkX, chunkZ, world, BlockSaniteOre.block, BlockDenseDarkstone.block, 4, 2, 0, 128);
+        int height = world.getActualHeight();
+        generateOre(random, chunkX, chunkZ, world, BlockDreadiumOre.block, BlockDenseDarkstone.block, 16, 5, 0, height);
+        generateOre(random, chunkX, chunkZ, world, BlockEthauxiumOre.block, BlockDenseDarkstone.block, 14, 3, 0, height);
+        generateOre(random, chunkX, chunkZ, world, BlockSaniteOre.block, BlockDenseDarkstone.block, 8, 2, 0, height);
     }
 
     private static void generateAlfheim(Random random, int chunkX, int chunkZ, World world) {

@@ -71,7 +71,8 @@ public final class EntityDarkerLesserShoggoth {
 
 
   public static void init(FMLInitializationEvent event) {
-    Biome[] spawnBiomes = { (Biome)Biome.REGISTRY.getObject(new ResourceLocation("gct_additions:darkerrealm")) };
+    Biome[] spawnBiomes = { com.shiver.gct_additions.common.world.biome.BiomeDarkerRealm.biome,
+        com.shiver.gct_additions.common.world.biome.BiomeDarkerRealmGrove.biome };
     EntityRegistry.addSpawn(DarkerLesserShoggothEntity.class, 20, 2, 6, EnumCreatureType.MONSTER, spawnBiomes);
   }
 

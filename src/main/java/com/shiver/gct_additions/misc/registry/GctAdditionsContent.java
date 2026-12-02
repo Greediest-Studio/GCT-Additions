@@ -2,10 +2,12 @@ package com.shiver.gct_additions.misc.registry;
 
 import com.shiver.gct_additions.common.blocks.AlfheimCorals;
 import com.shiver.gct_additions.common.blocks.AlfheimPlants;
+import com.shiver.gct_additions.common.blocks.DarkerRealmPlants;
 import com.shiver.gct_additions.common.blocks.GctAdditionsAddonBlocks;
 import com.shiver.gct_additions.common.blocks.GctAdditionsBlocks;
 import com.shiver.gct_additions.common.blocks.MachineBlock;
 import com.shiver.gct_additions.common.blocks.StarlandStone;
+import com.shiver.gct_additions.common.blocks.WarpedRuinBlocks;
 import com.shiver.gct_additions.client.GctAdditionsModels;
 import com.shiver.gct_additions.misc.GctAdditionsCreativeTab;
 import com.shiver.gct_additions.common.world.dimension.GctAdditionsDimensions;
@@ -48,6 +50,8 @@ public final class GctAdditionsContent {
                 ATOMIC_DECAYER,
                 ATOMIC_ACIDOR,
                 ENDER_FORGE);
+        DarkerRealmPlants.registerBlocks(event);
+        WarpedRuinBlocks.registerBlocks(event);
     }
 
     public static void registerItems(RegistryEvent.Register<Item> event) {
@@ -64,6 +68,8 @@ public final class GctAdditionsContent {
                 itemBlock(ATOMIC_DECAYER),
                 itemBlock(ATOMIC_ACIDOR),
                 itemBlock(ENDER_FORGE));
+        DarkerRealmPlants.registerItems(event);
+        WarpedRuinBlocks.registerItems(event);
     }
 
     @SideOnly(Side.CLIENT)
@@ -76,6 +82,8 @@ public final class GctAdditionsContent {
         AlfheimPlants.registerModels();
         AlfheimCorals.registerModels();
         StarlandStone.registerModels();
+        DarkerRealmPlants.registerModels();
+        WarpedRuinBlocks.registerModels();
 
         GctAdditionsModels.block(ATOMIC_VIBRATOR);
         GctAdditionsModels.block(ATOMIC_DECAYER);

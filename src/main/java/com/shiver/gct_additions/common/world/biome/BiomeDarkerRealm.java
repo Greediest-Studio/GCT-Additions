@@ -1,6 +1,7 @@
 package com.shiver.gct_additions.common.world.biome;
 
 import java.util.Random;
+import com.shiver.gct_additions.Tags;
 import com.shiver.gct_additions.common.blocks.BlockDenseDarkstone;
 import net.minecraft.entity.monster.EntityCreeper;
 import net.minecraft.entity.monster.EntityEnderman;
@@ -15,10 +16,15 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class BiomeDarkerRealm extends Biome {
   public static final BiomeDarkerRealm biome = new BiomeDarkerRealm();
+
   public BiomeDarkerRealm() {
-    super((new Biome.BiomeProperties("Darker Realm")).setRainfall(0.0F).setBaseHeight(0.4F).setWaterColor(-16751002).setHeightVariation(0.2F)
-        .setTemperature(0.5F));
-    setRegistryName("darkerrealm");
+    this("darkerrealm", new BiomeProperties("Darker Realm").setRainfall(0.0F).setBaseHeight(0.4F)
+        .setWaterColor(-16751002).setHeightVariation(0.2F).setTemperature(0.5F));
+  }
+
+  protected BiomeDarkerRealm(String id, BiomeProperties properties) {
+    super(properties);
+    setRegistryName(Tags.MOD_ID, id);
     this.topBlock = BlockDenseDarkstone.block.getDefaultState();
     this.fillerBlock = BlockDenseDarkstone.block.getDefaultState();
     this.decorator.treesPerChunk = 0;

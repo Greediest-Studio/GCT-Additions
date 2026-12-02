@@ -1,0 +1,6 @@
+{
+  "parent": "block/cross",
+  "textures": {
+    "cross": "gct_additions:blocks/lantern_mushroom"
+  }
+}

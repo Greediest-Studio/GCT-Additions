@@ -35,4 +35,5 @@ run
 !/tools/zjarugoth_palette.py
 !/tools/beholder_models/
 !/tools/draw_zethur.py
-/tools
+/tools/*
+!/tools/draw_warped_ruin.py

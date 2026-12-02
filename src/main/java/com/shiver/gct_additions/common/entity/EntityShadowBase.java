@@ -1,6 +1,9 @@
 package com.shiver.gct_additions.common.entity;
 
 import com.shiver.gct_additions.Tags;
+import com.shiver.gct_additions.common.compat.AbyssalCraftCompat;
+import com.shiver.gct_additions.common.world.biome.BiomeDarkerRealm;
+import com.shiver.gct_additions.common.world.biome.BiomeDarkerRealmGrove;
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelBox;
 import net.minecraft.client.model.ModelRenderer;
@@ -10,6 +13,7 @@ import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityList;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.SharedMonsterAttributes;
@@ -22,6 +26,7 @@ import net.minecraft.world.biome.Biome;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.registry.EntityRegistry;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -30,8 +35,8 @@ public final class EntityShadowBase {
 
 
   public static void init(FMLInitializationEvent event) {
-    Biome[] spawnBiomes = { (Biome)Biome.REGISTRY.getObject(new ResourceLocation("gct_additions:darkerrealm")) };
-    EntityRegistry.addSpawn(ShadowBaseEntity.class, 10, 1, 1, EnumCreatureType.MONSTER, spawnBiomes);
+    Biome[] spawnBiomes = { BiomeDarkerRealm.biome, BiomeDarkerRealmGrove.biome };
+    EntityRegistry.addSpawn(ShadowBaseEntity.class, 2, 1, 1, EnumCreatureType.MONSTER, spawnBiomes);
   }
 
   @SideOnly(Side.CLIENT)
@@ -45,6 +50,9 @@ public final class EntityShadowBase {
 
   public static class ShadowBaseEntity extends EntityCreature {
     private static final ResourceLocation LOOT_TABLE = new ResourceLocation(Tags.MOD_ID, "entities/shadow_base");
+    private static final double SHADOW_SUMMON_RADIUS = 16.0D;
+    private static final int SHADOW_SUMMON_THRESHOLD = 8;
+    private static final float SHADOW_SUMMON_CHANCE_ON_HIT = 0.2F;
 
     public ShadowBaseEntity(World world) {
       super(world);
@@ -79,11 +87,17 @@ public final class EntityShadowBase {
       return 1.0F;
     }
 
-    public void onDeath(DamageSource source) {
-      super.onDeath(source);
-      if (!this.world.isRemote) {
+    @Override
+    public boolean attackEntityFrom(DamageSource source, float amount) {
+      float healthBefore = getHealth();
+      float absorptionBefore = getAbsorptionAmount();
+      boolean hit = super.attackEntityFrom(source, amount);
+      if (hit && !world.isRemote && isEntityAlive() && source.getTrueSource() != null
+          && (getHealth() < healthBefore || getAbsorptionAmount() < absorptionBefore)
+          && Loader.isModLoaded("abyssalcraft") && rand.nextFloat() < SHADOW_SUMMON_CHANCE_ON_HIT) {
         spawnAbyssalcraftShadow();
       }
+      return hit;
     }
 
     @Override
@@ -99,6 +113,14 @@ public final class EntityShadowBase {
     }
 
     private void spawnAbyssalcraftShadow() {
+      AxisAlignedBB nearby = getEntityBoundingBox().grow(SHADOW_SUMMON_RADIUS);
+      if (this.world.getEntitiesWithinAABB(EntityLivingBase.class, nearby, candidate ->
+          candidate != null && candidate.isEntityAlive()
+              && this.getDistanceSq(candidate) <= SHADOW_SUMMON_RADIUS * SHADOW_SUMMON_RADIUS
+              && AbyssalCraftCompat.isShadowCreature(candidate)).size() > SHADOW_SUMMON_THRESHOLD) {
+        return;
+      }
+
       String entityId;
       double roll = this.rand.nextDouble();
       if (roll < 0.7D) {

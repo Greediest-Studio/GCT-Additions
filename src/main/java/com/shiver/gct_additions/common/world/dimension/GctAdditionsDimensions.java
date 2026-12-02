@@ -31,10 +31,10 @@ public final class GctAdditionsDimensions {
     };
 
     public static final Item DIM_DARKER_REALM = new PortalActivatorItem("dimdarkerrealm", GctAdditionsCreativeTab.TAB,
-            WorldDarkerRealm.portal, () -> WorldDarkerRealm.DIMID,
+            WorldDarkerRealm.portal, WorldDarkerRealm.PORTAL_SOURCE_DIMID, () -> WorldDarkerRealm.DIMID,
             GctAdditionsStructureTemplates.DIM_54_PORTAL_1, GctAdditionsStructureTemplates.DIM_54_PORTAL_2);
     public static final Item WARPED_RUIN = new PortalActivatorItem("warped_ruin", GctAdditionsCreativeTab.TAB,
-            WorldWarpedRuin.portal, () -> WorldWarpedRuin.DIMID,
+            WorldWarpedRuin.portal, () -> WorldDarkerRealm.DIMID, () -> WorldWarpedRuin.DIMID,
             GctAdditionsStructureTemplates.DIM_55_PORTAL_1, GctAdditionsStructureTemplates.DIM_55_PORTAL_2);
     public static final Item BESIDE_VOID = new PortalActivatorItem("beside_void", GctAdditionsCreativeTab.TAB,
             BlockBesideVoidPortal2.block, () -> WorldBesideVoid.DIMID, 3, (world, origin, widthDir) -> {

@@ -1,6 +1,7 @@
 package com.shiver.gct_additions.common.items;
 
 import java.util.function.IntSupplier;
+import javax.annotation.Nullable;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockPortal;
@@ -40,6 +41,8 @@ public class PortalActivatorItem extends Item {
     private static final int TELEPORT_SEARCH_VERTICAL = 16;
 
     private final Block portalBlock;
+    @Nullable
+    private final IntSupplier sourceDimension;
     private final IntSupplier targetDimension;
     private final StructureTemplateId eastWestTemplate;
     private final StructureTemplateId northSouthTemplate;
@@ -53,18 +56,30 @@ public class PortalActivatorItem extends Item {
 
     public PortalActivatorItem(String name, CreativeTabs tab, Block portalBlock,
             IntSupplier targetDimension, int portalHeight, PortalPlacer portalPlacer) {
-        this(name, tab, portalBlock, targetDimension, null, null, portalHeight, portalPlacer);
+        this(name, tab, portalBlock, null, targetDimension, null, null, portalHeight, portalPlacer);
     }
 
     public PortalActivatorItem(String name, CreativeTabs tab, Block portalBlock,
             IntSupplier targetDimension, StructureTemplateId eastWestTemplate, StructureTemplateId northSouthTemplate) {
-        this(name, tab, portalBlock, targetDimension, eastWestTemplate, northSouthTemplate, FALLBACK_PORTAL_HEIGHT, null);
+        this(name, tab, portalBlock, null, targetDimension, eastWestTemplate, northSouthTemplate, FALLBACK_PORTAL_HEIGHT, null);
     }
 
-    private PortalActivatorItem(String name, CreativeTabs tab, Block portalBlock,
+    public PortalActivatorItem(String name, CreativeTabs tab, Block portalBlock, int sourceDimension,
+            IntSupplier targetDimension, StructureTemplateId eastWestTemplate, StructureTemplateId northSouthTemplate) {
+        this(name, tab, portalBlock, () -> sourceDimension, targetDimension, eastWestTemplate, northSouthTemplate);
+    }
+
+    public PortalActivatorItem(String name, CreativeTabs tab, Block portalBlock, IntSupplier sourceDimension,
+            IntSupplier targetDimension, StructureTemplateId eastWestTemplate, StructureTemplateId northSouthTemplate) {
+        this(name, tab, portalBlock, sourceDimension, targetDimension, eastWestTemplate, northSouthTemplate,
+                FALLBACK_PORTAL_HEIGHT, null);
+    }
+
+    private PortalActivatorItem(String name, CreativeTabs tab, Block portalBlock, @Nullable IntSupplier sourceDimension,
             IntSupplier targetDimension, StructureTemplateId eastWestTemplate, StructureTemplateId northSouthTemplate,
             int portalHeight, PortalPlacer portalPlacer) {
         this.portalBlock = portalBlock;
+        this.sourceDimension = sourceDimension;
         this.targetDimension = targetDimension;
         this.eastWestTemplate = eastWestTemplate;
         this.northSouthTemplate = northSouthTemplate;
@@ -101,14 +116,27 @@ public class PortalActivatorItem extends Item {
         if (!player.isSneaking()) {
             return new ActionResult<>(EnumActionResult.PASS, stack);
         }
+        int destination = targetDimension.getAsInt();
+        if (sourceDimension != null) {
+            int current = world.provider.getDimension();
+            int from = sourceDimension.getAsInt();
+            if (current == destination) {
+                destination = from;
+            } else if (current != from) {
+                return new ActionResult<>(EnumActionResult.FAIL, stack);
+            }
+        }
         if (world.isRemote) {
             return new ActionResult<>(EnumActionResult.SUCCESS, stack);
         }
-        return new ActionResult<>(teleportToTargetDimension(player) ? EnumActionResult.SUCCESS : EnumActionResult.FAIL, stack);
+        return new ActionResult<>(teleportToTargetDimension(player, destination) ? EnumActionResult.SUCCESS : EnumActionResult.FAIL, stack);
     }
 
     private EnumActionResult forcePortal(EntityPlayer player, World world, BlockPos clickedPos, EnumHand hand,
             EnumFacing facing) {
+        if (sourceDimension != null && world.provider.getDimension() != sourceDimension.getAsInt()) {
+            return EnumActionResult.FAIL;
+        }
         ItemStack stack = player.getHeldItem(hand);
         if (!player.canPlayerEdit(clickedPos.offset(facing), facing, stack)) {
             return EnumActionResult.FAIL;
@@ -131,12 +159,15 @@ public class PortalActivatorItem extends Item {
         return EnumActionResult.SUCCESS;
     }
 
-    private boolean teleportToTargetDimension(EntityPlayer player) {
+    private boolean teleportToTargetDimension(EntityPlayer player, int destination) {
         if (!(player instanceof EntityPlayerMP)) {
             return false;
         }
+        if (!DimensionManager.isDimensionRegistered(destination)) {
+            return false;
+        }
         EntityPlayerMP playerMP = (EntityPlayerMP)player;
-        WorldServer targetWorld = getTargetWorld(playerMP.server);
+        WorldServer targetWorld = getTargetWorld(playerMP.server, destination);
         if (targetWorld == null) {
             return false;
         }
@@ -162,8 +193,7 @@ public class PortalActivatorItem extends Item {
         return true;
     }
 
-    private WorldServer getTargetWorld(MinecraftServer server) {
-        int dimension = targetDimension.getAsInt();
+    private WorldServer getTargetWorld(MinecraftServer server, int dimension) {
         WorldServer targetWorld = server.getWorld(dimension);
         if (targetWorld == null) {
             DimensionManager.initDimension(dimension);
@@ -173,7 +203,7 @@ public class PortalActivatorItem extends Item {
     }
 
     private BlockPos findOrCreateTeleportPos(WorldServer world, BlockPos preferred, double originalY) {
-        BlockPos target = clampTeleportPos(preferred);
+        BlockPos target = clampTeleportPos(world, preferred);
         boolean noFloorBelow = !hasNonAirBelow(world, target);
         boolean blockedAtTarget = isFullBlock(world, target);
         if (!noFloorBelow && !blockedAtTarget && isSafeTeleportPos(world, target)) {
@@ -186,16 +216,17 @@ public class PortalActivatorItem extends Item {
         }
 
         if (noFloorBelow) {
-            int glassY = originalY > 0.0D && originalY < 254.0D ? Math.min(253, target.getY()) : 128;
+            int glassY = originalY > 0.0D && originalY < 254.0D ? target.getY() : 128;
+            glassY = Math.min(getMaxTeleportY(world) - 1, glassY);
             BlockPos glassPos = new BlockPos(target.getX(), glassY, target.getZ());
             world.setBlockState(glassPos, Blocks.GLASS.getDefaultState(), 3);
-            BlockPos feet = clampTeleportPos(glassPos.up());
+            BlockPos feet = glassPos.up();
             world.setBlockToAir(feet);
             world.setBlockToAir(feet.up());
             return feet;
         }
 
-        BlockPos feet = clampTeleportPos(target);
+        BlockPos feet = target;
         if (!isFullBlock(world, feet.down())) {
             world.setBlockState(feet.down(), Blocks.GLASS.getDefaultState(), 3);
         }
@@ -206,7 +237,8 @@ public class PortalActivatorItem extends Item {
 
     private BlockPos findSafeTeleportPos(WorldServer world, BlockPos center) {
         BlockPos.MutableBlockPos candidate = new BlockPos.MutableBlockPos();
-        int maxY = Math.min(world.getActualHeight() - 2, center.getY() + TELEPORT_SEARCH_VERTICAL);
+        int maxY = Math.min(Math.min(world.getActualHeight() - 2, getMaxTeleportY(world)),
+                center.getY() + TELEPORT_SEARCH_VERTICAL);
         int minY = Math.max(1, center.getY() - TELEPORT_SEARCH_VERTICAL);
         for (int radius = 0; radius <= TELEPORT_SEARCH_RADIUS; radius++) {
             for (int dx = -radius; dx <= radius; dx++) {
@@ -258,9 +290,13 @@ public class PortalActivatorItem extends Item {
         return state.getBlock().isAir(state, world, pos) || !state.getMaterial().blocksMovement();
     }
 
-    private BlockPos clampTeleportPos(BlockPos pos) {
-        int y = Math.max(1, Math.min(254, pos.getY()));
+    private BlockPos clampTeleportPos(World world, BlockPos pos) {
+        int y = Math.max(1, Math.min(getMaxTeleportY(world), pos.getY()));
         return new BlockPos(pos.getX(), y, pos.getZ());
+    }
+
+    private int getMaxTeleportY(World world) {
+        return sourceDimension == null ? 254 : world.getActualHeight() - 3;
     }
 
     private PortalPlacement getPortalPlacement(EntityPlayer player, BlockPos clickedPos, EnumFacing facing) {

@@ -13,6 +13,7 @@ import com.shiver.gct_additions.common.world.biome.GctAdditionsBiomes;
 import com.shiver.gct_additions.common.world.dimension.GctAdditionsDimensions;
 import com.shiver.gct_additions.common.world.structure.GctAdditionsStructureGenerator;
 import com.shiver.gct_additions.common.world.structure.StarlandStructures;
+import com.shiver.gct_additions.common.world.structure.WarpedRuinStructures;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
@@ -30,6 +31,7 @@ public final class GctAdditionsLifecycle {
         GctAdditionsContent.preInit(event);
         GctAdditionsTileEntities.register();
         StarlandStructures.registerLoot();
+        WarpedRuinStructures.registerLoot();
         GctAdditionsDimensions.registerDimensions();
         GameRegistry.registerWorldGenerator(new GctAdditionsStructureGenerator(), 5);
         GctAdditionsMessages.register();

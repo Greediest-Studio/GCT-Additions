@@ -30,7 +30,6 @@ public final class GctAdditionsEntities {
     }
 
     public static void init(FMLInitializationEvent event) {
-        EntityBlueFlameBeholder.init(event);
         EntityDarkerLesserShoggoth.init(event);
         EntityReversedElf.init(event);
         EntityRottened.init(event);

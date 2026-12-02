@@ -1,6 +1,8 @@
 package com.shiver.gct_additions.common.world.structure;
 
 import com.shiver.gct_additions.common.world.dimension.WorldWarpedRuin;
+import javax.annotation.Nullable;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 
@@ -34,10 +36,19 @@ public class StructureSeekAltarStructure extends DeterministicRegionStructure {
     }
 
     static boolean reservesBounds(long seed, StructureBoundingBox bounds) {
-        int minChunkX = Math.floorDiv(bounds.minX - (ORIGIN_RANGE_X + SIZE_X - 1), 16);
-        int maxChunkX = Math.floorDiv(bounds.maxX - 1, 16);
-        int minChunkZ = Math.floorDiv(bounds.minZ - (ORIGIN_RANGE_Z + SIZE_Z - 1), 16);
-        int maxChunkZ = Math.floorDiv(bounds.maxZ - 1, 16);
+        return terrainAnchor(seed, bounds.minX, bounds.minZ, bounds.maxX, bounds.maxZ, 0) != null;
+    }
+
+    @Nullable
+    public static BlockPos terrainAnchor(long seed, int minX, int minZ, int maxX, int maxZ, int skirt) {
+        minX -= skirt;
+        minZ -= skirt;
+        maxX += skirt;
+        maxZ += skirt;
+        int minChunkX = Math.floorDiv(minX - (ORIGIN_RANGE_X + SIZE_X - 1), 16);
+        int maxChunkX = Math.floorDiv(maxX - 1, 16);
+        int minChunkZ = Math.floorDiv(minZ - (ORIGIN_RANGE_Z + SIZE_Z - 1), 16);
+        int maxChunkZ = Math.floorDiv(maxZ - 1, 16);
 
         int minRegionX = Math.floorDiv(minChunkX, SPACING);
         int maxRegionX = Math.floorDiv(maxChunkX, SPACING);
@@ -48,14 +59,14 @@ public class StructureSeekAltarStructure extends DeterministicRegionStructure {
             for (int rz = minRegionZ; rz <= maxRegionZ; rz++) {
                 RegionCandidate candidate = computeRegionCandidate(
                         seed, rx, rz, SPACING, SEPARATION, SALT, ORIGIN_RANGE_X, ORIGIN_RANGE_Z);
-                int maxX = candidate.originX + SIZE_X - 1;
-                int maxZ = candidate.originZ + SIZE_Z - 1;
-                if (maxX >= bounds.minX && candidate.originX <= bounds.maxX
-                        && maxZ >= bounds.minZ && candidate.originZ <= bounds.maxZ) {
-                    return true;
+                int candidateMaxX = candidate.originX + SIZE_X - 1;
+                int candidateMaxZ = candidate.originZ + SIZE_Z - 1;
+                if (candidateMaxX >= minX && candidate.originX <= maxX
+                        && candidateMaxZ >= minZ && candidate.originZ <= maxZ) {
+                    return new BlockPos(candidate.originX, 0, candidate.originZ);
                 }
             }
         }
-        return false;
+        return null;
     }
 }
