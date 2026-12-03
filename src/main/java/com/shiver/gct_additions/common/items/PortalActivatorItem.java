@@ -134,8 +134,11 @@ public class PortalActivatorItem extends Item {
 
     private EnumActionResult forcePortal(EntityPlayer player, World world, BlockPos clickedPos, EnumHand hand,
             EnumFacing facing) {
-        if (sourceDimension != null && world.provider.getDimension() != sourceDimension.getAsInt()) {
-            return EnumActionResult.FAIL;
+        if (sourceDimension != null) {
+            int current = world.provider.getDimension();
+            if (current != sourceDimension.getAsInt() && current != targetDimension.getAsInt()) {
+                return EnumActionResult.FAIL;
+            }
         }
         ItemStack stack = player.getHeldItem(hand);
         if (!player.canPlayerEdit(clickedPos.offset(facing), facing, stack)) {

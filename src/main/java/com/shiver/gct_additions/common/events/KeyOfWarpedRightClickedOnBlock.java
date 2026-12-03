@@ -1,6 +1,7 @@
 package com.shiver.gct_additions.common.events;
 
 import com.shiver.gct_additions.common.world.dimension.WorldDarkerRealm;
+import com.shiver.gct_additions.common.world.dimension.WorldWarpedRuin;
 import com.shiver.gct_additions.common.world.structure.GctAdditionsStructureTemplates;
 import com.shiver.gct_additions.common.world.structure.PortalTemplateHelper;
 import net.minecraft.entity.Entity;
@@ -12,7 +13,8 @@ public final class KeyOfWarpedRightClickedOnBlock {
   }
 
   public static boolean run(Entity entity, World world, int x, int y, int z) {
-    if (world.provider.getDimension() != WorldDarkerRealm.DIMID) {
+    int dimension = world.provider.getDimension();
+    if (dimension != WorldDarkerRealm.DIMID && dimension != WorldWarpedRuin.DIMID) {
       return false;
     }
     BlockPos pos = new BlockPos(x, y, z);

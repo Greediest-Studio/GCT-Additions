@@ -12,7 +12,8 @@ public final class KeyOfDarkRightClickedOnBlock {
   }
 
   public static boolean run(Entity entity, World world, int x, int y, int z) {
-    if (world.provider.getDimension() != WorldDarkerRealm.PORTAL_SOURCE_DIMID) {
+    int dimension = world.provider.getDimension();
+    if (dimension != WorldDarkerRealm.PORTAL_SOURCE_DIMID && dimension != WorldDarkerRealm.DIMID) {
       return false;
     }
     BlockPos pos = new BlockPos(x, y, z);

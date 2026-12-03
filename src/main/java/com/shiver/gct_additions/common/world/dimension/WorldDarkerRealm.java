@@ -404,7 +404,8 @@ public class WorldDarkerRealm {
     public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {}
 
     public void portalSpawn(World worldIn, BlockPos pos) {
-      if (worldIn.provider.getDimension() != PORTAL_SOURCE_DIMID) {
+      int dimension = worldIn.provider.getDimension();
+      if (dimension != PORTAL_SOURCE_DIMID && dimension != DIMID) {
         return;
       }
       Size portalsize = new Size(worldIn, pos, EnumFacing.Axis.X);

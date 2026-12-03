@@ -302,7 +302,8 @@ public static void registerDimension() {
     public void updateTick(World world, BlockPos pos, IBlockState state, Random random) {}
 
     public void portalSpawn(World worldIn, BlockPos pos) {
-      if (worldIn.provider.getDimension() != WorldDarkerRealm.DIMID) {
+      int dimension = worldIn.provider.getDimension();
+      if (dimension != WorldDarkerRealm.DIMID && dimension != DIMID) {
         return;
       }
       Size portalsize = new Size(worldIn, pos, EnumFacing.Axis.X);

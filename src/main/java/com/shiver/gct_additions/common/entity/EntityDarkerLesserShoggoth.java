@@ -515,8 +515,18 @@ public final class EntityDarkerLesserShoggoth {
     }
 
     void update(float width, float height, double x, double y, double z) {
-      super.onUpdate();
-      setSize(width, height);
+      // Parts are collision bounds, not independently ticking entities. During
+      // Anvil entity loading the parent also calls this method; a base entity
+      // tick queries liquids and re-enters loading of the same unfinished chunk.
+      prevPosX = lastTickPosX = posX;
+      prevPosY = lastTickPosY = posY;
+      prevPosZ = lastTickPosZ = posZ;
+      prevRotationYaw = rotationYaw;
+      prevRotationPitch = rotationPitch;
+      // Entity.setSize can run movement when a juvenile grows. Positioning the
+      // parent's bounds must never perform collision or terrain queries either.
+      this.width = width;
+      this.height = height;
       setPosition(x, y, z);
     }
   }
