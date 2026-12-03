@@ -54,6 +54,7 @@ public final class GctAdditionsBiomes {
         StarlandBiomes.register(event.getRegistry());
         event.getRegistry().register(BiomeDarkerRealmGrove.biome);
         WarpedRuinBiomes.register(event.getRegistry());
+        ArcanePlagueBiomes.register(event.getRegistry());
         BiomeDictionary.addTypes(BiomeAlfheimVariants.ELVEN_SEA, BiomeDictionary.Type.OCEAN,
                 BiomeDictionary.Type.WATER, BiomeDictionary.Type.MAGICAL);
         BiomeDictionary.addTypes(BiomeAlfheimVariants.ELVEN_RIVER, BiomeDictionary.Type.RIVER,
@@ -63,6 +64,7 @@ public final class GctAdditionsBiomes {
     public static void init() {
         StarlandBiomes.init();
         WarpedRuinBiomes.init();
+        ArcanePlagueBiomes.init();
         BiomeManager.addBiome(BiomeManager.BiomeType.WARM, new BiomeManager.BiomeEntry(BiomeManaForest.biome, 8));
         BiomeManager.addBiome(BiomeManager.BiomeType.WARM, new BiomeManager.BiomeEntry(BiomeManaForestHill.biome, 2));
         BiomeDictionary.addTypes(BiomeDarkerRealm.biome, BiomeDictionary.Type.PLAINS, BiomeDictionary.Type.DRY);

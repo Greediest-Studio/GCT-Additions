@@ -16,5 +16,8 @@ public final class GctAdditionsMessages {
                 SanitySyncMessage.class, Side.CLIENT);
         GctAdditionsGuiNetwork.registerMessages();
         GctAdditionsNetwork.register(ZethurLightningMessage.Handler.class, ZethurLightningMessage.class, Side.CLIENT);
+        GctAdditionsNetwork.register(ArcaneDetonationMessage.Handler.class, ArcaneDetonationMessage.class, Side.CLIENT);
+        GctAdditionsNetwork.register(ArcaneBiomeUpdateMessage.Handler.class, ArcaneBiomeUpdateMessage.class, Side.CLIENT);
+        GctAdditionsNetwork.register(PlaguegazerBeamMessage.Handler.class, PlaguegazerBeamMessage.class, Side.CLIENT);
     }
 }

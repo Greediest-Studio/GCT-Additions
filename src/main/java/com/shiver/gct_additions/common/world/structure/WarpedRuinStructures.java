@@ -62,6 +62,22 @@ public final class WarpedRuinStructures {
         LootTableList.register(INCURSION_LOOT);
     }
 
+    /** Reserve the entire possible village footprint before terrain deformation. */
+    public static boolean reservesVillageBounds(long seed, StructureBoundingBox bounds) {
+        int minRegionX = Math.floorDiv(Math.floorDiv(bounds.minX - 34, 16), VILLAGE_SPACING);
+        int maxRegionX = Math.floorDiv(Math.floorDiv(bounds.maxX + 34, 16), VILLAGE_SPACING);
+        int minRegionZ = Math.floorDiv(Math.floorDiv(bounds.minZ - 40, 16), VILLAGE_SPACING);
+        int maxRegionZ = Math.floorDiv(Math.floorDiv(bounds.maxZ + 40, 16), VILLAGE_SPACING);
+        for (int rx = minRegionX; rx <= maxRegionX; rx++) for (int rz = minRegionZ; rz <= maxRegionZ; rz++) {
+            RegionCandidate candidate = DeterministicRegionStructure.computeRegionCandidate(
+                    seed, rx, rz, VILLAGE_SPACING, 4, VILLAGE_SALT, 1, 1);
+            int x = candidate.originX + 7;
+            int z = candidate.originZ + 7;
+            if (new StructureBoundingBox(x - 29, 0, z - 34, x + 29, 255, z + 34).intersectsWith(bounds)) return true;
+        }
+        return false;
+    }
+
     public static Map<BlockPos, ResourceLocation> generateTerrain(World world, int chunkX, int chunkZ,
             ChunkPrimer primer, IntBinaryOperator drySurface) {
         Piece piece = new Piece(chunkX, chunkZ, primer, drySurface);

@@ -3,6 +3,7 @@ package com.shiver.gct_additions.common.entity;
 import com.shiver.gct_additions.Tags;
 import com.shiver.gct_additions.client.render.RenderBeholder;
 import com.shiver.gct_additions.common.events.SanityEvents;
+import com.shiver.gct_additions.common.potions.PotionBluefire;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -20,6 +21,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.pathfinding.PathNavigate;
 import net.minecraft.pathfinding.PathNavigateFlying;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EntityDamageSource;
 import net.minecraft.util.EnumParticleTypes;
@@ -64,6 +66,38 @@ public final class EntityBlueFlameBeholder {
     }
 
     @Override
+    public boolean isPotionApplicable(PotionEffect effect) {
+      return effect.getPotion() != PotionBluefire.potion && super.isPotionApplicable(effect);
+    }
+
+    @Override
+    public boolean attackEntityFrom(DamageSource source, float amount) {
+      return !PlagueFaction.isFriendlyDamage(this, source) && super.attackEntityFrom(source, amount);
+    }
+
+    @Override
+    protected void updatePotionEffects() {
+      PlagueFaction.clearBluefire(this);
+      super.updatePotionEffects();
+    }
+
+    @Override
+    public boolean isOnSameTeam(Entity other) {
+      return PlagueFaction.areAllies(this, other) || super.isOnSameTeam(other);
+    }
+
+    @Override
+    public void setAttackTarget(EntityLivingBase target) {
+      super.setAttackTarget(PlagueFaction.areAllies(this, target) ? null : target);
+      if (PlagueFaction.areAllies(this, target)) getNavigator().clearPath();
+    }
+
+    @Override
+    public void setRevengeTarget(EntityLivingBase target) {
+      super.setRevengeTarget(PlagueFaction.areAllies(this, target) ? null : target);
+    }
+
+    @Override
     public void setNoGravity(boolean ignored) {
       super.setNoGravity(true);
     }
@@ -100,7 +134,7 @@ public final class EntityBlueFlameBeholder {
     @Override
     public void attackEntityWithRangedAttack(EntityLivingBase target, float distanceFactor) {
       if (!(this.world instanceof WorldServer) || !target.isEntityAlive()
-          || getDistanceSq(target) > BEAM_RANGE * BEAM_RANGE) {
+          || isOnSameTeam(target) || getDistanceSq(target) > BEAM_RANGE * BEAM_RANGE) {
         return;
       }
       Vec3d origin = getBeamOrigin();

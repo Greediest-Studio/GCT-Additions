@@ -1,0 +1,8 @@
+{
+  "parent": "block/cube_bottom_top",
+  "textures": {
+    "bottom": "gct_additions:blocks/plagued_warprack",
+    "side": "gct_additions:blocks/plagued_bog_crust_side",
+    "top": "gct_additions:blocks/plagued_bog_crust"
+  }
+}

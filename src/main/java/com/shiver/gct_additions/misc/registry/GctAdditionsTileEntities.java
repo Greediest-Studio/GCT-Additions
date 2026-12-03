@@ -15,6 +15,7 @@ import com.shiver.gct_additions.common.tile.TileEntityEarthboundReceiver;
 import com.shiver.gct_additions.common.tile.TileEntityPrimordialPortalHolder;
 import com.shiver.gct_additions.common.tile.TileEntitySanityAltar;
 import com.shiver.gct_additions.common.tile.TileEntitySeekAltar;
+import com.shiver.gct_additions.common.tile.TileEntityArcaneBomb;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.GameRegistry;
@@ -25,6 +26,7 @@ public final class GctAdditionsTileEntities {
     }
 
     public static void register() {
+        register(TileEntityArcaneBomb.class, "arcane_bomb");
         register(BlockBlueFire.SummonedFire.class, "summoned_blue_fire");
         register(TileEntityBesideVoidPortal1.class, "tileentitybeside_void_portal_1");
         register(TileEntityBesideVoidPortal2.class, "tileentitybeside_void_portal_2");

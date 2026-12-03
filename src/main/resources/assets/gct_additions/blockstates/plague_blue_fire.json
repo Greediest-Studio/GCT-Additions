@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "normal": [
+      {
+        "model": "gct_additions:blue_fire"
+      },
+      {
+        "model": "gct_additions:blue_fire_alt",
+        "y": 90
+      }
+    ]
+  }
+}

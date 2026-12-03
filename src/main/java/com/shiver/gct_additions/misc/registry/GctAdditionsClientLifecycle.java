@@ -18,7 +18,26 @@ public final class GctAdditionsClientLifecycle {
         OBJLoader.INSTANCE.addDomain(modId);
         GctAdditionsEntities.registerRenderers(event);
         StarlandRenderers.register();
+        com.shiver.gct_additions.client.ArcaneDetonationEffects.register();
+        com.shiver.gct_additions.client.ArcanePlagueAtmosphere.register();
+        com.shiver.gct_additions.client.BluefireRendering.register();
+        com.shiver.gct_additions.client.PlaguegazerBeamEffects.register();
         com.shiver.gct_additions.client.ReplacementEntityRenderers.register();
+        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
+                com.shiver.gct_additions.common.entity.EntityNothicMindwarp.class,
+                com.shiver.gct_additions.client.render.RenderNothicMindwarp::new);
+        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
+                com.shiver.gct_additions.common.entity.EntityPlaguechangedRaider.class,
+                com.shiver.gct_additions.client.render.RenderPlaguechangedRaider::new);
+        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
+                com.shiver.gct_additions.common.entity.EntityNothicPlaguegazer.class,
+                com.shiver.gct_additions.client.render.RenderNothicPlaguegazer::new);
+        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
+                com.shiver.gct_additions.common.entity.EntityPlaguechangedMaw.class,
+                com.shiver.gct_additions.client.render.RenderPlaguechangedMaw::new);
+        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
+                com.shiver.gct_additions.common.entity.EntityPlagueMawFireball.class,
+                com.shiver.gct_additions.client.render.RenderPlagueMawFireball::new);
     }
 
     public static void init(FMLInitializationEvent event) {

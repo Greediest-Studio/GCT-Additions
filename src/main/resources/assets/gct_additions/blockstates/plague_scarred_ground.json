@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "normal": [
+      {
+        "model": "gct_additions:plague_scarred_ground",
+        "y": 0
+      },
+      {
+        "model": "gct_additions:plague_scarred_ground",
+        "y": 90
+      },
+      {
+        "model": "gct_additions:plague_scarred_ground",
+        "y": 180
+      },
+      {
+        "model": "gct_additions:plague_scarred_ground",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "block/wall_post",
+  "textures": {
+    "wall": "gct_additions:blocks/plagued_warped_stone_bricks",
+    "particle": "gct_additions:blocks/plagued_warped_stone_bricks"
+  }
+}

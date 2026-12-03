@@ -14,7 +14,13 @@ import com.shiver.gct_additions.common.entity.EntityBthdz;
 import com.shiver.gct_additions.common.entity.EntityDarkerLesserShoggoth;
 import com.shiver.gct_additions.common.entity.EntityElf;
 import com.shiver.gct_additions.common.entity.EntityMixtureShoggoth;
+import com.shiver.gct_additions.common.entity.EntityNothicMindwarp;
+import com.shiver.gct_additions.common.entity.EntityNothicPlaguegazer;
+import com.shiver.gct_additions.common.entity.EntityPlaguechangedRaider;
+import com.shiver.gct_additions.common.entity.EntityPlaguechangedMaw;
+import com.shiver.gct_additions.common.entity.EntityPlagueMawFireball;
 import com.shiver.gct_additions.common.entity.EntityRemnantWandering;
+import com.shiver.gct_additions.common.entity.EntityUnstableFarRealmRift;
 import com.shiver.gct_additions.common.entity.EntityReversedElf;
 import com.shiver.gct_additions.common.entity.EntityRottened;
 import com.shiver.gct_additions.common.entity.EntityShadowBase;
@@ -97,6 +103,17 @@ public final class GctAdditionsEntityRegistry {
                     "active_shoggoth", nextEntityId++, 128, 3, true, -16777216, -16711681);
         }
         registerProjectile(event, EntityZethurStormBall.class, "zethur_storm_ball", nextEntityId++, 128, 1, true);
+        registerProjectile(event, EntityUnstableFarRealmRift.class, "unstable_far_realm_rift", nextEntityId++, 128, 20, false);
+        registerWithLoot(event, EntityNothicMindwarp.class,
+                "nothic_mindwarp", nextEntityId++, 96, 1, true, 0x152039, 0x42BDF5);
+        registerWithLoot(event, EntityPlaguechangedRaider.class,
+                "plaguechanged_raider", nextEntityId++, 96, 1, true, 0x172A3C, 0x36A9EC);
+        registerWithLoot(event, EntityNothicPlaguegazer.class,
+                "nothic_plaguegazer", nextEntityId++, 96, 1, true, 0x182D43, 0x72DBF4);
+        registerWithLoot(event, EntityPlaguechangedMaw.class,
+                "plaguechanged_maw", nextEntityId++, 128, 1, true, 0x283148, 0x5ED8FF);
+        registerProjectile(event, EntityPlagueMawFireball.class,
+                "plague_maw_fireball", nextEntityId++, 128, 1, true);
     }
 
     private static void registerElemental(RegistryEvent.Register<EntityEntry> event, Class<? extends Entity> entityClass,

@@ -37,3 +37,15 @@ run
 !/tools/draw_zethur.py
 /tools/*
 !/tools/draw_warped_ruin.py
+!/tools/draw_arcane_plague.py
+!/tools/draw_bluefire.py
+!/tools/build_nothic_mindwarp.py
+!/tools/nothic_models/
+!/tools/build_plaguechanged_raider.py
+!/tools/plaguechanged_models/
+!/tools/build_nothic_plaguegazer.py
+!/tools/plaguegazer_models/
+!/tools/nothic_anatomy.py
+!/tools/draw_plague_landscape.py
+!/tools/build_plaguechanged_maw.py
+!/tools/maw_models/

@@ -55,6 +55,12 @@ public final class EntityRemnantWandering {
       setNoAI(false);
     }
 
+    @Override
+    public void onLivingUpdate() {
+      if (PlaguechangedConversion.update(this)) return;
+      super.onLivingUpdate();
+    }
+
     protected void initEntityAI() {
       super.initEntityAI();
       this.tasks.addTask(1, (EntityAIBase)new EntityAIAttackMelee((EntityCreature)this, 1.2D, false));

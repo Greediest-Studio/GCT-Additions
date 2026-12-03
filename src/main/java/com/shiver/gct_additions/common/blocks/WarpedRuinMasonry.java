@@ -40,28 +40,20 @@ public final class WarpedRuinMasonry {
 
     public static void registerBlocks(RegistryEvent.Register<Block> event) {
         for (Family family : FAMILIES) {
-            event.getRegistry().registerAll(family.visibleBlocks);
-            event.getRegistry().register(family.doubleSlab);
+            family.registerBlocks(event);
         }
     }
 
     public static void registerItems(RegistryEvent.Register<Item> event) {
         for (Family family : FAMILIES) {
-            for (Block block : family.visibleBlocks) {
-                Item item = block == family.slab
-                        ? new ItemSlab(block, (BlockSlab) family.slab, (BlockSlab) family.doubleSlab)
-                        : new ItemBlock(block);
-                event.getRegistry().register(item.setRegistryName(block.getRegistryName()));
-            }
+            family.registerItems(event);
         }
     }
 
     @SideOnly(Side.CLIENT)
     public static void registerModels() {
         for (Family family : FAMILIES) {
-            for (Block block : family.visibleBlocks) {
-                GctAdditionsModels.block(block);
-            }
+            family.registerModels();
         }
     }
 
@@ -83,7 +75,7 @@ public final class WarpedRuinMasonry {
         public final Block wall;
         private final Block[] visibleBlocks;
 
-        private Family(String prefix, MapColor color, float hardness) {
+        public Family(String prefix, MapColor color, float hardness) {
             bricks = configure(new MasonryBlock(color), prefix + "_bricks", hardness);
             cracked = configure(new MasonryBlock(color), "cracked_" + prefix + "_bricks", hardness);
             mossy = configure(new MasonryBlock(color), "mossy_" + prefix + "_bricks", hardness);
@@ -95,6 +87,25 @@ public final class WarpedRuinMasonry {
             doubleSlab.setCreativeTab(null);
             wall = configure(new MasonryWall(bricks), prefix + "_brick_wall", hardness);
             visibleBlocks = new Block[] { bricks, cracked, mossy, chiseled, pillar, stairs, slab, wall };
+        }
+
+        public void registerBlocks(RegistryEvent.Register<Block> event) {
+            event.getRegistry().registerAll(visibleBlocks);
+            event.getRegistry().register(doubleSlab);
+        }
+
+        public void registerItems(RegistryEvent.Register<Item> event) {
+            for (Block block : visibleBlocks) {
+                Item item = block == slab ? new ItemSlab(block, (BlockSlab) slab, (BlockSlab) doubleSlab) : new ItemBlock(block);
+                event.getRegistry().register(item.setRegistryName(block.getRegistryName()));
+            }
+        }
+
+        @SideOnly(Side.CLIENT)
+        public void registerModels() {
+            for (Block block : visibleBlocks) {
+                GctAdditionsModels.block(block);
+            }
         }
     }
 

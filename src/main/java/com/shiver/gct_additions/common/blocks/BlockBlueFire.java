@@ -17,8 +17,8 @@ import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityFallingBlock;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.tileentity.TileEntity;
@@ -248,8 +248,8 @@ public class BlockBlueFire extends BlockFalling {
 
   public void onEntityCollision(World world, BlockPos pos, IBlockState state, Entity entity) {
     super.onEntityCollision(world, pos, state, entity);
-    if (!world.isRemote && entity instanceof EntityPlayer) {
-      ((EntityPlayer)entity).addPotionEffect(new PotionEffect(PotionBluefire.potion, 100, 0, false, false));
+    if (!world.isRemote && entity instanceof EntityLivingBase) {
+      ((EntityLivingBase)entity).addPotionEffect(new PotionEffect(PotionBluefire.potion, 100, 0, false, false));
     }
   }
 }

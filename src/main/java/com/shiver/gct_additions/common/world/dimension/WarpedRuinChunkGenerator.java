@@ -5,6 +5,7 @@ import com.google.common.cache.CacheBuilder;
 import com.shiver.gct_additions.common.blocks.BlockAbyssLiquid;
 import com.shiver.gct_additions.common.blocks.BlockWarprack;
 import com.shiver.gct_additions.common.blocks.WarpedRuinBlocks;
+import com.shiver.gct_additions.common.world.arcane.ArcaneBiomeAccess;
 import com.shiver.gct_additions.common.world.biome.WarpedRuinBiomes;
 import com.shiver.gct_additions.common.world.structure.TerrainSurfaceSnapshot;
 import com.shiver.gct_additions.common.world.structure.StructureSeekAltarStructure;
@@ -139,9 +140,8 @@ final class WarpedRuinChunkGenerator implements IChunkGenerator {
         addIslands(primer, terrain);
 
         Chunk chunk = new Chunk(world, primer, chunkX, chunkZ);
-        byte[] biomeIds = chunk.getBiomeArray();
-        for (int i = 0; i < biomeIds.length; i++) {
-            biomeIds[i] = (byte) Biome.getIdForBiome(terrain.biomes[i]);
+        for (int i = 0; i < 256; i++) {
+            ArcaneBiomeAccess.setBiome(chunk, i, terrain.biomes[i]);
         }
         chunk.generateSkylightMap();
         WarpedRuinStructures.configureTiles(chunk, chests);

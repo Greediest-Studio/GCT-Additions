@@ -1,6 +1,8 @@
 package com.shiver.gct_additions.common.potions;
 
 import com.shiver.gct_additions.Tags;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.entity.EntityLivingBase;
@@ -13,11 +15,13 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 public class PotionBluefire extends Potion {
+    private static final int DAMAGE_INTERVAL_TICKS = 20;
     public static final PotionBluefire potion = new PotionBluefire();
     public static final PotionType potionType = new PotionType(new PotionEffect(potion, 3600))
             .setRegistryName(new ResourceLocation(Tags.MOD_ID, "bluefire"));
 
     private final ResourceLocation icon = new ResourceLocation(Tags.MOD_ID, "textures/mob_effect/bluefire.png");
+    private final Map<EntityLivingBase, Integer> lastDamageTicks = new WeakHashMap<>();
 
     private PotionBluefire() {
         super(true, 0x004CFF);
@@ -27,14 +31,23 @@ public class PotionBluefire extends Potion {
 
     @Override
     public void performEffect(EntityLivingBase entity, int amplifier) {
-        if (!entity.world.isRemote) {
-            entity.attackEntityFrom(DamageSource.MAGIC, entity.getHealth() * 0.2F);
+        if (entity.world.isRemote) return;
+        int tick = entity.ticksExisted;
+        Integer previous = lastDamageTicks.get(entity);
+        if (previous != null) {
+            int elapsed = tick - previous;
+            if (elapsed >= 0 && elapsed < DAMAGE_INTERVAL_TICKS) return;
         }
+        // Fire collisions refresh the effect duration every tick. Keep its damage
+        // clock on the entity so refreshes and overlapping flames cannot speed it up.
+        // Count rejected hits too, preserving vanilla hurt-resistance behavior.
+        lastDamageTicks.put(entity, tick);
+        entity.attackEntityFrom(DamageSource.MAGIC, entity.getHealth() * 0.2F);
     }
 
     @Override
     public boolean isReady(int duration, int amplifier) {
-        return duration > 0 && duration % 10 == 0;
+        return duration > 0;
     }
 
     @SideOnly(Side.CLIENT)

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "variant=default": {
+      "model": "gct_additions:plagued_rift_shale_brick_double_slab"
+    }
+  }
+}

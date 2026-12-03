@@ -1,0 +1,8 @@
+{
+  "parent": "block/outer_stairs",
+  "textures": {
+    "bottom": "gct_additions:blocks/plagued_rift_shale_bricks",
+    "top": "gct_additions:blocks/plagued_rift_shale_bricks",
+    "side": "gct_additions:blocks/plagued_rift_shale_bricks"
+  }
+}

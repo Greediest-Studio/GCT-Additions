@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "normal": [
+      {
+        "model": "gct_additions:plague_rubble",
+        "y": 0
+      },
+      {
+        "model": "gct_additions:plague_rubble",
+        "y": 90
+      },
+      {
+        "model": "gct_additions:plague_rubble",
+        "y": 180
+      },
+      {
+        "model": "gct_additions:plague_rubble",
+        "y": 270
+      }
+    ]
+  }
+}

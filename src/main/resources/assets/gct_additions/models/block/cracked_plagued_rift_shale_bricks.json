@@ -1,0 +1,6 @@
+{
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "gct_additions:blocks/cracked_plagued_rift_shale_bricks"
+  }
+}

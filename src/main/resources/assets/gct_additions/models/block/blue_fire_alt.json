@@ -1,0 +1,7 @@
+{
+  "parent": "block/fire_floor",
+  "textures": {
+    "fire": "gct_additions:blocks/blue_fire_layer_1",
+    "particle": "gct_additions:blocks/blue_fire_layer_1"
+  }
+}

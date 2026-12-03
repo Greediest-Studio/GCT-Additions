@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Random;
 import javax.annotation.Nullable;
 import com.shiver.gct_additions.common.blocks.BlockWarprack;
+import com.shiver.gct_additions.common.blocks.ArcanePlagueBlocks;
 import com.shiver.gct_additions.common.events.TeleporterDirect;
 import com.shiver.gct_additions.common.world.biome.WarpedRuinBiomes;
 import net.minecraft.block.Block;
@@ -460,12 +461,12 @@ public static void registerDimension() {
         int i;
         for (i = 0; i < 22; i++) {
           BlockPos blockpos = p_180120_1_.offset(p_180120_2_, i);
-          if (!isEmptyBlock(this.world.getBlockState(blockpos).getBlock()) || this.world
-            .getBlockState(blockpos.down()).getBlock() != BlockWarprack.block.getDefaultState().getBlock())
+          if (!isEmptyBlock(this.world.getBlockState(blockpos).getBlock()) || !isFrame(this.world
+            .getBlockState(blockpos.down()).getBlock()))
             break;
         }
         Block block = this.world.getBlockState(p_180120_1_.offset(p_180120_2_, i)).getBlock();
-        return (block == BlockWarprack.block.getDefaultState().getBlock()) ? i : 0;
+        return isFrame(block) ? i : 0;
       }
 
       public int getHeight() {
@@ -487,18 +488,17 @@ public static void registerDimension() {
               this.portalBlockCount++;
             if (i == 0) {
               block = this.world.getBlockState(blockpos.offset(this.leftDir)).getBlock();
-              if (block != BlockWarprack.block.getDefaultState().getBlock())
+              if (!isFrame(block))
                 break label38;
             } else if (i == this.width - 1) {
               block = this.world.getBlockState(blockpos.offset(this.rightDir)).getBlock();
-              if (block != BlockWarprack.block.getDefaultState().getBlock())
+              if (!isFrame(block))
                 break label38;
             }
           }
         }
         for (int j = 0; j < this.width; j++) {
-          if (this.world.getBlockState(this.bottomLeft.offset(this.rightDir, j).up(this.height)).getBlock() != BlockWarprack.block
-            .getDefaultState().getBlock()) {
+          if (!isFrame(this.world.getBlockState(this.bottomLeft.offset(this.rightDir, j).up(this.height)).getBlock())) {
             this.height = 0;
             break;
           }
@@ -513,6 +513,10 @@ public static void registerDimension() {
 
       protected boolean isEmptyBlock(Block blockIn) {
         return (blockIn.getDefaultState().getMaterial() == Material.AIR || blockIn == Blocks.FIRE || blockIn == WorldWarpedRuin.portal);
+      }
+
+      private static boolean isFrame(Block block) {
+        return block == BlockWarprack.block || block == ArcanePlagueBlocks.WARPRACK;
       }
 
       public boolean isValid() {

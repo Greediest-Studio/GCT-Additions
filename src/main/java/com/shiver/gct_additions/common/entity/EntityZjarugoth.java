@@ -11,6 +11,7 @@ import com.shiver.gct_additions.common.potions.PotionStop;
 import com.shiver.gct_additions.common.potions.PotionZjarugothDamage;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityCreature;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
@@ -135,6 +136,28 @@ public final class EntityZjarugoth {
     }
 
     @Override
+    protected void updatePotionEffects() {
+      PlagueFaction.clearBluefire(this);
+      super.updatePotionEffects();
+    }
+
+    @Override
+    public boolean isOnSameTeam(Entity other) {
+      return PlagueFaction.areAllies(this, other) || super.isOnSameTeam(other);
+    }
+
+    @Override
+    public void setAttackTarget(EntityLivingBase target) {
+      super.setAttackTarget(PlagueFaction.areAllies(this, target) ? null : target);
+      if (PlagueFaction.areAllies(this, target)) getNavigator().clearPath();
+    }
+
+    @Override
+    public void setRevengeTarget(EntityLivingBase target) {
+      super.setRevengeTarget(PlagueFaction.areAllies(this, target) ? null : target);
+    }
+
+    @Override
     public void handleStatusUpdate(byte id) {
       if (id == ROAR_STATUS) {
         this.roarTicks = ROAR_ANIMATION_TICKS;
@@ -192,6 +215,7 @@ public final class EntityZjarugoth {
     public void fall(float l, float d) {}
 
     public boolean attackEntityFrom(DamageSource source, float amount) {
+      if (PlagueFaction.isFriendlyDamage(this, source)) return false;
       if (source.getImmediateSource() instanceof net.minecraft.entity.projectile.EntityPotion)
         return false;
       if (source == DamageSource.FALL)
@@ -363,7 +387,7 @@ public final class EntityZjarugoth {
       int y = (int)this.posY - 5 + this.rand.nextInt(10);
       int z = (int)this.posZ + (this.rand.nextBoolean() ? 6 : -6) + this.rand.nextInt(10);
       boolean mobGriefing = net.minecraftforge.event.ForgeEventFactory.getMobGriefingEvent(this.world, this);
-      this.world.createExplosion(null, x, y, z, 4.0F, mobGriefing);
+      this.world.createExplosion(this, x, y, z, 4.0F, mobGriefing);
     }
 
     private void placeBlueFireRing() {

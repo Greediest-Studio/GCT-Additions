@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "armed=false": {
+      "model": "gct_additions:arcane_bomb"
+    },
+    "armed=true": {
+      "model": "gct_additions:arcane_bomb_armed"
+    }
+  }
+}

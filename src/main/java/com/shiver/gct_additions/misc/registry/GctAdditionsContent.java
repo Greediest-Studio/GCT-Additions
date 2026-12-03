@@ -2,6 +2,10 @@ package com.shiver.gct_additions.misc.registry;
 
 import com.shiver.gct_additions.common.blocks.AlfheimCorals;
 import com.shiver.gct_additions.common.blocks.AlfheimPlants;
+import com.shiver.gct_additions.common.blocks.ArcanePlagueBlocks;
+import com.shiver.gct_additions.common.blocks.BlockArcaneBomb;
+import com.shiver.gct_additions.common.blocks.BlockPlagueBlueFire;
+import com.shiver.gct_additions.common.blocks.PlagueLandscapeBlocks;
 import com.shiver.gct_additions.common.blocks.DarkerRealmPlants;
 import com.shiver.gct_additions.common.blocks.GctAdditionsAddonBlocks;
 import com.shiver.gct_additions.common.blocks.GctAdditionsBlocks;
@@ -54,6 +58,10 @@ public final class GctAdditionsContent {
         DarkerRealmPlants.registerBlocks(event);
         WarpedRuinBlocks.registerBlocks(event);
         WarpedRuinMasonry.registerBlocks(event);
+        ArcanePlagueBlocks.registerBlocks(event);
+        PlagueLandscapeBlocks.registerBlocks(event);
+        event.getRegistry().register(BlockArcaneBomb.block);
+        event.getRegistry().register(BlockPlagueBlueFire.block);
     }
 
     public static void registerItems(RegistryEvent.Register<Item> event) {
@@ -73,6 +81,10 @@ public final class GctAdditionsContent {
         DarkerRealmPlants.registerItems(event);
         WarpedRuinBlocks.registerItems(event);
         WarpedRuinMasonry.registerItems(event);
+        ArcanePlagueBlocks.registerItems(event);
+        PlagueLandscapeBlocks.registerItems(event);
+        event.getRegistry().register(itemBlock(BlockArcaneBomb.block));
+        event.getRegistry().register(itemBlock(BlockPlagueBlueFire.block));
     }
 
     @SideOnly(Side.CLIENT)
@@ -88,6 +100,10 @@ public final class GctAdditionsContent {
         DarkerRealmPlants.registerModels();
         WarpedRuinBlocks.registerModels();
         WarpedRuinMasonry.registerModels();
+        ArcanePlagueBlocks.registerModels();
+        PlagueLandscapeBlocks.registerModels();
+        GctAdditionsModels.block(BlockArcaneBomb.block);
+        GctAdditionsModels.block(BlockPlagueBlueFire.block);
 
         GctAdditionsModels.block(ATOMIC_VIBRATOR);
         GctAdditionsModels.block(ATOMIC_DECAYER);
