@@ -49,3 +49,6 @@ run
 !/tools/draw_plague_landscape.py
 !/tools/build_plaguechanged_maw.py
 !/tools/maw_models/
+!/tools/build_plague_crystal.py
+!/tools/rift_crystal_models/
+!/tools/draw_far_realm_machines.py

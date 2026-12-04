@@ -1,6 +1,7 @@
 package com.shiver.gct_additions.client;
 
 import com.shiver.gct_additions.Tags;
+import com.shiver.gct_additions.common.entity.EntityPlaguechangedMaw;
 import com.shiver.gct_additions.common.potions.PotionBluefire;
 import java.lang.reflect.Field;
 import java.util.IdentityHashMap;
@@ -148,11 +149,18 @@ public final class BluefireRendering {
                 && (!(entity instanceof EntityPlayer) || !((EntityPlayer) entity).isSpectator());
     }
 
+    static boolean rendersBluefireFlames(EntityLivingBase entity) {
+        // A Maw carries bluefire as a healing status, shown by potion particles.
+        // Keep the actual effect (and normal fire masking) separate from flames.
+        return hasBluefire(entity) && !(entity instanceof EntityPlaguechangedMaw);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void renderLiving(RenderLivingEvent.Post<?> event) {
         EntityLivingBase entity = event.getEntity();
+        if (!rendersBluefireFlames(entity)) return;
         Minecraft mc = Minecraft.getMinecraft();
-        if (!hasBluefire(entity) || mc.world == null || entity.world != mc.world) return;
+        if (mc.world == null || entity.world != mc.world) return;
         try {
             if (OUTLINES.getBoolean(event.getRenderer())) return;
         } catch (IllegalAccessException e) {

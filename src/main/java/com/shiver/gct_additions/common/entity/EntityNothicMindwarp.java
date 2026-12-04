@@ -88,19 +88,8 @@ public final class EntityNothicMindwarp extends EntityMob {
     }
 
     @Override
-    public boolean isPotionApplicable(PotionEffect effect) {
-        return effect.getPotion() != PotionBluefire.potion && super.isPotionApplicable(effect);
-    }
-
-    @Override
     public boolean attackEntityFrom(DamageSource source, float amount) {
         return !PlagueFaction.isFriendlyDamage(this, source) && super.attackEntityFrom(source, amount);
-    }
-
-    @Override
-    protected void updatePotionEffects() {
-        PlagueFaction.clearBluefire(this);
-        super.updatePotionEffects();
     }
 
     @Override

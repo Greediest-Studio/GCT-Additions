@@ -3,7 +3,6 @@ package com.shiver.gct_additions.common.entity;
 import com.shiver.gct_additions.Tags;
 import com.shiver.gct_additions.common.events.SanityEvents;
 import com.shiver.gct_additions.common.potions.PotionStop;
-import com.shiver.gct_additions.common.potions.PotionBluefire;
 import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -153,12 +152,6 @@ public final class EntityPlaguechangedMaw extends EntityMob {
     @Override public boolean attackEntityAsMob(Entity target) { return false; }
 
     @Override
-    public boolean isPotionApplicable(PotionEffect effect) {
-        // Its own lingering fire must not make the caster burn itself down.
-        return effect.getPotion() != PotionBluefire.potion && super.isPotionApplicable(effect);
-    }
-
-    @Override
     public boolean attackEntityFrom(DamageSource source, float amount) {
         return !PlagueFaction.isFriendlyDamage(this, source) && super.attackEntityFrom(source, amount);
     }
@@ -166,12 +159,6 @@ public final class EntityPlaguechangedMaw extends EntityMob {
     @Override
     public boolean isOnSameTeam(Entity other) {
         return PlagueFaction.areAllies(this, other) || super.isOnSameTeam(other);
-    }
-
-    @Override
-    protected void updatePotionEffects() {
-        PlagueFaction.clearBluefire(this);
-        super.updatePotionEffects();
     }
 
     @Override

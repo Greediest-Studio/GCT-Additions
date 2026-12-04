@@ -114,6 +114,8 @@ public final class GctAdditionsEntityRegistry {
                 "plaguechanged_maw", nextEntityId++, 128, 1, true, 0x283148, 0x5ED8FF);
         registerProjectile(event, EntityPlagueMawFireball.class,
                 "plague_maw_fireball", nextEntityId++, 128, 1, true);
+        registerProjectile(event, com.shiver.gct_additions.common.entity.EntityPlagueCrystal.class,
+                "plague_crystal", nextEntityId++, 128, 1, false);
     }
 
     private static void registerElemental(RegistryEvent.Register<EntityEntry> event, Class<? extends Entity> entityClass,

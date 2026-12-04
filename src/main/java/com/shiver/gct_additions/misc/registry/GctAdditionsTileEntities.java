@@ -16,6 +16,8 @@ import com.shiver.gct_additions.common.tile.TileEntityPrimordialPortalHolder;
 import com.shiver.gct_additions.common.tile.TileEntitySanityAltar;
 import com.shiver.gct_additions.common.tile.TileEntitySeekAltar;
 import com.shiver.gct_additions.common.tile.TileEntityArcaneBomb;
+import com.shiver.gct_additions.common.tile.TileEntityFarRealmEnergyExtractor;
+import com.shiver.gct_additions.common.tile.TileEntityFarRealmConverter;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.GameRegistry;
@@ -26,7 +28,10 @@ public final class GctAdditionsTileEntities {
     }
 
     public static void register() {
+        com.shiver.gct_additions.common.energy.FarRealmEnergy.register();
         register(TileEntityArcaneBomb.class, "arcane_bomb");
+        register(TileEntityFarRealmEnergyExtractor.class, "far_realm_energy_extractor");
+        register(TileEntityFarRealmConverter.class, "far_realm_converter");
         register(BlockBlueFire.SummonedFire.class, "summoned_blue_fire");
         register(TileEntityBesideVoidPortal1.class, "tileentitybeside_void_portal_1");
         register(TileEntityBesideVoidPortal2.class, "tileentitybeside_void_portal_2");

@@ -67,6 +67,7 @@ public final class ArcaneDetonationEvents {
     private static final Map<WorldServer, WorkState> RUNTIME = new WeakHashMap<>();
     private static final IBlockState AIR = Blocks.AIR.getDefaultState();
     private static final List<BlockPos> RIFT_OFFSETS = riftOffsets();
+    private static final double RIFT_BASE_OFFSET = 1.15D;
 
     private ArcaneDetonationEvents() {}
 
@@ -270,6 +271,7 @@ public final class ArcaneDetonationEvents {
         double wave = event.waveRadius(time);
         for (RiftSite site : event.rifts) {
             UUID entityId = UUID.nameUUIDFromBytes((event.id + ":rift:" + site.index).getBytes(StandardCharsets.UTF_8));
+            if (com.shiver.gct_additions.common.entity.RiftEncounterData.isFinished(world, entityId)) continue;
             if (site.spawned && (site.position == null || !loaded(world, site.position.getX(), site.position.getZ()))) continue;
             Entity existing = world.getEntityFromUuid(entityId);
             if (existing != null) {
@@ -283,7 +285,7 @@ public final class ArcaneDetonationEvents {
             EntityUnstableFarRealmRift rift = new EntityUnstableFarRealmRift(world);
             rift.configure(event.id, site.index, time, site.yaw, site.height, site.width);
             rift.setUniqueId(entityId);
-            rift.setLocationAndAngles(pos.getX() + 0.5, pos.getY() + 0.15, pos.getZ() + 0.5, site.yaw, 0.0F);
+            rift.setLocationAndAngles(pos.getX() + 0.5, pos.getY() + RIFT_BASE_OFFSET, pos.getZ() + 0.5, site.yaw, 0.0F);
             if (world.spawnEntity(rift)) {
                 site.position = pos;
                 site.spawned = true;
@@ -321,13 +323,13 @@ public final class ArcaneDetonationEvents {
             int y = Math.min(254, chunk.getTopFilledSegment() + 16);
             while (y > 1 && !chunk.getBlockState(x & 15, y - 1, z & 15).getMaterial().blocksMovement()
                     && !chunk.getBlockState(x & 15, y - 1, z & 15).getMaterial().isLiquid()) y--;
-            if (y < 2 || y + site.height >= 255) continue;
+            if (y < 2 || y + site.height + RIFT_BASE_OFFSET >= 255) continue;
             BlockPos pos = new BlockPos(x, y, z);
             IBlockState support = chunk.getBlockState(pos.down());
             boolean suspendedAboveLava = cursor >= 1200 && support.getBlock() == ArcanePlagueBlocks.BLUEFLAME_LAVA;
             if (!world.getWorldBorder().contains(pos) || !support.isFullCube() && !suspendedAboveLava) continue;
             boolean clear = true;
-            for (int h = 0; h <= MathHelper.ceil(site.height); h++) {
+            for (int h = 0; h <= MathHelper.ceil(site.height + RIFT_BASE_OFFSET); h++) {
                 IBlockState state = chunk.getBlockState(pos.up(h));
                 if (state.getMaterial().blocksMovement() || state.getMaterial().isLiquid()) { clear = false; break; }
             }

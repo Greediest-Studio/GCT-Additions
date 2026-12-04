@@ -3,6 +3,7 @@ package com.shiver.gct_additions.misc.registry;
 import com.shiver.gct_additions.common.blocks.AlfheimCorals;
 import com.shiver.gct_additions.common.blocks.AlfheimPlants;
 import com.shiver.gct_additions.common.blocks.ArcanePlagueBlocks;
+import com.shiver.gct_additions.common.blocks.FarRealmMachines;
 import com.shiver.gct_additions.common.blocks.BlockArcaneBomb;
 import com.shiver.gct_additions.common.blocks.BlockPlagueBlueFire;
 import com.shiver.gct_additions.common.blocks.PlagueLandscapeBlocks;
@@ -59,6 +60,7 @@ public final class GctAdditionsContent {
         WarpedRuinBlocks.registerBlocks(event);
         WarpedRuinMasonry.registerBlocks(event);
         ArcanePlagueBlocks.registerBlocks(event);
+        FarRealmMachines.registerBlocks(event);
         PlagueLandscapeBlocks.registerBlocks(event);
         event.getRegistry().register(BlockArcaneBomb.block);
         event.getRegistry().register(BlockPlagueBlueFire.block);
@@ -68,6 +70,7 @@ public final class GctAdditionsContent {
         GctAdditionsBlocks.registerItems(event);
         GctAdditionsAddonBlocks.registerItems(event);
         GctAdditionsItems.registerItems(event);
+        event.getRegistry().register(com.shiver.gct_additions.common.items.ItemPlagueflamePearl.item);
         GctAdditionsAddonItems.registerItems(event);
         GctAdditionsDimensions.registerItems(event);
         AlfheimPlants.registerItems(event);
@@ -82,6 +85,7 @@ public final class GctAdditionsContent {
         WarpedRuinBlocks.registerItems(event);
         WarpedRuinMasonry.registerItems(event);
         ArcanePlagueBlocks.registerItems(event);
+        FarRealmMachines.registerItems(event);
         PlagueLandscapeBlocks.registerItems(event);
         event.getRegistry().register(itemBlock(BlockArcaneBomb.block));
         event.getRegistry().register(itemBlock(BlockPlagueBlueFire.block));
@@ -92,6 +96,7 @@ public final class GctAdditionsContent {
         GctAdditionsBlocks.registerModels(event);
         GctAdditionsAddonBlocks.registerModels(event);
         GctAdditionsItems.registerModels();
+        GctAdditionsModels.item(com.shiver.gct_additions.common.items.ItemPlagueflamePearl.item, "plagueflame_pearl");
         GctAdditionsAddonItems.registerModels();
         GctAdditionsDimensions.registerModels(event);
         AlfheimPlants.registerModels();
@@ -101,6 +106,7 @@ public final class GctAdditionsContent {
         WarpedRuinBlocks.registerModels();
         WarpedRuinMasonry.registerModels();
         ArcanePlagueBlocks.registerModels();
+        FarRealmMachines.registerModels();
         PlagueLandscapeBlocks.registerModels();
         GctAdditionsModels.block(BlockArcaneBomb.block);
         GctAdditionsModels.block(BlockPlagueBlueFire.block);

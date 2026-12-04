@@ -9,6 +9,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
+import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
@@ -19,6 +20,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.IBlockAccess;
 
 public final class BlockArcaneBomb extends Block {
     public static final PropertyBool ARMED = PropertyBool.create("armed");
@@ -34,6 +36,7 @@ public final class BlockArcaneBomb extends Block {
         setHardness(5.0F);
         setResistance(1200.0F);
         setHarvestLevel("pickaxe", 1);
+        setLightOpacity(0);
     }
 
     @Override
@@ -46,6 +49,22 @@ public final class BlockArcaneBomb extends Block {
     public boolean hasTileEntity(IBlockState state) { return true; }
     @Override
     public TileEntity createTileEntity(World world, IBlockState state) { return new TileEntityArcaneBomb(); }
+
+    @Override
+    public boolean isOpaqueCube(IBlockState state) { return false; }
+
+    @Override
+    public boolean isFullCube(IBlockState state) { return false; }
+
+    @Override
+    public boolean doesSideBlockRendering(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing face) {
+        return false;
+    }
+
+    @Override
+    public BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing face) {
+        return BlockFaceShape.UNDEFINED;
+    }
 
     @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,

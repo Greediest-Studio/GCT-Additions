@@ -18,6 +18,12 @@ public final class GctAdditionsClientLifecycle {
         OBJLoader.INSTANCE.addDomain(modId);
         GctAdditionsEntities.registerRenderers(event);
         StarlandRenderers.register();
+        net.minecraftforge.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
+                com.shiver.gct_additions.common.tile.TileEntityFarRealmEnergyExtractor.class,
+                new com.shiver.gct_additions.client.render.RenderFarRealmEnergyExtractor());
+        net.minecraftforge.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
+                com.shiver.gct_additions.common.tile.TileEntityFarRealmConverter.class,
+                new com.shiver.gct_additions.client.render.RenderFarRealmConverter());
         com.shiver.gct_additions.client.ArcaneDetonationEffects.register();
         com.shiver.gct_additions.client.ArcanePlagueAtmosphere.register();
         com.shiver.gct_additions.client.BluefireRendering.register();
@@ -38,6 +44,9 @@ public final class GctAdditionsClientLifecycle {
         net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
                 com.shiver.gct_additions.common.entity.EntityPlagueMawFireball.class,
                 com.shiver.gct_additions.client.render.RenderPlagueMawFireball::new);
+        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(
+                com.shiver.gct_additions.common.entity.EntityPlagueCrystal.class,
+                com.shiver.gct_additions.client.render.RenderPlagueCrystal::new);
     }
 
     public static void init(FMLInitializationEvent event) {

@@ -155,7 +155,7 @@ public final class PlaguechangedConversion {
         // addPotionEffect also installs attribute modifiers; copying only the
         // ActiveEffects NBT would leave speed/strength/health-boost ineffective.
         for (PotionEffect effect : source.getActivePotionEffects()) {
-            if (effect.getPotion() != PotionBluefire.potion) raider.addPotionEffect(new PotionEffect(effect));
+            raider.addPotionEffect(new PotionEffect(effect));
         }
         raider.setAbsorptionAmount(source.getAbsorptionAmount());
         raider.setLocationAndAngles(source.posX, source.posY, source.posZ, source.rotationYaw, source.rotationPitch);

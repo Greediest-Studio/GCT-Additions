@@ -249,7 +249,6 @@ public final class ArcanePlagueBlocks {
         @Override
         public void neighborChanged(IBlockState state, World world, BlockPos pos, Block block, BlockPos from) {
             if (!world.isRemote && !world.isSideSolid(pos.down(), EnumFacing.UP)) {
-                dropBlockAsItem(world, pos, state, 0);
                 world.setBlockToAir(pos);
             }
         }
@@ -271,6 +270,21 @@ public final class ArcanePlagueBlocks {
             if (!world.isRemote && entity instanceof EntityLivingBase) {
                 ((EntityLivingBase) entity).addPotionEffect(new PotionEffect(PotionBluefire.potion, 100, 0, false, false));
             }
+        }
+
+        @Override
+        @Nullable
+        public Boolean isEntityInsideMaterial(IBlockAccess world, BlockPos pos, IBlockState state,
+                Entity entity, double yToTest, Material material, boolean testingHead) {
+            if (material != Material.WATER) {
+                return super.isEntityInsideMaterial(world, pos, state, entity, yToTest, material, testingHead);
+            }
+            // Opt into vanilla's body movement/current path, which aggregates
+            // the inherited flow vectors once per entity. Head checks stay
+            // separate so this magical liquid does not introduce drowning.
+            return !testingHead && entity.getEntityBoundingBox().intersects(new AxisAlignedBB(
+                    pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1.0D,
+                    pos.getY() + getFilledPercentage(world, pos), pos.getZ() + 1.0D));
         }
 
         @Override

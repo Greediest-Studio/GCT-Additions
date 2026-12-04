@@ -136,12 +136,6 @@ public final class EntityZjarugoth {
     }
 
     @Override
-    protected void updatePotionEffects() {
-      PlagueFaction.clearBluefire(this);
-      super.updatePotionEffects();
-    }
-
-    @Override
     public boolean isOnSameTeam(Entity other) {
       return PlagueFaction.areAllies(this, other) || super.isOnSameTeam(other);
     }
@@ -352,7 +346,7 @@ public final class EntityZjarugoth {
 
     @Override
     public boolean isPotionApplicable(PotionEffect effect) {
-      return false;
+      return effect.getPotion() == com.shiver.gct_additions.common.potions.PotionBluefire.potion;
     }
 
     private void runZjarugothSkills() {

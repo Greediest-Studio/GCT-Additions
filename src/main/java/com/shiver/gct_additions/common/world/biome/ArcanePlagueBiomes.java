@@ -1,7 +1,7 @@
 package com.shiver.gct_additions.common.world.biome;
 
 import com.shiver.gct_additions.common.blocks.ArcanePlagueBlocks;
-import com.shiver.gct_additions.common.entity.EntityPlaguechangedMaw;
+import com.shiver.gct_additions.common.entity.EntityRemnantWandering.RemnantWanderingEntity;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
@@ -23,11 +23,11 @@ public final class ArcanePlagueBiomes {
         Biome biome = new BiomeWarped(id, name, original.getBaseHeight(), original.getHeightVariation(), color,
                 ArcanePlagueBlocks.convert(original.topBlock));
         biome.fillerBlock = ArcanePlagueBlocks.convert(original.fillerBlock);
-        for (net.minecraft.entity.EnumCreatureType type : net.minecraft.entity.EnumCreatureType.values()) {
-            biome.getSpawnableList(type).addAll(original.getSpawnableList(type));
+        for (EnumCreatureType type : EnumCreatureType.values()) {
+            for (Biome.SpawnListEntry entry : original.getSpawnableList(type)) {
+                if (entry.entityClass != RemnantWanderingEntity.class) biome.getSpawnableList(type).add(entry);
+            }
         }
-        biome.getSpawnableList(EnumCreatureType.MONSTER).add(
-                new Biome.SpawnListEntry(EntityPlaguechangedMaw.class, 2, 1, 1));
         return biome;
     }
 

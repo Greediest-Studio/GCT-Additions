@@ -1,7 +1,6 @@
 package com.shiver.gct_additions.common.entity;
 
 import com.shiver.gct_additions.Tags;
-import com.shiver.gct_additions.common.potions.PotionBluefire;
 import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
@@ -15,7 +14,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
-/** Bluefire-aligned aberrations share immunity and never acquire one another as enemies. */
+/** Bluefire-aligned aberrations never acquire one another as enemies. */
 @Mod.EventBusSubscriber(modid = Tags.MOD_ID)
 public final class PlagueFaction {
     private PlagueFaction() {}
@@ -38,12 +37,6 @@ public final class PlagueFaction {
         Entity attacker = source.getTrueSource();
         if (attacker == null) attacker = source.getImmediateSource();
         return areAllies(victim, attacker);
-    }
-
-    public static void clearBluefire(EntityLivingBase entity) {
-        if (!entity.world.isRemote && isMember(entity) && entity.isPotionActive(PotionBluefire.potion)) {
-            entity.removePotionEffect(PotionBluefire.potion);
-        }
     }
 
     private static void clearFriendlyTargets(EntityLivingBase entity) {
@@ -74,14 +67,12 @@ public final class PlagueFaction {
     @SubscribeEvent
     public static void repairOldState(LivingUpdateEvent event) {
         if (event.getEntityLiving().world.isRemote || !isMember(event.getEntityLiving())) return;
-        clearBluefire(event.getEntityLiving());
         clearFriendlyTargets(event.getEntityLiving());
     }
 
     @SubscribeEvent
     public static void joined(EntityJoinWorldEvent event) {
         if (!event.getWorld().isRemote && event.getEntity() instanceof EntityLivingBase && isMember(event.getEntity())) {
-            clearBluefire((EntityLivingBase) event.getEntity());
             clearFriendlyTargets((EntityLivingBase) event.getEntity());
         }
     }

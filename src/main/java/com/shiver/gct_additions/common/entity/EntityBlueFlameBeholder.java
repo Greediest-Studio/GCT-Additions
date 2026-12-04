@@ -3,7 +3,6 @@ package com.shiver.gct_additions.common.entity;
 import com.shiver.gct_additions.Tags;
 import com.shiver.gct_additions.client.render.RenderBeholder;
 import com.shiver.gct_additions.common.events.SanityEvents;
-import com.shiver.gct_additions.common.potions.PotionBluefire;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -21,7 +20,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.pathfinding.PathNavigate;
 import net.minecraft.pathfinding.PathNavigateFlying;
-import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EntityDamageSource;
 import net.minecraft.util.EnumParticleTypes;
@@ -66,19 +64,8 @@ public final class EntityBlueFlameBeholder {
     }
 
     @Override
-    public boolean isPotionApplicable(PotionEffect effect) {
-      return effect.getPotion() != PotionBluefire.potion && super.isPotionApplicable(effect);
-    }
-
-    @Override
     public boolean attackEntityFrom(DamageSource source, float amount) {
       return !PlagueFaction.isFriendlyDamage(this, source) && super.attackEntityFrom(source, amount);
-    }
-
-    @Override
-    protected void updatePotionEffects() {
-      PlagueFaction.clearBluefire(this);
-      super.updatePotionEffects();
     }
 
     @Override

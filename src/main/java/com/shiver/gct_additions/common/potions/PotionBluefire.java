@@ -1,6 +1,7 @@
 package com.shiver.gct_additions.common.potions;
 
 import com.shiver.gct_additions.Tags;
+import com.shiver.gct_additions.common.entity.PlagueFaction;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.client.Minecraft;
@@ -21,7 +22,7 @@ public class PotionBluefire extends Potion {
             .setRegistryName(new ResourceLocation(Tags.MOD_ID, "bluefire"));
 
     private final ResourceLocation icon = new ResourceLocation(Tags.MOD_ID, "textures/mob_effect/bluefire.png");
-    private final Map<EntityLivingBase, Integer> lastDamageTicks = new WeakHashMap<>();
+    private final Map<EntityLivingBase, Integer> lastEffectTicks = new WeakHashMap<>();
 
     private PotionBluefire() {
         super(true, 0x004CFF);
@@ -33,16 +34,20 @@ public class PotionBluefire extends Potion {
     public void performEffect(EntityLivingBase entity, int amplifier) {
         if (entity.world.isRemote) return;
         int tick = entity.ticksExisted;
-        Integer previous = lastDamageTicks.get(entity);
+        Integer previous = lastEffectTicks.get(entity);
         if (previous != null) {
             int elapsed = tick - previous;
             if (elapsed >= 0 && elapsed < DAMAGE_INTERVAL_TICKS) return;
         }
-        // Fire collisions refresh the effect duration every tick. Keep its damage
-        // clock on the entity so refreshes and overlapping flames cannot speed it up.
+        // Fire collisions refresh the effect duration every tick. Keep healing
+        // and damage on one clock so overlapping flames cannot speed either up.
         // Count rejected hits too, preserving vanilla hurt-resistance behavior.
-        lastDamageTicks.put(entity, tick);
-        entity.attackEntityFrom(DamageSource.MAGIC, entity.getHealth() * 0.2F);
+        lastEffectTicks.put(entity, tick);
+        if (PlagueFaction.isMember(entity)) {
+            entity.heal(Math.max(1.0F, entity.getHealth() * 0.2F));
+        } else {
+            entity.attackEntityFrom(DamageSource.MAGIC, entity.getHealth() * 0.2F);
+        }
     }
 
     @Override

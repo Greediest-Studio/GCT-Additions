@@ -2,7 +2,6 @@ package com.shiver.gct_additions.common.entity;
 
 import com.shiver.gct_additions.Tags;
 import com.shiver.gct_additions.common.events.SanityEvents;
-import com.shiver.gct_additions.common.potions.PotionBluefire;
 import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -21,7 +20,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
-import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
@@ -105,19 +103,8 @@ public final class EntityPlaguechangedRaider extends EntityMob {
     public int getMeleeTicks() { return dataManager.get(MELEE_TICKS); }
 
     @Override
-    public boolean isPotionApplicable(PotionEffect effect) {
-        return effect.getPotion() != PotionBluefire.potion && super.isPotionApplicable(effect);
-    }
-
-    @Override
     public boolean attackEntityFrom(DamageSource source, float amount) {
         return !PlagueFaction.isFriendlyDamage(this, source) && super.attackEntityFrom(source, amount);
-    }
-
-    @Override
-    protected void updatePotionEffects() {
-        PlagueFaction.clearBluefire(this);
-        super.updatePotionEffects();
     }
 
     @Override

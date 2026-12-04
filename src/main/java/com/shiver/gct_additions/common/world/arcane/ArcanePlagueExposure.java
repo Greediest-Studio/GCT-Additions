@@ -1,7 +1,6 @@
 package com.shiver.gct_additions.common.world.arcane;
 
 import com.shiver.gct_additions.common.entity.EntityRemnantWandering.RemnantWanderingEntity;
-import com.shiver.gct_additions.common.entity.PlagueFaction;
 import com.shiver.gct_additions.common.entity.PlaguechangedConversion;
 import com.shiver.gct_additions.common.potions.PotionBluefire;
 import com.shiver.gct_additions.common.world.arcane.ArcaneDetonationData.Detonation;
@@ -39,7 +38,7 @@ public final class ArcanePlagueExposure {
             for (Entity loaded : new ArrayList<>(world.loadedEntityList)) {
                 if (!(loaded instanceof EntityLivingBase)) continue;
                 EntityLivingBase entity = (EntityLivingBase) loaded;
-                if (!entity.isEntityAlive() || PlagueFaction.isMember(entity) || alreadyTouched(entity, event)) continue;
+                if (!entity.isEntityAlive() || alreadyTouched(entity, event)) continue;
                 double distance = Math.hypot(entity.posX - cx, entity.posZ - cz);
                 double before = Math.hypot(entity.prevPosX - cx, entity.prevPosZ - cz);
                 double halfWidth = Math.max(0.15D, entity.width * 0.5D);

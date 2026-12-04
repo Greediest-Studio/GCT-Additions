@@ -25,6 +25,17 @@ repositories {
             includeGroup 'maven.modrinth'
         }
     }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name 'CraftTweaker'
+                url 'https://maven.blamejared.com'
+            }
+        }
+        filter {
+            includeGroup 'CraftTweaker2'
+        }
+    }
     mavenLocal() // Must be last for caching to work
 }
 
@@ -79,6 +90,10 @@ dependencies {
     compileOnly rfg.deobf("curse.maven:AbyssalCraft-53686:6922627")
     compileOnly rfg.deobf("curse.maven:draconic-evolution-223565:3431261")
     compileOnly rfg.deobf("curse.maven:brandons-core-231382:3408276")
+    // Optional scripting integration; CraftTweaker is never bundled or required at runtime.
+    compileOnly rfg.deobf('CraftTweaker2:CraftTweaker2-MC1120-Main:1.12-4.1.20.718')
+    compileOnly 'CraftTweaker2:CraftTweaker2-API:4.1.20.718'
+    compileOnly 'CraftTweaker2:ZenScript:4.1.20.718'
 }
 
 // Need reobfJar to use uber jars, so dependencies that are shaded in are present
