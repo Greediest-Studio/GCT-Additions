@@ -8,6 +8,7 @@ import com.shiver.gct_additions.common.entity.EntityApocalypseKnight;
 import com.shiver.gct_additions.common.entity.EntityBligtz;
 import com.shiver.gct_additions.common.entity.EntityBloodyShoggoth;
 import com.shiver.gct_additions.common.entity.EntityBlueFlameBeholder;
+import com.shiver.gct_additions.common.entity.EntityBeholder;
 import com.shiver.gct_additions.common.entity.EntityBnatuz;
 import com.shiver.gct_additions.common.entity.EntityBninz;
 import com.shiver.gct_additions.common.entity.EntityBthdz;
@@ -116,6 +117,9 @@ public final class GctAdditionsEntityRegistry {
                 "plague_maw_fireball", nextEntityId++, 128, 1, true);
         registerProjectile(event, com.shiver.gct_additions.common.entity.EntityPlagueCrystal.class,
                 "plague_crystal", nextEntityId++, 128, 1, false);
+        LootTableList.register(id("entities/plague_crystal"));
+        registerWithLoot(event, EntityBeholder.class,
+                "beholder", nextEntityId++, 96, 1, true, 0x583024, 0xDCA54A);
     }
 
     private static void registerElemental(RegistryEvent.Register<EntityEntry> event, Class<? extends Entity> entityClass,

@@ -2,7 +2,7 @@ package com.shiver.gct_additions.common.world.biome;
 
 import com.shiver.gct_additions.Tags;
 import com.shiver.gct_additions.common.blocks.BlockWarprack;
-import com.shiver.gct_additions.common.entity.EntityBlueFlameBeholder.BlueFlameBeholderEntity;
+import com.shiver.gct_additions.common.entity.EntityBeholder;
 import com.shiver.gct_additions.common.entity.EntityRemnantWandering;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLiving;
@@ -19,7 +19,7 @@ public class BiomeWarped extends Biome {
     public BiomeWarped() {
         this("warped", "Warped Wasteland", 0.45F, 0.26F, 0x42624E, BlockWarprack.block.getDefaultState());
         addMonster(EntityRemnantWandering.RemnantWanderingEntity.class, 20, 1, 3);
-        addMonster(BlueFlameBeholderEntity.class, 3, 1, 1);
+        addMonster(EntityBeholder.class, 3, 1, 1);
     }
 
     BiomeWarped(String id, String name, float height, float variation, int color, IBlockState surface) {

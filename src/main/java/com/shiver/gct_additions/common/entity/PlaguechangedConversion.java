@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.PotionEffect;
@@ -19,7 +20,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
-/** Sustained bluefire changes a remnant without killing or looting its former body. */
+/** The plague replaces susceptible creatures without killing or looting their former bodies. */
 @Mod.EventBusSubscriber(modid = Tags.MOD_ID)
 public final class PlaguechangedConversion {
     public static final int EXPOSURE_TICKS = 100;
@@ -27,7 +28,7 @@ public final class PlaguechangedConversion {
     private static final String EXPOSURE = "GctPlaguechangedExposure";
     private static final String RETRY = "GctPlaguechangedRetry";
     private static final String INSTANT = "GctPlaguechangedInstant";
-    private static final Map<RemnantWanderingEntity, Integer> UPDATED_TICKS = new WeakHashMap<>();
+    private static final Map<EntityLiving, Integer> UPDATED_TICKS = new WeakHashMap<>();
     private static final String[] PRESERVED_TAGS = {
             "CustomName", "CustomNameVisible", "Silent", "Invulnerable", "Glowing", "Tags",
             "NoAI", "LeftHanded", "PersistenceRequired", "CanPickUpLoot",
@@ -39,14 +40,14 @@ public final class PlaguechangedConversion {
     /** Count before vanilla decrements the last remaining potion tick. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void beforeLivingTick(LivingUpdateEvent event) {
-        if (event.getEntityLiving() instanceof RemnantWanderingEntity
-                && update((RemnantWanderingEntity) event.getEntityLiving()) && event.isCancelable()) {
+        if (isConvertible(event.getEntityLiving())
+                && update((EntityLiving) event.getEntityLiving()) && event.isCancelable()) {
             event.setCanceled(true);
         }
     }
 
     /** Returns true only after the original has been successfully replaced. */
-    public static boolean update(RemnantWanderingEntity source) {
+    public static boolean update(EntityLiving source) {
         if (!eligible(source)) return false;
         Integer updated = UPDATED_TICKS.get(source);
         if (updated != null && updated == source.ticksExisted) return false;
@@ -72,7 +73,7 @@ public final class PlaguechangedConversion {
     }
 
     /** The detonation front transforms immediately, independently of potion exposure. */
-    public static boolean convertImmediately(RemnantWanderingEntity source) {
+    public static boolean convertImmediately(EntityLiving source) {
         if (!eligible(source)) return false;
         // A canceled spawn must not lose the single contact with an advancing wave.
         // Persist this request so later ticks/reloads retry without needing bluefire.
@@ -81,14 +82,18 @@ public final class PlaguechangedConversion {
         return replace(source);
     }
 
-    private static boolean eligible(RemnantWanderingEntity source) {
-        return !source.world.isRemote && source.isEntityAlive()
-                && source.getClass() == RemnantWanderingEntity.class;
+    public static boolean isConvertible(EntityLivingBase source) {
+        return source != null && (source.getClass() == RemnantWanderingEntity.class
+                || source.getClass() == EntityBeholder.class);
     }
 
-    private static boolean replace(RemnantWanderingEntity source) {
+    private static boolean eligible(EntityLiving source) {
+        return isConvertible(source) && !source.world.isRemote && source.isEntityAlive();
+    }
+
+    private static boolean replace(EntityLiving source) {
         source.getEntityData().setInteger(RETRY, RETRY_TICKS);
-        EntityPlaguechangedRaider raider = createReplacement(source);
+        EntityLiving replacement = createReplacement(source);
         Entity mount = source.getRidingEntity();
         List<Entity> passengers = new ArrayList<>(source.getPassengers());
         Entity leashHolder = source.getLeashHolder();
@@ -96,32 +101,32 @@ public final class PlaguechangedConversion {
         // Mount-event vetoes are likewise retried instead of deleting a passenger.
         if (source.getLeashed() && (leashHolder == null || mount != null)) return false;
         if (mount != null && (!ForgeEventFactory.canMountEntity(source, mount, false)
-                || !ForgeEventFactory.canMountEntity(raider, mount, true))) return false;
+                || !ForgeEventFactory.canMountEntity(replacement, mount, true))) return false;
         for (Entity passenger : passengers) {
             if (!ForgeEventFactory.canMountEntity(passenger, source, false)
-                    || !ForgeEventFactory.canMountEntity(passenger, raider, true)) return false;
+                    || !ForgeEventFactory.canMountEntity(passenger, replacement, true)) return false;
         }
         Team team = source.getTeam();
-        if (!source.world.spawnEntity(raider)) return false;
+        if (!source.world.spawnEntity(replacement)) return false;
         List<Entity> moved = new ArrayList<>();
         for (Entity passenger : passengers) {
-            if (!passenger.startRiding(raider, true)) {
-                rollback(source, raider, moved);
+            if (!passenger.startRiding(replacement, true)) {
+                rollback(source, replacement, moved);
                 return false;
             }
             moved.add(passenger);
         }
-        if (mount != null && !raider.startRiding(mount, true)) {
-            rollback(source, raider, moved);
+        if (mount != null && !replacement.startRiding(mount, true)) {
+            rollback(source, replacement, moved);
             return false;
         }
         if (mount != null) source.dismountRidingEntity();
         if (leashHolder != null) {
-            raider.setLeashHolder(leashHolder, true);
+            replacement.setLeashHolder(leashHolder, true);
             source.clearLeashed(true, false);
         }
         if (team != null) {
-            source.world.getScoreboard().addPlayerToTeam(raider.getCachedUniqueIdString(), team.getName());
+            source.world.getScoreboard().addPlayerToTeam(replacement.getCachedUniqueIdString(), team.getName());
             source.world.getScoreboard().removePlayerFromTeams(source.getCachedUniqueIdString());
         }
         // setDead does not run death loot or award experience, so equipment is
@@ -130,18 +135,20 @@ public final class PlaguechangedConversion {
         return true;
     }
 
-    private static void rollback(RemnantWanderingEntity source, EntityPlaguechangedRaider raider, List<Entity> moved) {
+    private static void rollback(EntityLiving source, EntityLiving replacement, List<Entity> moved) {
         for (Entity passenger : moved) passenger.startRiding(source, true);
-        raider.removePassengers();
-        raider.dismountRidingEntity();
+        replacement.removePassengers();
+        replacement.dismountRidingEntity();
         // This failed candidate must never drop transferred equipment or loot.
-        raider.setDead();
+        replacement.setDead();
     }
 
-    private static EntityPlaguechangedRaider createReplacement(RemnantWanderingEntity source) {
-        EntityPlaguechangedRaider raider = new EntityPlaguechangedRaider(source.world);
+    private static EntityLiving createReplacement(EntityLiving source) {
+        EntityLiving replacement = source.getClass() == EntityBeholder.class
+                ? new EntityBlueFlameBeholder.BlueFlameBeholderEntity(source.world)
+                : new EntityPlaguechangedRaider(source.world);
         NBTTagCompound before = source.writeToNBT(new NBTTagCompound());
-        NBTTagCompound after = raider.writeToNBT(new NBTTagCompound());
+        NBTTagCompound after = replacement.writeToNBT(new NBTTagCompound());
         for (String key : PRESERVED_TAGS) {
             if (before.hasKey(key)) after.setTag(key, before.getTag(key).copy());
         }
@@ -151,28 +158,28 @@ public final class PlaguechangedConversion {
         customData.removeTag(RETRY);
         customData.removeTag(INSTANT);
         after.setTag("ForgeData", customData);
-        raider.readFromNBT(after);
+        replacement.readFromNBT(after);
         // addPotionEffect also installs attribute modifiers; copying only the
         // ActiveEffects NBT would leave speed/strength/health-boost ineffective.
         for (PotionEffect effect : source.getActivePotionEffects()) {
-            raider.addPotionEffect(new PotionEffect(effect));
+            replacement.addPotionEffect(new PotionEffect(effect));
         }
-        raider.setAbsorptionAmount(source.getAbsorptionAmount());
-        raider.setLocationAndAngles(source.posX, source.posY, source.posZ, source.rotationYaw, source.rotationPitch);
-        raider.renderYawOffset = source.renderYawOffset;
-        raider.rotationYawHead = source.rotationYawHead;
-        raider.prevRotationYawHead = source.prevRotationYawHead;
-        raider.motionX = source.motionX;
-        raider.motionY = source.motionY;
-        raider.motionZ = source.motionZ;
-        raider.onGround = source.onGround;
-        raider.fallDistance = source.fallDistance;
-        raider.setAir(source.getAir());
+        replacement.setAbsorptionAmount(source.getAbsorptionAmount());
+        replacement.setLocationAndAngles(source.posX, source.posY, source.posZ, source.rotationYaw, source.rotationPitch);
+        replacement.renderYawOffset = source.renderYawOffset;
+        replacement.rotationYawHead = source.rotationYawHead;
+        replacement.prevRotationYawHead = source.prevRotationYawHead;
+        replacement.motionX = source.motionX;
+        replacement.motionY = source.motionY;
+        replacement.motionZ = source.motionZ;
+        replacement.onGround = source.onGround;
+        replacement.fallDistance = source.fallDistance;
+        replacement.setAir(source.getAir());
         float fraction = MathHelper.clamp(source.getHealth() / source.getMaxHealth(), 0.0F, 1.0F);
-        raider.setHealth(raider.getMaxHealth() * fraction);
+        replacement.setHealth(replacement.getMaxHealth() * fraction);
         EntityLivingBase target = source.getAttackTarget();
-        if (target != null && target.isEntityAlive() && !PlagueFaction.areAllies(raider, target)
-                && !source.isOnSameTeam(target) && !raider.isOnSameTeam(target)) raider.setAttackTarget(target);
-        return raider;
+        if (target != null && target.isEntityAlive() && !PlagueFaction.areAllies(replacement, target)
+                && !source.isOnSameTeam(target) && !replacement.isOnSameTeam(target)) replacement.setAttackTarget(target);
+        return replacement;
     }
 }

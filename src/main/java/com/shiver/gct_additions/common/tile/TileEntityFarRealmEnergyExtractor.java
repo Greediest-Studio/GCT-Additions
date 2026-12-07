@@ -74,7 +74,7 @@ public final class TileEntityFarRealmEnergyExtractor extends TileEntityFarRealmM
     private boolean eligible(Entity entity) {
         if (!(entity instanceof EntityUnstableFarRealmRift) || entity.isDead) return false;
         EntityUnstableFarRealmRift rift = (EntityUnstableFarRealmRift) entity;
-        return rift.getStage() < EntityUnstableFarRealmRift.COLLAPSING
+        return rift.getStage() == EntityUnstableFarRealmRift.SUSTAINED
                 && center(rift).squareDistanceTo(new Vec3d(pos).add(0.5, 0.5, 0.5)) <= RANGE * RANGE;
     }
 

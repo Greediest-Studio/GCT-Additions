@@ -71,6 +71,7 @@ public final class GctAdditionsContent {
         GctAdditionsAddonBlocks.registerItems(event);
         GctAdditionsItems.registerItems(event);
         event.getRegistry().register(com.shiver.gct_additions.common.items.ItemPlagueflamePearl.item);
+        event.getRegistry().register(com.shiver.gct_additions.common.items.ItemPlagueCrystalShard.item);
         GctAdditionsAddonItems.registerItems(event);
         GctAdditionsDimensions.registerItems(event);
         AlfheimPlants.registerItems(event);
@@ -97,6 +98,7 @@ public final class GctAdditionsContent {
         GctAdditionsAddonBlocks.registerModels(event);
         GctAdditionsItems.registerModels();
         GctAdditionsModels.item(com.shiver.gct_additions.common.items.ItemPlagueflamePearl.item, "plagueflame_pearl");
+        GctAdditionsModels.item(com.shiver.gct_additions.common.items.ItemPlagueCrystalShard.item, "plague_crystal_shard");
         GctAdditionsAddonItems.registerModels();
         GctAdditionsDimensions.registerModels(event);
         AlfheimPlants.registerModels();

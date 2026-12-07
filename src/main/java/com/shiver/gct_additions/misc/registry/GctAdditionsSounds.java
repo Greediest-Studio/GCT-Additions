@@ -31,9 +31,6 @@ public final class GctAdditionsSounds {
         registerSound("bthdz_ht");
         registerSound("bthdz_de");
         registerSound("reversedlands");
-        registerSound("deepslate_break");
-        registerSound("deepslate_step");
-        registerSound("deepslate_place");
     }
 
     private GctAdditionsSounds() {

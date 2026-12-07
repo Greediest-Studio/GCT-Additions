@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.shiver.gct_additions.Tags;
+import com.shiver.gct_additions.common.entity.EntityBeholder;
 import com.shiver.gct_additions.common.entity.EntityWeatherEyevil.WeatherEyevilEntity;
 import com.shiver.gct_additions.common.entity.EntityZjarugoth.ZjarugothEntity;
 import java.io.IOException;
@@ -22,10 +23,12 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
+import net.minecraft.client.renderer.culling.ICamera;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -52,6 +55,24 @@ public final class RenderBeholder<T extends EntityLiving> extends RenderLiving<T
     @Override
     protected ResourceLocation getEntityTexture(T entity) {
         return skin;
+    }
+
+    @Override
+    public boolean shouldRender(T entity, ICamera camera, double x, double y, double z) {
+        if (super.shouldRender(entity, camera, x, y, z)) return true;
+        if (!(entity instanceof EntityBeholder)) return false;
+        EntityBeholder beholder = (EntityBeholder) entity;
+        return beholder.getMindBeamTicks() > 0 && camera.isBoundingBoxInFrustum(
+                new AxisAlignedBB(beholder.getBeamOrigin(), beholder.getMindBeamEnd()).grow(0.12D));
+    }
+
+    @Override
+    public void doRender(T entity, double x, double y, double z, float yaw, float partial) {
+        super.doRender(entity, x, y, z, yaw, partial);
+        if (!renderOutlines && entity instanceof EntityBeholder && !entity.isInvisible()) {
+            RenderBeholderMindBeam.render((EntityBeholder) entity, x, y, z, partial,
+                    ((BeholderModel) getMainModel()).mindBeamOrigin((EntityBeholder) entity, partial));
+        }
     }
 
     @Override
@@ -112,6 +133,7 @@ public final class RenderBeholder<T extends EntityLiving> extends RenderLiving<T
         private final Animation blink;
         private final Animation roar;
         private final Animation summon;
+        private final Animation mindBeam;
         private final ChargingEye[] chargeEyes;
         private int chargingEyeMask;
 
@@ -136,6 +158,7 @@ public final class RenderBeholder<T extends EntityLiving> extends RenderLiving<T
             blink = clips.get("idle_blink");
             roar = clips.get("roar");
             summon = clips.get("summon");
+            mindBeam = clips.get("mind_beam");
             chargeEyes = new ChargingEye["zjarugoth".equals(name) ? 8 : 0];
             for (int i = 0; i < chargeEyes.length; i++) {
                 String stalk = "eyestalk_0" + (i + 1);
@@ -168,6 +191,13 @@ public final class RenderBeholder<T extends EntityLiving> extends RenderLiving<T
                     summon.apply(summon.duration * elapsed / WeatherEyevilEntity.SUMMON_ANIMATION_TICKS);
                 }
             }
+            if (mindBeam != null && entity instanceof EntityBeholder) {
+                int beamTicks = ((EntityBeholder) entity).getMindBeamTicks();
+                if (beamTicks > 0) {
+                    float elapsed = EntityBeholder.MIND_BEAM_ANIMATION_TICKS - beamTicks + age - entity.ticksExisted;
+                    mindBeam.apply(mindBeam.duration * elapsed / EntityBeholder.MIND_BEAM_ANIMATION_TICKS);
+                }
+            }
             chargingEyeMask = boss == null ? 0 : boss.getSoulBeamEyes();
             for (int i = 0; i < chargeEyes.length; i++) {
                 if ((chargingEyeMask & (1 << i)) != 0) {
@@ -182,6 +212,23 @@ public final class RenderBeholder<T extends EntityLiving> extends RenderLiving<T
         public void render(Entity entity, float limbSwing, float limbSwingAmount, float age, float yaw,
                 float pitch, float scale) {
             body.part.render(scale);
+        }
+
+        /** Follow the animated socket, including the brief firing recoil. */
+        net.minecraft.util.math.Vec3d mindBeamOrigin(EntityBeholder entity, float partial) {
+            double x = 0, y = -4, z = -15;
+            double c = Math.cos(body.part.rotateAngleX), s = Math.sin(body.part.rotateAngleX);
+            double yy = y * c - z * s, zz = y * s + z * c; y = yy; z = zz;
+            c = Math.cos(body.part.rotateAngleY); s = Math.sin(body.part.rotateAngleY);
+            double xx = x * c + z * s; zz = -x * s + z * c; x = xx; z = zz;
+            c = Math.cos(body.part.rotateAngleZ); s = Math.sin(body.part.rotateAngleZ);
+            xx = x * c - y * s; yy = x * s + y * c; x = xx; y = yy;
+            x += body.part.rotationPointX; y += body.part.rotationPointY; z += body.part.rotationPointZ;
+            double yaw = Math.toRadians(entity.prevRenderYawOffset
+                    + MathHelper.wrapDegrees(entity.renderYawOffset - entity.prevRenderYawOffset) * partial);
+            double scale = EntityBeholder.MODEL_SCALE / 16.0D;
+            return entity.getPositionVector().add((x * Math.cos(yaw) + z * Math.sin(yaw)) * scale,
+                    (24.0D - y) * scale, (x * Math.sin(yaw) - z * Math.cos(yaw)) * scale);
         }
 
         void renderChargingEyes(float scale) {

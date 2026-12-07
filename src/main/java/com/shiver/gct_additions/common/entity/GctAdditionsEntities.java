@@ -45,6 +45,8 @@ public final class GctAdditionsEntities {
         RenderElementalBlaze.register();
         EntityBloodyShoggoth.registerRenderers(event);
         EntityBlueFlameBeholder.registerRenderers(event);
+        RenderingRegistry.registerEntityRenderingHandler(EntityBeholder.class,
+                manager -> new com.shiver.gct_additions.client.render.RenderBeholder<>(manager, "beholder", 0.44F, 0.30F));
         EntityDarkerLesserShoggoth.registerRenderers(event);
         EntityElf.registerRenderers(event);
         EntityMixtureShoggoth.registerRenderers(event);

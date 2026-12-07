@@ -367,7 +367,6 @@ public final class GctAdditionsBlocks {
         registerBlock(event, BlockYogsothothiumOre.block, "yogsothothium_ore");
         registerBlock(event, BlockYogsothothiumOreComplex.block, "yogsothothium_ore_complex");
         registerBlock(event, BlockDawniumOre.block, "dawnium_ore");
-        registerBlock(event, BlockDeepslate.block, "deepslate");
         registerBlock(event, BlockGlowstoneStair.block, "glowstone_stair");
         registerBlock(event, BlockOrderCobblestone.block, "order_cobblestone");
         registerBlock(event, BlockOrderCrystalBlock.block, "order_crystal_block");
@@ -583,7 +582,6 @@ public final class GctAdditionsBlocks {
         event.getRegistry().register(new ItemBlock(BlockYogsothothiumOre.block).setRegistryName(BlockYogsothothiumOre.block.getRegistryName()));
         event.getRegistry().register(new ItemBlock(BlockYogsothothiumOreComplex.block).setRegistryName(BlockYogsothothiumOreComplex.block.getRegistryName()));
         event.getRegistry().register(new ItemBlock(BlockDawniumOre.block).setRegistryName(BlockDawniumOre.block.getRegistryName()));
-        event.getRegistry().register(new ItemBlock(BlockDeepslate.block).setRegistryName(BlockDeepslate.block.getRegistryName()));
         event.getRegistry().register(new ItemBlock(BlockGlowstoneStair.block).setRegistryName(BlockGlowstoneStair.block.getRegistryName()));
         event.getRegistry().register(new ItemBlock(BlockOrderCobblestone.block).setRegistryName(BlockOrderCobblestone.block.getRegistryName()));
         event.getRegistry().register(new ItemBlock(BlockOrderCrystalBlock.block).setRegistryName(BlockOrderCrystalBlock.block.getRegistryName()));
@@ -796,7 +794,6 @@ public final class GctAdditionsBlocks {
         GctAdditionsModels.block(BlockYogsothothiumOre.block);
         GctAdditionsModels.block(BlockYogsothothiumOreComplex.block);
         GctAdditionsModels.block(BlockDawniumOre.block);
-        GctAdditionsModels.block(BlockDeepslate.block);
         GctAdditionsModels.block(BlockGlowstoneStair.block);
         GctAdditionsModels.block(BlockOrderCobblestone.block);
         GctAdditionsModels.block(BlockOrderCrystalBlock.block);

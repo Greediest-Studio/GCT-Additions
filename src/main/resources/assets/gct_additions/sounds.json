@@ -1,31 +1,4 @@
 {
-  "deepslate_break": {
-    "category": "block",
-    "sounds": [
-      {
-        "name": "gct_additions:break",
-        "stream": false
-      }
-    ]
-  },
-  "deepslate_step": {
-    "category": "block",
-    "sounds": [
-      {
-        "name": "gct_additions:step",
-        "stream": false
-      }
-    ]
-  },
-  "deepslate_place": {
-    "category": "block",
-    "sounds": [
-      {
-        "name": "gct_additions:place",
-        "stream": false
-      }
-    ]
-  },
   "remnant_ambient": {
     "category": "master",
     "sounds": [

@@ -3,6 +3,7 @@ package com.shiver.gct_additions.common.events;
 import com.shiver.gct_additions.common.entity.EntityAncientShoggoth;
 import com.shiver.gct_additions.common.entity.EntityBloodyShoggoth;
 import com.shiver.gct_additions.common.entity.EntityBlueFlameBeholder;
+import com.shiver.gct_additions.common.entity.EntityBeholder;
 import com.shiver.gct_additions.common.entity.EntityDarkerLesserShoggoth.DarkerLesserShoggothEntity;
 import com.shiver.gct_additions.common.entity.EntityMixtureShoggoth;
 import com.shiver.gct_additions.common.entity.EntityRemnantWandering;
@@ -60,6 +61,7 @@ public final class SanityEvents {
             EntityMixtureShoggoth.MixtureShoggothEntity.class,
             EntityAncientShoggoth.AncientShoggothEntity.class,
             DarkerLesserShoggothEntity.class,
+            EntityBeholder.class,
             EntityBlueFlameBeholder.BlueFlameBeholderEntity.class
     };
     private static final String[] ABYSSALCRAFT_BOSS_NAMES = {

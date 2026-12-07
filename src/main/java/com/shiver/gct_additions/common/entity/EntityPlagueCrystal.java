@@ -1,5 +1,6 @@
 package com.shiver.gct_additions.common.entity;
 
+import com.shiver.gct_additions.Tags;
 import io.netty.buffer.ByteBuf;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -7,12 +8,17 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.MoverType;
 import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.SoundEvent;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -26,6 +32,7 @@ public final class EntityPlagueCrystal extends EntityLiving implements IEntityAd
     public static final float DAMAGE_PER_HIT = MAX_HEALTH * 0.10F;
     public static final int HIT_INTERVAL = 10;
     public static final int PULSE_TICKS = 20;
+    private static final ResourceLocation LOOT_TABLE = new ResourceLocation(Tags.MOD_ID, "entities/plague_crystal");
     private static final UUID NO_PARENT = new UUID(0, 0);
     private static final DataParameter<Integer> PULSE = EntityDataManager.createKey(EntityPlagueCrystal.class, DataSerializers.VARINT);
     private static final DataParameter<Integer> FORMATION_AGE = EntityDataManager.createKey(EntityPlagueCrystal.class, DataSerializers.VARINT);
@@ -145,7 +152,7 @@ public final class EntityPlagueCrystal extends EntityLiving implements IEntityAd
                     if (savedHealth < getHealth()) setHealth(savedHealth);
                 }
             }
-            if (getHealth() <= 0 && !isDead) destroyCrystal();
+            if (getHealth() <= 0 && !isDead) destroyCrystal(null);
         }
     }
 
@@ -161,31 +168,49 @@ public final class EntityPlagueCrystal extends EntityLiving implements IEntityAd
         dataManager.set(PULSE, PULSE_TICKS);
         setHealth(Math.max(0, getHealth() - DAMAGE_PER_HIT));
         if (!NO_PARENT.equals(parentId)) RiftEncounterData.crystalHealth(world, parentId, crystalIndex, getHealth());
-        world.setEntityState(this, (byte) 2);
+        if (getHealth() > 0) world.setEntityState(this, (byte) 2);
         EntityUnstableFarRealmRift parent = loadedParent();
         if (parent != null) parent.onCrystalHit(crystalIndex);
-        if (getHealth() <= 0) destroyCrystal();
+        if (getHealth() <= 0) destroyCrystal(source);
         return true;
     }
 
-    private void destroyCrystal() {
+    private void destroyCrystal(@Nullable DamageSource source) {
         if (world.isRemote || destroyed || isDead) return;
         destroyed = true;
         if (!NO_PARENT.equals(parentId)) RiftEncounterData.crystalDestroyed(world, parentId, crystalIndex);
         EntityUnstableFarRealmRift parent = loadedParent();
         if (parent != null) parent.onCrystalDestroyed(crystalIndex);
         // No EntityLivingBase.onDeath or death-time update: the crystal and
-        // its beam disappear immediately, without drops or a falling corpse.
+        // its beam disappear immediately, without a falling corpse.
+        playSound(getDeathSound(), getSoundVolume(), getSoundPitch());
         setDead();
         world.newExplosion(this, posX, posY + height * 0.5D, posZ, 1.5F, false, false);
+        // Spawn loot after the blast so the crystal cannot destroy its own shards.
+        if (source != null && (source.getTrueSource() != null || source.getImmediateSource() != null)
+                && world.getGameRules().getBoolean("doMobLoot")) {
+            if (source.getTrueSource() instanceof EntityPlayer) attackingPlayer = (EntityPlayer) source.getTrueSource();
+            boolean playerHit = attackingPlayer != null;
+            int looting = ForgeHooks.getLootingLevel(this, source.getTrueSource(), source);
+            captureDrops = true;
+            capturedDrops.clear();
+            try { dropLoot(playerHit, looting, source); }
+            finally { captureDrops = false; }
+            if (!ForgeHooks.onLivingDrops(this, source, capturedDrops, looting, playerHit)) {
+                for (EntityItem item : capturedDrops) world.spawnEntity(item);
+            }
+            capturedDrops.clear();
+        }
     }
 
     /** Parent cleanup is a removal, not another destructive crystal hit. */
     public void discard() { setDead(); }
 
-    @Override public void onDeath(DamageSource source) { destroyCrystal(); }
-    @Override protected void onDeathUpdate() { if (!world.isRemote) destroyCrystal(); }
-    @Override protected boolean canDropLoot() { return false; }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.BLOCK_GLASS_BREAK; }
+    @Override protected SoundEvent getDeathSound() { return SoundEvents.BLOCK_GLASS_BREAK; }
+    @Override protected ResourceLocation getLootTable() { return LOOT_TABLE; }
+    @Override public void onDeath(DamageSource source) { destroyCrystal(source); }
+    @Override protected void onDeathUpdate() { if (!world.isRemote) destroyCrystal(null); }
     @Override protected boolean canDespawn() { return false; }
     @Override public boolean canBreatheUnderwater() { return true; }
     @Override public boolean isPotionApplicable(PotionEffect effect) { return false; }

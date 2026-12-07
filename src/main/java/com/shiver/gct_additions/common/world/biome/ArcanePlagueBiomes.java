@@ -1,6 +1,8 @@
 package com.shiver.gct_additions.common.world.biome;
 
 import com.shiver.gct_additions.common.blocks.ArcanePlagueBlocks;
+import com.shiver.gct_additions.common.entity.EntityBeholder;
+import com.shiver.gct_additions.common.entity.EntityBlueFlameBeholder.BlueFlameBeholderEntity;
 import com.shiver.gct_additions.common.entity.EntityRemnantWandering.RemnantWanderingEntity;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.world.biome.Biome;
@@ -25,7 +27,11 @@ public final class ArcanePlagueBiomes {
         biome.fillerBlock = ArcanePlagueBlocks.convert(original.fillerBlock);
         for (EnumCreatureType type : EnumCreatureType.values()) {
             for (Biome.SpawnListEntry entry : original.getSpawnableList(type)) {
-                if (entry.entityClass != RemnantWanderingEntity.class) biome.getSpawnableList(type).add(entry);
+                if (entry.entityClass == RemnantWanderingEntity.class) continue;
+                biome.getSpawnableList(type).add(entry.entityClass == EntityBeholder.class
+                        ? new Biome.SpawnListEntry(BlueFlameBeholderEntity.class, entry.itemWeight,
+                                entry.minGroupCount, entry.maxGroupCount)
+                        : entry);
             }
         }
         return biome;

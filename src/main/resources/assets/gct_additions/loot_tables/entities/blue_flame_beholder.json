@@ -1,12 +1,12 @@
 {
   "pools": [
     {
-      "name": "warped_soul",
+      "name": "plagued_soul",
       "rolls": 1,
       "entries": [
         {
           "type": "item",
-          "name": "gct_additions:warped_soul",
+          "name": "gct_additions:plagued_soul",
           "weight": 1,
           "functions": [
             {

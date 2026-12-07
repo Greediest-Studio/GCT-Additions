@@ -16,9 +16,9 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 final class AlfheimSeafloor {
-    private static final ResourceLocation SEAGRASS = new ResourceLocation("oe", "seagrass");
+    private static final ResourceLocation SEAGRASS = new ResourceLocation("farmers_future_delight", "seagrass");
     private static final int DECORATION_FLAGS = 2 | 16;
-    // Oceanic Expanse uses flag 64 to retain the source water with Fluidlogged API.
+    // Retain the source water when Fluidlogged API handles underwater placement.
     private static final int SEAGRASS_FLAGS = DECORATION_FLAGS | 64;
 
     private AlfheimSeafloor() {}

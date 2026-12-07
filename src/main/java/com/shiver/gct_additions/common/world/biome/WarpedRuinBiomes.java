@@ -1,7 +1,7 @@
 package com.shiver.gct_additions.common.world.biome;
 
 import com.shiver.gct_additions.common.blocks.WarpedRuinBlocks;
-import com.shiver.gct_additions.common.entity.EntityBlueFlameBeholder.BlueFlameBeholderEntity;
+import com.shiver.gct_additions.common.entity.EntityBeholder;
 import com.shiver.gct_additions.common.entity.EntityRemnantWandering.RemnantWanderingEntity;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
@@ -17,7 +17,7 @@ public final class WarpedRuinBiomes {
             .addMonster(RemnantWanderingEntity.class, 12, 1, 2);
     public static final Biome INCURSION = new BiomeWarped("warped_incursion", "Far Realm Incursion", 0.63F, 0.42F, 0x51426D,
             WarpedRuinBlocks.FARSTONE.getDefaultState())
-            .addMonster(BlueFlameBeholderEntity.class, 14, 1, 2)
+            .addMonster(EntityBeholder.class, 14, 1, 2)
             .addMonster(RemnantWanderingEntity.class, 8, 1, 2);
 
     private WarpedRuinBiomes() {

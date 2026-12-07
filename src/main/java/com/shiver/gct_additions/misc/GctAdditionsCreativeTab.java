@@ -270,7 +270,7 @@ public final class GctAdditionsCreativeTab {
         return startsWithAny(id, "alf_", "bloody", "botanical_", "corrupt", "crystal", "dense", "dreamwood_",
                 "drurce_", "evileye_", "heavite", "livingwood_", "lunar_", "mana_", "meteor", "orichalcos_",
                 "polarisite", "primordial_", "reversed_", "solok_", "star_", "warprack", "wildplain_",
-                "deepslate", "glowstone_");
+                "glowstone_");
     }
 
     private static boolean isSenterian(String id) {
@@ -283,7 +283,7 @@ public final class GctAdditionsCreativeTab {
     }
 
     private static boolean isMobDropOrRitualItem(String id) {
-        return startsWithAny(id, "essence", "warped_soul", "further_soul", "ancient", "shoggoth", "shoggoth",
+        return startsWithAny(id, "essence", "warped_soul", "plagued_soul", "further_soul", "ancient", "shoggoth", "shoggoth",
                 "shoggy", "shadow", "gravity", "resonated", "naturalline", "bligtz", "bnatuz", "bninz", "bthdz",
                 "earth_", "holy", "elf_", "apocalypse_ruin", "apocalypsium_scrap", "order_crystal",
                 "ordered_core", "witherium_dust");

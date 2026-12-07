@@ -1,12 +1,12 @@
 package com.shiver.gct_additions.common.world.arcane;
 
-import com.shiver.gct_additions.common.entity.EntityRemnantWandering.RemnantWanderingEntity;
 import com.shiver.gct_additions.common.entity.PlaguechangedConversion;
 import com.shiver.gct_additions.common.potions.PotionBluefire;
 import com.shiver.gct_additions.common.world.arcane.ArcaneDetonationData.Detonation;
 import com.shiver.gct_additions.common.world.dimension.WorldWarpedRuin;
 import java.util.ArrayList;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -46,8 +46,8 @@ public final class ArcanePlagueExposure {
                 if (Math.min(distance, before) - halfWidth > current
                         || Math.max(distance, before) + halfWidth < previous) continue;
                 remember(entity, event);
-                if (entity.getClass() == RemnantWanderingEntity.class) {
-                    PlaguechangedConversion.convertImmediately((RemnantWanderingEntity) entity);
+                if (PlaguechangedConversion.isConvertible(entity)) {
+                    PlaguechangedConversion.convertImmediately((EntityLiving) entity);
                 } else {
                     entity.addPotionEffect(new PotionEffect(PotionBluefire.potion, BLUEFIRE_TICKS, 0, false, false));
                 }
