@@ -30,12 +30,15 @@ public final class ArcaneDetonationData extends WorldSavedData {
     @Nullable
     public static ArcaneDetonationData find(WorldServer world, boolean create) {
         MapStorage storage = world.getPerWorldStorage();
+        if (storage == null) return null;
         ArcaneDetonationData data = (ArcaneDetonationData) storage.getOrLoadData(ArcaneDetonationData.class, KEY);
-        if (data == null && create) {
+        if (data == null) {
             data = new ArcaneDetonationData(KEY);
+            // Cache the empty, clean instance so MapStorage does not hit disk on every tick;
+            // saveAllData() only persists dirty entries, so no file is written until start() marks it dirty.
             storage.setData(KEY, data);
         }
-        return data;
+        return create || !data.events.isEmpty() ? data : null;
     }
 
     public static Detonation start(WorldServer world, BlockPos pos) {

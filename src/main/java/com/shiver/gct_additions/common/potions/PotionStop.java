@@ -88,7 +88,7 @@ public class PotionStop extends Potion {
 
     @SubscribeEvent
     public static void onWorldTick(TickEvent.WorldTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.world.isRemote) {
+        if (event.phase != TickEvent.Phase.END || event.world.isRemote || FROZEN.isEmpty()) {
             return;
         }
         Iterator<Map.Entry<EntityLivingBase, FrozenPosition>> entries = FROZEN.entrySet().iterator();

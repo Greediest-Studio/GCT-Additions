@@ -280,7 +280,9 @@ public final class ArcaneDetonationEvents {
             }
             // A catalogue save may precede its entity's chunk save. Its deterministic
             // UUID lets the same tear be recovered without creating a second one.
+            int cursorBefore = site.searchCursor;
             BlockPos pos = site.spawned ? site.position : findRiftSite(world, event, site, wave);
+            if (site.searchCursor != cursorBefore) data.markDirty();
             if (pos == null) continue;
             EntityUnstableFarRealmRift rift = new EntityUnstableFarRealmRift(world);
             rift.configure(event.id, site.index, time, site.yaw, site.height, site.width);
@@ -292,7 +294,6 @@ public final class ArcaneDetonationEvents {
                 data.markDirty();
             }
         }
-        data.markDirty();
     }
 
     @Nullable
