@@ -119,7 +119,7 @@ public final class GctAdditionsEntityRegistry {
                 "plague_crystal", nextEntityId++, 128, 1, false);
         LootTableList.register(id("entities/plague_crystal"));
         registerWithLoot(event, EntityBeholder.class,
-                "beholder", nextEntityId++, 96, 1, true, 0x583024, 0xDCA54A);
+                "beholder", Tags.MOD_ID + ".beholder", nextEntityId++, 96, 1, true, 0x583024, 0xDCA54A);
     }
 
     private static void registerElemental(RegistryEvent.Register<EntityEntry> event, Class<? extends Entity> entityClass,
@@ -130,18 +130,32 @@ public final class GctAdditionsEntityRegistry {
     private static void registerWithLoot(RegistryEvent.Register<EntityEntry> event, Class<? extends Entity> entityClass,
             String name, int id, int trackingRange, int updateFrequency, boolean sendsVelocityUpdates,
             int eggPrimary, int eggSecondary) {
-        LootTableList.register(id("entities/" + name));
-        register(event, entityClass, name, id, trackingRange, updateFrequency, sendsVelocityUpdates,
+        registerWithLoot(event, entityClass, name, name, id, trackingRange, updateFrequency, sendsVelocityUpdates,
                 eggPrimary, eggSecondary);
+    }
+
+    private static void registerWithLoot(RegistryEvent.Register<EntityEntry> event, Class<? extends Entity> entityClass,
+            String name, String translationName, int id, int trackingRange, int updateFrequency,
+            boolean sendsVelocityUpdates, int eggPrimary, int eggSecondary) {
+        LootTableList.register(id("entities/" + name));
+        register(event, entityClass, name, translationName, id, trackingRange, updateFrequency,
+                sendsVelocityUpdates, eggPrimary, eggSecondary);
     }
 
     private static void register(RegistryEvent.Register<EntityEntry> event, Class<? extends Entity> entityClass,
             String name, int id, int trackingRange, int updateFrequency, boolean sendsVelocityUpdates,
             int eggPrimary, int eggSecondary) {
+        register(event, entityClass, name, name, id, trackingRange, updateFrequency, sendsVelocityUpdates,
+                eggPrimary, eggSecondary);
+    }
+
+    private static void register(RegistryEvent.Register<EntityEntry> event, Class<? extends Entity> entityClass,
+            String name, String translationName, int id, int trackingRange, int updateFrequency,
+            boolean sendsVelocityUpdates, int eggPrimary, int eggSecondary) {
         event.getRegistry().register(EntityEntryBuilder.create()
                 .entity(entityClass)
                 .id(id(name), id)
-                .name(name)
+                .name(translationName)
                 .tracker(trackingRange, updateFrequency, sendsVelocityUpdates)
                 .egg(eggPrimary, eggSecondary)
                 .build());
