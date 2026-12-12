@@ -24,7 +24,14 @@ public final class GctAdditionsClientLifecycle {
         net.minecraftforge.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
                 com.shiver.gct_additions.common.tile.TileEntityFarRealmConverter.class,
                 new com.shiver.gct_additions.client.render.RenderFarRealmConverter());
+        net.minecraftforge.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
+                com.shiver.gct_additions.common.tile.TileEntityFarRealmPortalDiffuser.class,
+                new com.shiver.gct_additions.client.render.RenderFarRealmPortalDiffuser());
+        net.minecraftforge.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(
+                com.shiver.gct_additions.common.tile.TileEntityFarRealmRelay.class,
+                new com.shiver.gct_additions.client.render.RenderFarRealmRelay());
         com.shiver.gct_additions.client.ArcaneDetonationEffects.register();
+        com.shiver.gct_additions.client.render.FarRealmEnergyNetworkEffects.register();
         com.shiver.gct_additions.client.ArcanePlagueAtmosphere.register();
         com.shiver.gct_additions.client.BluefireRendering.register();
         com.shiver.gct_additions.client.PlaguegazerBeamEffects.register();

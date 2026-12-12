@@ -93,6 +93,8 @@ public final class RenderUnstableFarRealmRift extends Render<EntityUnstableFarRe
 
             GlStateManager.disableTexture2D();
             GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+            float flash = rift.getSummonFlash(partialTicks);
+            if (flash > 0) disc(aperture, 0, 0, 1, 0.76F, 0.95F, 1, flash * 0.82F);
             ring(aperture, rim, -HALF_DEPTH, 0.95F, 0.99F, 1, 1, 1);
             ring(aperture, rim, HALF_DEPTH, 0.95F, 0.99F, 1, 1, 1);
             wall(rim, 0.83F, 0.95F, 1);

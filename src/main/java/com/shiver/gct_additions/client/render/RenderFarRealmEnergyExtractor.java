@@ -82,7 +82,7 @@ public final class RenderFarRealmEnergyExtractor extends TileEntitySpecialRender
         return mesh;
     }
 
-    private static void pulse(Vec3d source, Vec3d target, double progress, double radius,
+    static void pulse(Vec3d source, Vec3d target, double progress, double radius,
             float red, float green, float blue, float alpha) {
         Vec3d[] mesh = pulseMesh(source, target, progress, radius);
         if (mesh.length == 0) return;

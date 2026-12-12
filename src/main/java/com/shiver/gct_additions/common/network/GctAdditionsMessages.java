@@ -19,5 +19,6 @@ public final class GctAdditionsMessages {
         GctAdditionsNetwork.register(ArcaneDetonationMessage.Handler.class, ArcaneDetonationMessage.class, Side.CLIENT);
         GctAdditionsNetwork.register(ArcaneBiomeUpdateMessage.Handler.class, ArcaneBiomeUpdateMessage.class, Side.CLIENT);
         GctAdditionsNetwork.register(PlaguegazerBeamMessage.Handler.class, PlaguegazerBeamMessage.class, Side.CLIENT);
+        GctAdditionsNetwork.register(FarRealmEnergyTransferMessage.Handler.class, FarRealmEnergyTransferMessage.class, Side.CLIENT);
     }
 }

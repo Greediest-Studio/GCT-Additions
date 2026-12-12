@@ -44,6 +44,9 @@ public final class EntityUnstableFarRealmRift extends Entity implements IEntityA
     private static final DataParameter<Float> COLLAPSE_HEIGHT = EntityDataManager.createKey(EntityUnstableFarRealmRift.class, DataSerializers.FLOAT);
     private static final DataParameter<Float> COLLAPSE_WIDTH = EntityDataManager.createKey(EntityUnstableFarRealmRift.class, DataSerializers.FLOAT);
     private UUID eventId = new UUID(0L, 0L);
+    private static final byte DIFFUSER_SUMMON = 67;
+    private static final int SUMMON_FLASH_TICKS = 9;
+    private int summonFlashEndTick;
     private int riftIndex;
     private long formedTime;
     private int summonDelay = 300;
@@ -82,6 +85,20 @@ public final class EntityUnstableFarRealmRift extends Entity implements IEntityA
     }
 
     public UUID getEventId() { return eventId; }
+    public void flashForDiffuserSummon() {
+        if (!world.isRemote) world.setEntityState(this, DIFFUSER_SUMMON);
+    }
+
+    @Override
+    public void handleStatusUpdate(byte status) {
+        if (status == DIFFUSER_SUMMON) summonFlashEndTick = ticksExisted + SUMMON_FLASH_TICKS;
+        else super.handleStatusUpdate(status);
+    }
+
+    public float getSummonFlash(float partial) {
+        return MathHelper.clamp((summonFlashEndTick - ticksExisted - partial) / SUMMON_FLASH_TICKS, 0, 1);
+    }
+
     public int getRiftIndex() { return riftIndex; }
     public long getFormedTime() { return formedTime; }
     public float getRiftHeight() { return dataManager.get(HEIGHT); }

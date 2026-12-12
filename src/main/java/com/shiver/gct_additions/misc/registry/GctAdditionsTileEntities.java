@@ -32,6 +32,10 @@ public final class GctAdditionsTileEntities {
         register(TileEntityArcaneBomb.class, "arcane_bomb");
         register(TileEntityFarRealmEnergyExtractor.class, "far_realm_energy_extractor");
         register(TileEntityFarRealmConverter.class, "far_realm_converter");
+        register(com.shiver.gct_additions.common.tile.TileEntityFarRealmPortalDiffuser.class, "far_realm_portal_diffuser");
+        register(com.shiver.gct_additions.common.tile.TileEntityFarRealmEnergyTransmitter.class, "far_realm_energy_transmitter");
+        register(com.shiver.gct_additions.common.tile.TileEntityFarRealmEnergyReceiver.class, "far_realm_energy_receiver");
+        register(com.shiver.gct_additions.common.tile.TileEntityFarRealmRelay.class, "far_realm_relay");
         register(BlockBlueFire.SummonedFire.class, "summoned_blue_fire");
         register(TileEntityBesideVoidPortal1.class, "tileentitybeside_void_portal_1");
         register(TileEntityBesideVoidPortal2.class, "tileentitybeside_void_portal_2");

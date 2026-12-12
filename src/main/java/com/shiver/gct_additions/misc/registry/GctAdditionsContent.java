@@ -4,6 +4,7 @@ import com.shiver.gct_additions.common.blocks.AlfheimCorals;
 import com.shiver.gct_additions.common.blocks.AlfheimPlants;
 import com.shiver.gct_additions.common.blocks.ArcanePlagueBlocks;
 import com.shiver.gct_additions.common.blocks.FarRealmMachines;
+import com.shiver.gct_additions.common.blocks.FarRealmEnergyNetwork;
 import com.shiver.gct_additions.common.blocks.BlockArcaneBomb;
 import com.shiver.gct_additions.common.blocks.BlockPlagueBlueFire;
 import com.shiver.gct_additions.common.blocks.PlagueLandscapeBlocks;
@@ -61,6 +62,7 @@ public final class GctAdditionsContent {
         WarpedRuinMasonry.registerBlocks(event);
         ArcanePlagueBlocks.registerBlocks(event);
         FarRealmMachines.registerBlocks(event);
+        FarRealmEnergyNetwork.registerBlocks(event);
         PlagueLandscapeBlocks.registerBlocks(event);
         event.getRegistry().register(BlockArcaneBomb.block);
         event.getRegistry().register(BlockPlagueBlueFire.block);
@@ -87,6 +89,7 @@ public final class GctAdditionsContent {
         WarpedRuinMasonry.registerItems(event);
         ArcanePlagueBlocks.registerItems(event);
         FarRealmMachines.registerItems(event);
+        FarRealmEnergyNetwork.registerItems(event);
         PlagueLandscapeBlocks.registerItems(event);
         event.getRegistry().register(itemBlock(BlockArcaneBomb.block));
         event.getRegistry().register(itemBlock(BlockPlagueBlueFire.block));
@@ -109,6 +112,7 @@ public final class GctAdditionsContent {
         WarpedRuinMasonry.registerModels();
         ArcanePlagueBlocks.registerModels();
         FarRealmMachines.registerModels();
+        FarRealmEnergyNetwork.registerModels();
         PlagueLandscapeBlocks.registerModels();
         GctAdditionsModels.block(BlockArcaneBomb.block);
         GctAdditionsModels.block(BlockPlagueBlueFire.block);

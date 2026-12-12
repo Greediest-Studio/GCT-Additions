@@ -248,7 +248,7 @@ public final class GctAdditionsCreativeTab {
     }
 
     private static boolean isFunctionalBlock(String id) {
-        return id.contains("altar") || id.contains("receiver") || id.contains("reserver") || id.contains("container")
+        return id.startsWith("far_realm_") || id.contains("altar") || id.contains("receiver") || id.contains("reserver") || id.contains("container")
                 || id.contains("summoner") || id.contains("barrier") || id.contains("bomb") || id.contains("debris")
                 || id.equals("blue_fire") || id.equals("solid_pot_energy") || id.equals("void_seed_container")
                 || id.equals("earthbound_core") || id.equals("astral_portal_core");
@@ -286,7 +286,7 @@ public final class GctAdditionsCreativeTab {
         return startsWithAny(id, "essence", "warped_soul", "warped_eye", "plagued_soul", "further_soul", "ancient", "shoggoth", "shoggoth",
                 "shoggy", "shadow", "gravity", "resonated", "naturalline", "bligtz", "bnatuz", "bninz", "bthdz",
                 "earth_", "holy", "elf_", "apocalypse_ruin", "apocalypsium_scrap", "order_crystal",
-                "ordered_core", "witherium_dust");
+                "ordered_core", "witherium_dust", "maw_");
     }
 
     private static boolean isFood(String id) {

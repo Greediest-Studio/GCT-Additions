@@ -4,6 +4,11 @@ import com.shiver.gct_additions.Tags;
 import com.shiver.gct_additions.common.world.arcane.ArcaneDetonationEvents;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.ai.attributes.AbstractAttributeMap;
+import net.minecraft.entity.ai.attributes.AttributeMap;
+import net.minecraft.entity.ai.attributes.IAttribute;
+import net.minecraft.entity.ai.attributes.IAttributeInstance;
+import net.minecraft.entity.ai.attributes.RangedAttribute;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
@@ -15,9 +20,16 @@ import net.minecraft.world.BossInfo;
 import net.minecraft.world.BossInfoServer;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 /** The boss form of the plaguechanged maw. Roaring commits the boss to its casting position. */
+@Mod.EventBusSubscriber(modid = Tags.MOD_ID)
 public final class EntityTheMadMow extends EntityPlaguechangedMaw {
+    public static final double MAX_HEALTH = 1200000.0D;
+    public static final float MAX_DAMAGE_PER_HIT = 12000.0F;
     public static final float MODEL_SCALE = 1.35F;
     public static final int PLAGUE_ROAR = 5;
     public static final int ROAR_TICKS = 100;
@@ -25,7 +37,13 @@ public final class EntityTheMadMow extends EntityPlaguechangedMaw {
     public static final int WAVE_RADIUS = 16;
     public static final int WAVE_TICKS = 100;
     private static final int ROAR_COOLDOWN = 600;
+    private static final String HEALTH_VERSION = "MadMowHealthVersion";
     private static final ResourceLocation LOOT = new ResourceLocation(Tags.MOD_ID, "entities/the_mad_mow");
+    private static final IAttribute BOSS_HEALTH = new RangedAttribute(null,
+            SharedMonsterAttributes.MAX_HEALTH.getName(), SharedMonsterAttributes.MAX_HEALTH.getDefaultValue(),
+            0.0D, Double.MAX_VALUE).setDescription("Max Health").setShouldWatch(true);
+    // Initialized lazily from the superclass constructor; do not reset this field in a field initializer.
+    private AbstractAttributeMap bossAttributes;
     private final BossInfoServer bossInfo = new BossInfoServer(getDisplayName(), BossInfo.Color.PURPLE, BossInfo.Overlay.NOTCHED_10);
     private int roarCooldown = 100;
 
@@ -39,11 +57,33 @@ public final class EntityTheMadMow extends EntityPlaguechangedMaw {
     @Override
     protected void applyEntityAttributes() {
         super.applyEntityAttributes();
-        getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(800.0D);
+        getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(MAX_HEALTH);
         getEntityAttribute(SharedMonsterAttributes.ARMOR).setBaseValue(16.0D);
         getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(24.0D);
         getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE).setBaseValue(52.0D);
         getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0D);
+    }
+
+    @Override
+    public AbstractAttributeMap getAttributeMap() {
+        if (bossAttributes == null) {
+            bossAttributes = new AttributeMap() {
+                @Override public IAttributeInstance registerAttribute(IAttribute attribute) {
+                    // Same vanilla name preserves lookups, attribute modifiers, NBT and network synchronization.
+                    return super.registerAttribute(attribute.equals(SharedMonsterAttributes.MAX_HEALTH) ? BOSS_HEALTH : attribute);
+                }
+            };
+        }
+        return bossAttributes;
+    }
+
+    /** Cap actual health damage after armor, potion effects, absorption and damage amplification. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void limitIncomingDamage(LivingDamageEvent event) {
+        if (!(event.getEntityLiving() instanceof EntityTheMadMow)) return;
+        float damage = event.getAmount();
+        if (Float.isNaN(damage)) event.setAmount(0.0F);
+        else if (damage > MAX_DAMAGE_PER_HIT) event.setAmount(MAX_DAMAGE_PER_HIT);
     }
 
     @Override public float getMawScale() { return MODEL_SCALE; }
@@ -109,11 +149,18 @@ public final class EntityTheMadMow extends EntityPlaguechangedMaw {
 
     @Override public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
+        tag.setInteger(HEALTH_VERSION, 1);
         tag.setInteger("RoarCooldown", roarCooldown);
     }
 
     @Override public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
+        IAttributeInstance health = getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH);
+        if (tag.getInteger(HEALTH_VERSION) < 1 && health.getBaseValue() == 800.0D) {
+            float fraction = MathHelper.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F);
+            health.setBaseValue(MAX_HEALTH);
+            setHealth(getMaxHealth() * fraction);
+        }
         roarCooldown = tag.hasKey("RoarCooldown") ? MathHelper.clamp(tag.getInteger("RoarCooldown"), 0, ROAR_COOLDOWN) : 100;
         bossInfo.setName(getDisplayName());
         bossInfo.setPercent(MathHelper.clamp(getHealth() / getMaxHealth(), 0, 1));

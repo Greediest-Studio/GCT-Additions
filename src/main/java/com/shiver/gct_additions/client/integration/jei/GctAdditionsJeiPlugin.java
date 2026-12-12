@@ -4,6 +4,7 @@ import com.shiver.gct_additions.GctAdditions;
 import com.shiver.gct_additions.common.blocks.ArcanePlagueBlocks;
 import com.shiver.gct_additions.common.blocks.BlockArcaneBomb;
 import com.shiver.gct_additions.common.blocks.FarRealmMachines;
+import com.shiver.gct_additions.common.blocks.FarRealmEnergyNetwork;
 import com.shiver.gct_additions.common.recipes.FarRealmConversionRecipes;
 import com.shiver.gct_additions.common.recipes.FarRealmConversionRecipes.Recipe;
 import java.util.Collection;
@@ -61,6 +62,14 @@ public final class GctAdditionsJeiPlugin implements IModPlugin {
                 "jei.gct_additions.far_realm_converter.info");
         registry.addIngredientInfo(new ItemStack(FarRealmMachines.ENERGY_EXTRACTOR), VanillaTypes.ITEM,
                 "jei.gct_additions.far_realm_extractor.info");
+        registry.addIngredientInfo(new ItemStack(FarRealmMachines.PORTAL_DIFFUSER), VanillaTypes.ITEM,
+                "jei.gct_additions.far_realm_diffuser.info");
+        registry.addIngredientInfo(new ItemStack(FarRealmEnergyNetwork.TRANSMITTER), VanillaTypes.ITEM,
+                "jei.gct_additions.far_realm_transmitter.info");
+        registry.addIngredientInfo(new ItemStack(FarRealmEnergyNetwork.RECEIVER), VanillaTypes.ITEM,
+                "jei.gct_additions.far_realm_receiver.info");
+        registry.addIngredientInfo(new ItemStack(FarRealmEnergyNetwork.RELAY), VanillaTypes.ITEM,
+                "jei.gct_additions.far_realm_relay.info");
         FarRealmConversionRecipes.addChangeListener(recipeChanges);
     }
 

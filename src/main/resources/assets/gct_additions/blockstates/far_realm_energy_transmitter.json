@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "gct_additions:far_realm_energy_transmitter"
+    },
+    "facing=east": {
+      "model": "gct_additions:far_realm_energy_transmitter",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "gct_additions:far_realm_energy_transmitter",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "gct_additions:far_realm_energy_transmitter",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "gct_additions:far_realm_energy_transmitter",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "gct_additions:far_realm_energy_transmitter",
+      "x": 90
+    }
+  }
+}

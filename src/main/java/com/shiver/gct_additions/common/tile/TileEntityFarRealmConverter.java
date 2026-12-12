@@ -18,9 +18,14 @@ import net.minecraftforge.items.IItemHandler;
 public final class TileEntityFarRealmConverter extends TileEntityFarRealmMachine implements ITickable {
     public static final int CAPACITY = 10000;
     public static final int PROCESS_TICKS = 100;
+    private static final int SYNC_INTERVAL = 10;
+    private static final int FLASH_TICKS = 12;
     private ItemStack displayed = ItemStack.EMPTY;
     private boolean outputReady;
     private int progress;
+    private boolean working;
+    private long lastWorkTick;
+    private long completionTick = -1;
     private String recipeId = "";
     private int recipeEnergy;
     private ItemStack recipeInput = ItemStack.EMPTY;
@@ -31,6 +36,17 @@ public final class TileEntityFarRealmConverter extends TileEntityFarRealmMachine
     public TileEntityFarRealmConverter() { super(CAPACITY); }
     public ItemStack getDisplayedItem() { return displayed.copy(); }
     public int getProgress() { return progress; }
+    public boolean isWorking() { return working; }
+    public float getVisualProgress(float partial) {
+        if (!working || world == null || !world.isRemote) return progress;
+        float elapsed = world.getTotalWorldTime() - lastWorkTick + partial;
+        return Math.min(PROCESS_TICKS, progress + Math.max(0, Math.min(SYNC_INTERVAL, elapsed)));
+    }
+    public float getCompletionFlash(float partial) {
+        if (!outputReady || completionTick < 0 || world == null) return 0;
+        float age = world.getTotalWorldTime() - completionTick + partial;
+        return Math.max(0, 1 - Math.max(0, age) / FLASH_TICKS);
+    }
     public boolean isOutputReady() { return outputReady; }
     public int getRequiredEnergy() {
         Recipe recipe = FarRealmConversionRecipes.find(displayed);
@@ -42,7 +58,7 @@ public final class TileEntityFarRealmConverter extends TileEntityFarRealmMachine
         if (world == null || world.isRemote) return;
         ticks++;
         if (displayed.isEmpty() || outputReady) {
-            if (ticks % 10 == 0) sync();
+            if (ticks % SYNC_INTERVAL == 0) sync();
             return;
         }
         Recipe recipe = FarRealmConversionRecipes.find(displayed);
@@ -50,7 +66,8 @@ public final class TileEntityFarRealmConverter extends TileEntityFarRealmMachine
             if (progress > 0 || !recipeId.isEmpty()) { resetWork(); markDirty(); sync(); }
             return;
         }
-        if (!sameRecipe(recipe)) {
+        boolean recipeChanged = !sameRecipe(recipe);
+        if (recipeChanged) {
             resetWork();
             recipeId = recipe.id;
             recipeEnergy = recipe.energyCost;
@@ -61,19 +78,24 @@ public final class TileEntityFarRealmConverter extends TileEntityFarRealmMachine
         // Ceiling distributes even sub-100 costs without granting initial free work.
         int spent = (int) (((long) recipeEnergy * progress + PROCESS_TICKS - 1) / PROCESS_TICKS);
         int nextSpent = (int) (((long) recipeEnergy * (progress + 1) + PROCESS_TICKS - 1) / PROCESS_TICKS);
-        if (consumeEnergy(nextSpent - spent)) {
+        boolean wasWorking = working;
+        working = consumeEnergy(nextSpent - spent);
+        if (working) {
+            lastWorkTick = world.getTotalWorldTime();
             progress++;
             markDirty();
             if (progress >= PROCESS_TICKS) {
                 displayed = recipeOutput.copy();
                 outputReady = true;
                 resetWork();
+                completionTick = lastWorkTick;
                 markDirty();
                 sync();
                 return;
             }
         }
-        if (ticks % 10 == 0) sync();
+        if (wasWorking != working) markDirty();
+        if (recipeChanged || wasWorking != working || ticks % SYNC_INTERVAL == 0) sync();
     }
 
     private boolean sameRecipe(Recipe recipe) {
@@ -83,6 +105,8 @@ public final class TileEntityFarRealmConverter extends TileEntityFarRealmMachine
     }
 
     private void resetWork() {
+        working = false;
+        completionTick = -1;
         progress = 0; recipeId = ""; recipeEnergy = 0;
         recipeInput = ItemStack.EMPTY; recipeOutput = ItemStack.EMPTY;
     }
@@ -160,6 +184,9 @@ public final class TileEntityFarRealmConverter extends TileEntityFarRealmMachine
         tag.setTag("DisplayedItem", displayed.writeToNBT(new NBTTagCompound()));
         tag.setBoolean("OutputReady", outputReady);
         tag.setInteger("Progress", progress);
+        tag.setBoolean("Working", working);
+        if (working) tag.setLong("LastWorkTick", lastWorkTick);
+        if (completionTick >= 0) tag.setLong("CompletionTick", completionTick);
         tag.setString("Recipe", recipeId);
         tag.setInteger("RecipeEnergy", recipeEnergy);
         tag.setTag("RecipeInput", recipeInput.writeToNBT(new NBTTagCompound()));
@@ -177,5 +204,8 @@ public final class TileEntityFarRealmConverter extends TileEntityFarRealmMachine
         recipeInput = new ItemStack(tag.getCompoundTag("RecipeInput"));
         recipeOutput = new ItemStack(tag.getCompoundTag("RecipeOutput"));
         if (displayed.isEmpty() || outputReady) resetWork();
+        working = progress > 0 && !recipeId.isEmpty() && tag.getBoolean("Working") && tag.hasKey("LastWorkTick");
+        lastWorkTick = tag.getLong("LastWorkTick");
+        completionTick = outputReady && tag.hasKey("CompletionTick") ? tag.getLong("CompletionTick") : -1;
     }
 }

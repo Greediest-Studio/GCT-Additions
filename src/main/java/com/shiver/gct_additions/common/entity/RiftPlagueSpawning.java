@@ -1,6 +1,8 @@
 package com.shiver.gct_additions.common.entity;
 
 import com.shiver.gct_additions.common.world.dimension.WorldWarpedRuin;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
@@ -35,6 +37,28 @@ public final class RiftPlagueSpawning {
         return count;
     }
 
+    public static boolean summonFromDiffuser(EntityUnstableFarRealmRift rift, BooleanSupplier diffuserReady,
+            Predicate<EntityLiving> paidSpawn) {
+        World world = rift.world;
+        if (world.isRemote || rift.isDead || rift.getStage() != EntityUnstableFarRealmRift.SUSTAINED
+                || world.getDifficulty() == EnumDifficulty.PEACEFUL || !diffuserReady.getAsBoolean()) return false;
+        double centerY = rift.posY + rift.getRiftHeight() * 0.5D;
+        BlockPos center = new BlockPos(rift.posX, centerY, rift.posZ);
+        Chunk chunk = world.getChunkProvider().getLoadedChunk(center.getX() >> 4, center.getZ() >> 4);
+        if (chunk == null || chunk.unloadQueued || !world.getWorldBorder().contains(center)) return false;
+
+        EntityLiving creature = diffuserCreature(world, world.rand.nextInt(34));
+        creature.setLocationAndAngles(rift.posX, centerY, rift.posZ, rift.rotationYaw, 0);
+        creature.onInitialSpawn(world.getDifficultyForLocation(center), null);
+        double yaw = Math.toRadians(rift.rotationYaw);
+        creature.motionX = -Math.sin(yaw) * 0.25D;
+        creature.motionZ = Math.cos(yaw) * 0.25D;
+        if (rift.isDead || rift.getStage() != EntityUnstableFarRealmRift.SUSTAINED
+                || !diffuserReady.getAsBoolean() || !paidSpawn.test(creature)) return false;
+        rift.flashForDiffuserSummon();
+        return true;
+    }
+
     public static boolean attempt(EntityUnstableFarRealmRift rift) {
         World world = rift.world;
         if (world.isRemote || rift.isDead || world.provider.getDimension() != WorldWarpedRuin.DIMID
@@ -62,9 +86,8 @@ public final class RiftPlagueSpawning {
                         (float) creature.posY, (float) creature.posZ, null)) {
                     creature.onInitialSpawn(world.getDifficultyForLocation(new BlockPos(creature)), null);
                 }
-                // Forge callbacks can add entities or change this creature. Check
-                // current population and the resulting bounds immediately before spawn.
-                if (countNearby(rift) > POPULATION_THRESHOLD || !safe(world, creature)) return false;
+                // Forge callbacks can change the terrain, the creature or the summoner.
+                if (rift.isDead || countNearby(rift) > POPULATION_THRESHOLD || !safe(world, creature)) return false;
                 if (!world.spawnEntity(creature)) return false;
                 if (world instanceof WorldServer) {
                     ((WorldServer) world).spawnParticle(EnumParticleTypes.SPELL_MOB,
@@ -84,6 +107,15 @@ public final class RiftPlagueSpawning {
             case 2: return new EntityBlueFlameBeholder.BlueFlameBeholderEntity(world);
             default: return new EntityPlaguechangedRaider(world);
         }
+    }
+
+    private static EntityLiving diffuserCreature(World world, int roll) {
+        if (roll < 10) return new EntityBlueFlameBeholder.BlueFlameBeholderEntity(world);
+        if (roll < 20) return new EntityPlaguechangedRaider(world);
+        if (roll < 25) return new EntityNothicMindwarp(world);
+        if (roll < 30) return new EntityNothicPlaguegazer(world);
+        if (roll < 33) return new EntityPlaguechangedMaw(world);
+        return new EntityTheMadMow(world);
     }
 
     private static boolean safe(World world, EntityLiving creature) {

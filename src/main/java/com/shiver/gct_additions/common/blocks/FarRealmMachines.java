@@ -5,7 +5,9 @@ import com.shiver.gct_additions.client.GctAdditionsModels;
 import com.shiver.gct_additions.common.tile.TileEntityFarRealmConverter;
 import com.shiver.gct_additions.common.tile.TileEntityFarRealmEnergyExtractor;
 import com.shiver.gct_additions.common.tile.TileEntityFarRealmMachine;
+import com.shiver.gct_additions.common.tile.TileEntityFarRealmPortalDiffuser;
 import com.shiver.gct_additions.misc.GctAdditionsCreativeTab;
+import com.shiver.gct_additions.misc.registry.GctAdditionsAddonItems;
 import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
@@ -30,29 +32,36 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 /** The blocks contain only material geometry; all energy/item rendering uses their synchronized tiles. */
 public final class FarRealmMachines {
-    public static final Block ENERGY_EXTRACTOR = new Machine("far_realm_energy_extractor", true);
-    public static final Block CONVERTER = new Machine("far_realm_converter", false);
+    private enum Kind { EXTRACTOR, CONVERTER, DIFFUSER }
+    public static final Block ENERGY_EXTRACTOR = new Machine("far_realm_energy_extractor", Kind.EXTRACTOR);
+    public static final Block CONVERTER = new Machine("far_realm_converter", Kind.CONVERTER);
+    public static final Block PORTAL_DIFFUSER = new Machine("far_realm_portal_diffuser", Kind.DIFFUSER);
     private FarRealmMachines() {}
 
-    public static void registerBlocks(RegistryEvent.Register<Block> event) { event.getRegistry().registerAll(ENERGY_EXTRACTOR, CONVERTER); }
+    public static void registerBlocks(RegistryEvent.Register<Block> event) { event.getRegistry().registerAll(ENERGY_EXTRACTOR, CONVERTER, PORTAL_DIFFUSER); }
     public static void registerItems(RegistryEvent.Register<Item> event) {
         event.getRegistry().register(new ItemBlock(ENERGY_EXTRACTOR).setRegistryName(ENERGY_EXTRACTOR.getRegistryName()));
         event.getRegistry().register(new ItemBlock(CONVERTER).setRegistryName(CONVERTER.getRegistryName()));
+        event.getRegistry().register(new ItemBlock(PORTAL_DIFFUSER).setRegistryName(PORTAL_DIFFUSER.getRegistryName()));
     }
     @SideOnly(Side.CLIENT)
-    public static void registerModels() { GctAdditionsModels.block(ENERGY_EXTRACTOR); GctAdditionsModels.block(CONVERTER); }
+    public static void registerModels() { GctAdditionsModels.block(ENERGY_EXTRACTOR); GctAdditionsModels.block(CONVERTER); GctAdditionsModels.block(PORTAL_DIFFUSER); }
 
     private static final class Machine extends Block {
-        private final boolean extractor;
-        private Machine(String name, boolean extractor) {
+        private final Kind kind;
+        private Machine(String name, Kind kind) {
             super(Material.ROCK);
-            this.extractor = extractor;
+            this.kind = kind;
             setRegistryName(Tags.MOD_ID, name); setTranslationKey(name); setCreativeTab(GctAdditionsCreativeTab.TAB);
             setSoundType(SoundType.STONE); setHardness(3.5F); setResistance(15); setHarvestLevel("pickaxe", 1); setLightOpacity(0);
         }
         @Override public boolean hasTileEntity(IBlockState state) { return true; }
         @Override public TileEntity createTileEntity(World world, IBlockState state) {
-            return extractor ? new TileEntityFarRealmEnergyExtractor() : new TileEntityFarRealmConverter();
+            switch (kind) {
+                case EXTRACTOR: return new TileEntityFarRealmEnergyExtractor();
+                case DIFFUSER: return new TileEntityFarRealmPortalDiffuser();
+                default: return new TileEntityFarRealmConverter();
+            }
         }
         @Override public boolean isOpaqueCube(IBlockState state) { return false; }
         @Override public boolean isFullCube(IBlockState state) { return false; }
@@ -61,13 +70,28 @@ public final class FarRealmMachines {
             return BlockFaceShape.UNDEFINED;
         }
         @Override public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
-            return new AxisAlignedBB(0.0625D, 0, 0.0625D, 0.9375D, extractor ? 1.1875D : 0.875D, 0.9375D);
+            return new AxisAlignedBB(0.0625D, 0, 0.0625D, 0.9375D, kind == Kind.CONVERTER ? 0.875D : 1.1875D, 0.9375D);
         }
         @Override public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
                 EnumHand hand, EnumFacing face, float hitX, float hitY, float hitZ) {
+            Item held = player.getHeldItem(hand).getItem();
+            if (held == Item.getItemFromBlock(FarRealmEnergyNetwork.TRANSMITTER)
+                    || held == Item.getItemFromBlock(FarRealmEnergyNetwork.RECEIVER)) return false;
             if (world.isRemote) return true;
             TileEntity tile = world.getTileEntity(pos);
             if (tile instanceof TileEntityFarRealmConverter && ((TileEntityFarRealmConverter) tile).interact(player, hand)) return true;
+            if (tile instanceof TileEntityFarRealmPortalDiffuser
+                    && (player.getHeldItemMainhand().getItem() == GctAdditionsAddonItems.ABYSS_WAND
+                        || player.getHeldItemOffhand().getItem() == GctAdditionsAddonItems.ABYSS_WAND)) {
+                TileEntityFarRealmPortalDiffuser diffuser = (TileEntityFarRealmPortalDiffuser) tile;
+                if (diffuser.getEnergyStored() <= TileEntityFarRealmPortalDiffuser.COST) {
+                    player.sendStatusMessage(new TextComponentTranslation("message.gct_additions.diffuser.insufficient",
+                            TileEntityFarRealmPortalDiffuser.COST, diffuser.getEnergyStored()), true);
+                } else if (!diffuser.startPulse()) {
+                    player.sendStatusMessage(new TextComponentTranslation("message.gct_additions.diffuser.not_ready"), true);
+                }
+                return true;
+            }
             if (tile instanceof TileEntityFarRealmMachine) {
                 TileEntityFarRealmMachine machine = (TileEntityFarRealmMachine) tile;
                 player.sendStatusMessage(new TextComponentTranslation("message.gct_additions.far_realm.energy",
