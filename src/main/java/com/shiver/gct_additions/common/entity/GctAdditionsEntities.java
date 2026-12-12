@@ -59,5 +59,7 @@ public final class GctAdditionsEntities {
         EntityZethur.registerRenderers(event);
         RenderingRegistry.registerEntityRenderingHandler(EntityZethurStormBall.class, RenderZethurStormBall::new);
         EntityZjarugoth.registerRenderers(event);
+        RenderingRegistry.registerEntityRenderingHandler(EntityTheMadMow.class,
+                manager -> new com.shiver.gct_additions.client.render.RenderPlaguechangedMaw(manager, "the_mad_mow"));
     }
 }

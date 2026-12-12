@@ -51,6 +51,7 @@ public final class GctAdditionsItems {
     public static final Item SHALLOITE = simple("shalloite");
     public static final Item WITHERIUM_DUST = simple("witherium_dust");
     public static final Item PLAGUED_SOUL = simple("plagued_soul");
+    public static final Item WARPED_EYE = simple("warped_eye");
 
     public static final Item WARPED_SOUL = info("warped_soul", 64, 0, "§f扭曲遗址内不屈的冤魂", false);
     public static final Item FURTHER_SOUL = info("further_soul", 64, 0, "§b来自遥远的记忆。", true);
@@ -137,7 +138,8 @@ public final class GctAdditionsItems {
                 ItemRNGRelinquisher.block,
                 SHALLOITE,
                 WITHERIUM_DUST,
-                PLAGUED_SOUL
+                PLAGUED_SOUL,
+                WARPED_EYE
         );
     }
 
@@ -146,6 +148,7 @@ public final class GctAdditionsItems {
         GctAdditionsModels.item(ESSENCE_OF_DARKERREALM, "essenceofdarkerrealm");
         GctAdditionsModels.item(WARPED_SOUL, "warped_soul");
         GctAdditionsModels.item(PLAGUED_SOUL, "plagued_soul");
+        GctAdditionsModels.item(WARPED_EYE, "warped_eye");
         GctAdditionsModels.item(FURTHER_SOUL, "further_soul");
         GctAdditionsModels.item(SOUL_STEALER_SCROLL, "soul_stealer_scroll");
         GctAdditionsModels.item(ANCIENT_MUD, "ancientmud");

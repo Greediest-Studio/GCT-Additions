@@ -71,6 +71,24 @@ public final class ArcaneDetonationEvents {
 
     private ArcaneDetonationEvents() {}
 
+    /** Release the conversion front directly, without arming a bomb or invoking its blast. */
+    public static Detonation startPlagueWave(WorldServer world, BlockPos center, int radius, int durationTicks) {
+        if (radius < 1 || radius > 2048 || durationTicks < 1 || durationTicks > 24000) {
+            throw new IllegalArgumentException("Invalid arcane wave radius or duration");
+        }
+        boolean plague = world.provider.getDimension() == WorldWarpedRuin.DIMID;
+        Detonation event = new Detonation(UUID.randomUUID(), center, world.getTotalWorldTime(),
+                plague, true, radius, durationTicks);
+        if (plague) {
+            ArcaneDetonationData data = ArcaneDetonationData.find(world, true);
+            data.getEvents().add(event);
+            data.markDirty();
+            RUNTIME.computeIfAbsent(world, key -> new WorkState()).refreshAt = Long.MIN_VALUE;
+        }
+        sendSnapshot(world, event);
+        return event;
+    }
+
     public static void sendSnapshot(WorldServer world, Detonation event) {
         if (world.playerEntities.isEmpty()) return;
         double visibleRadius = visibleWaveRadius(world, event);
@@ -81,7 +99,8 @@ public final class ArcaneDetonationEvents {
         }
         GctAdditionsNetwork.CHANNEL.sendToAllAround(new ArcaneDetonationMessage(event.id,
                 world.provider.getDimension(), event.center, event.startTime, event.detonateTime,
-                event.radius + event.fringe, event.plague, (float) visibleRadius)
+                event.radius + event.fringe, event.plague, event.waveOnly && !event.plague ? -1.0F : (float) visibleRadius)
+                .withWaveOnly(event.waveOnly)
                 .withDuration(duration).withCancelled(event.cancelled), new TargetPoint(world.provider.getDimension(),
                 event.center.getX() + 0.5, event.center.getY(), event.center.getZ() + 0.5, event.radius + 96.0));
     }
@@ -636,7 +655,7 @@ public final class ArcaneDetonationEvents {
         }
 
         private boolean inCrater(Detonation event, int height) {
-            if (distance > event.blastRadius) return false;
+            if (event.waveOnly || distance > event.blastRadius) return false;
             double shape = 1.0 - distance * distance / (event.blastRadius * (double) event.blastRadius);
             int depth = Math.max(1, (int) (shape * 13.0 + event.randomAt(x, 4, z) * 2.0));
             int roof = event.center.getY() + (int) (shape * 7.0) + 1;

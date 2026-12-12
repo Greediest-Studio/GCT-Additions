@@ -28,6 +28,7 @@ public final class EntityPlagueMawFireball extends Entity implements IProjectile
     @Nullable private EntityLivingBase owner;
     @Nullable private UUID ownerId;
     private int age;
+    private boolean bossVolley;
 
     public EntityPlagueMawFireball(World world) {
         super(world);
@@ -110,13 +111,13 @@ public final class EntityPlagueMawFireball extends Entity implements IProjectile
 
     private void impact(Vec3d point, @Nullable EntityLivingBase victim, @Nullable EntityLivingBase shooter) {
         if (isDead) return;
-        if (victim != null && victim.attackEntityFrom(DamageSource.causeThrownDamage(this, shooter).setMagicDamage(), 8.0F)) {
+        if (victim != null && victim.attackEntityFrom(DamageSource.causeThrownDamage(this, shooter).setMagicDamage(), bossVolley ? 14.0F : 8.0F)) {
             victim.addPotionEffect(new PotionEffect(PotionBluefire.potion, 100, 0, false, false));
         }
         // The point is slightly outside the hit surface so visibility checks for
         // the outward splash do not begin inside the terrain itself.
         Vec3d backwards = new Vec3d(motionX, motionY, motionZ).normalize().scale(0.025D);
-        PlagueMawAttacks.splash(world, shooter, point.subtract(backwards));
+        PlagueMawAttacks.splash(world, shooter, point.subtract(backwards), bossVolley);
         setDead();
     }
 
@@ -133,12 +134,14 @@ public final class EntityPlagueMawFireball extends Entity implements IProjectile
     public void setThrower(@Nullable Entity shooter) {
         owner = shooter instanceof EntityLivingBase ? (EntityLivingBase) shooter : null;
         ownerId = owner == null ? null : owner.getUniqueID();
+        if (owner != null) bossVolley = owner instanceof EntityTheMadMow;
     }
 
     @Override
     protected void writeEntityToNBT(NBTTagCompound tag) {
         if (ownerId != null) tag.setUniqueId("Owner", ownerId);
         tag.setInteger("MawFireballAge", age);
+        tag.setBoolean("BossVolley", bossVolley);
     }
 
     @Override
@@ -146,6 +149,7 @@ public final class EntityPlagueMawFireball extends Entity implements IProjectile
         owner = null;
         ownerId = tag.hasUniqueId("Owner") ? tag.getUniqueId("Owner") : null;
         age = Math.max(0, tag.getInteger("MawFireballAge"));
+        bossVolley = tag.getBoolean("BossVolley");
     }
 
     @Override

@@ -22,6 +22,7 @@ public final class ArcaneDetonationMessage implements IMessage {
     private float waveRadius;
     private int duration = 3600;
     private boolean cancelled;
+    private boolean waveOnly;
 
     public ArcaneDetonationMessage() {}
 
@@ -56,7 +57,9 @@ public final class ArcaneDetonationMessage implements IMessage {
     public float getWaveRadius() { return waveRadius; }
     public int getDuration() { return duration; }
     public boolean isCancelled() { return cancelled; }
-    public ArcaneDetonationMessage withDuration(int duration) { this.duration = Math.max(400, duration); return this; }
+    public boolean isWaveOnly() { return waveOnly; }
+    public ArcaneDetonationMessage withWaveOnly(boolean waveOnly) { this.waveOnly = waveOnly; return this; }
+    public ArcaneDetonationMessage withDuration(int duration) { this.duration = Math.max(waveOnly ? 1 : 400, duration); return this; }
     public ArcaneDetonationMessage withCancelled(boolean cancelled) { this.cancelled = cancelled; return this; }
 
     @Override
@@ -64,7 +67,7 @@ public final class ArcaneDetonationMessage implements IMessage {
         buffer.writeLong(eventId.getMostSignificantBits()).writeLong(eventId.getLeastSignificantBits());
         buffer.writeInt(dimension).writeLong(center.toLong());
         buffer.writeLong(startTime).writeLong(detonateTime).writeInt(radius);
-        buffer.writeBoolean(plague).writeFloat(waveRadius).writeInt(duration).writeBoolean(cancelled);
+        buffer.writeBoolean(plague).writeFloat(waveRadius).writeInt(duration).writeBoolean(cancelled).writeBoolean(waveOnly);
     }
 
     @Override
@@ -78,8 +81,10 @@ public final class ArcaneDetonationMessage implements IMessage {
         plague = buffer.readBoolean();
         float progress = buffer.readFloat();
         waveRadius = Float.isFinite(progress) ? MathHelper.clamp(progress, -1.0F, radius) : -1.0F;
-        duration = MathHelper.clamp(buffer.readInt(), 400, 24000);
+        int receivedDuration = buffer.readInt();
         cancelled = buffer.readBoolean();
+        waveOnly = buffer.isReadable() && buffer.readBoolean();
+        duration = MathHelper.clamp(receivedDuration, waveOnly ? 1 : 400, 24000);
     }
 
     public static final class Handler implements IMessageHandler<ArcaneDetonationMessage, IMessage> {

@@ -42,11 +42,13 @@ public final class PlagueMawAttacks {
         if (world.isRemote || !shooter.isEntityAlive() || !finite(mouth) || !finite(target)
                 || !world.isBlockLoaded(new BlockPos(mouth))) return;
         double angle = volleyIndex * 2.399963229728653D + world.rand.nextDouble() * 0.5D;
-        double spread = volleyIndex == 0 ? 0.0D : 2.0D + world.rand.nextDouble() * 3.5D;
+        boolean bossVolley = shooter instanceof EntityTheMadMow;
+        double spread = volleyIndex == 0 ? 0.0D : 2.0D + world.rand.nextDouble() * (bossVolley ? 5.5D : 3.5D);
         double dx = target.x + Math.cos(angle) * spread - mouth.x;
         double dz = target.z + Math.sin(angle) * spread - mouth.z;
         double horizontal = Math.sqrt(dx * dx + dz * dz);
-        if (horizontal > 32.0D) { dx *= 32.0D / horizontal; dz *= 32.0D / horizontal; horizontal = 32.0D; }
+        double maxRange = bossVolley ? 44.0D : 32.0D;
+        if (horizontal > maxRange) { dx *= maxRange / horizontal; dz *= maxRange / horizontal; horizontal = maxRange; }
         int flight = 38 + (int) Math.ceil(horizontal * 0.40D);
         double targetY = MathHelper.clamp(target.y + 0.05D, mouth.y - 18.0D, mouth.y + 12.0D);
         double vy = (targetY - mouth.y + EntityPlagueMawFireball.GRAVITY * flight * (flight - 1) * 0.5D) / flight;
@@ -65,21 +67,25 @@ public final class PlagueMawAttacks {
         if (world.isRemote || !shooter.isEntityAlive() || !finite(mouth) || !finite(direction)
                 || direction.lengthSquared() < 0.0001D) return;
         Vec3d normal = direction.normalize();
-        Vec3d end = trace(world, mouth, normal, BREATH_RANGE);
+        EntityPlaguechangedMaw maw = shooter instanceof EntityPlaguechangedMaw ? (EntityPlaguechangedMaw) shooter : null;
+        double range = maw == null ? BREATH_RANGE : maw.getBreathRange();
+        double maxRadius = maw == null ? BREATH_RADIUS : maw.getBreathRadius();
+        float damage = maw == null ? 6.0F : maw.getBreathDamage();
+        Vec3d end = trace(world, mouth, normal, range);
         double length = mouth.distanceTo(end);
         if (length < 0.05D) return;
-        AxisAlignedBB area = new AxisAlignedBB(mouth, end).grow(BREATH_RADIUS);
+        AxisAlignedBB area = new AxisAlignedBB(mouth, end).grow(maxRadius);
         for (EntityLivingBase target : world.getEntitiesWithinAABB(EntityLivingBase.class, area)) {
             if (!validVictim(shooter, target)) continue;
             AxisAlignedBB box = target.getEntityBoundingBox();
             Vec3d center = box.getCenter();
             double distance = MathHelper.clamp(center.subtract(mouth).dotProduct(normal), 0.0D, length);
-            double radius = 0.38D + (BREATH_RADIUS - 0.38D) * distance / BREATH_RANGE;
+            double radius = 0.38D + (maxRadius - 0.38D) * distance / range;
             Vec3d axis = mouth.add(normal.scale(distance));
             Vec3d contact = new Vec3d(MathHelper.clamp(axis.x, box.minX, box.maxX),
                     MathHelper.clamp(axis.y, box.minY, box.maxY), MathHelper.clamp(axis.z, box.minZ, box.maxZ));
             if (axis.squareDistanceTo(contact) > radius * radius || !visible(world, mouth, contact)) continue;
-            if (target.attackEntityFrom(new EntityDamageSource("plague_maw_breath", shooter).setMagicDamage(), 6.0F)) {
+            if (target.attackEntityFrom(new EntityDamageSource("plague_maw_breath", shooter).setMagicDamage(), damage)) {
                 target.addPotionEffect(new PotionEffect(PotionBluefire.potion, 100, 0, false, false));
             }
         }
@@ -92,7 +98,7 @@ public final class PlagueMawAttacks {
             for (int i = 0; i < sections; i++) {
                 double t = (i + 0.5D) / sections;
                 Vec3d center = mouth.add(normal.scale(length * t));
-                double radius = 0.18D + t * 0.72D;
+                double radius = (0.18D + t * 0.72D) * maxRadius / BREATH_RADIUS;
                 for (int side = 0; side < 2; side++) {
                     double angle = i * 2.399963229728653D + side * Math.PI;
                     Vec3d point = center.add(right.scale(Math.cos(angle) * radius)).add(up.scale(Math.sin(angle) * radius));
@@ -142,6 +148,10 @@ public final class PlagueMawAttacks {
 
     /** The splash leaves only existing ten-second summoned fire, never permanent plague fire. */
     static void splash(World world, @Nullable EntityLivingBase shooter, Vec3d impact) {
+        splash(world, shooter, impact, shooter instanceof EntityTheMadMow);
+    }
+
+    static void splash(World world, @Nullable EntityLivingBase shooter, Vec3d impact, boolean bossVolley) {
         if (world.isRemote || !finite(impact) || !world.isBlockLoaded(new BlockPos(impact))) return;
         world.playSound(null, impact.x, impact.y, impact.z, SoundEvents.ENTITY_GENERIC_EXPLODE,
                 SoundCategory.HOSTILE, 1.1F, 1.3F);
@@ -149,18 +159,21 @@ public final class PlagueMawAttacks {
             ((WorldServer) world).spawnParticle(EnumParticleTypes.EXPLOSION_LARGE,
                     impact.x, impact.y + 0.2D, impact.z, 2, 0.6D, 0.2D, 0.6D, 0.0D);
         }
-        AxisAlignedBB area = new AxisAlignedBB(impact, impact).grow(SPLASH_RADIUS, 2.5D, SPLASH_RADIUS);
+        double radius = bossVolley ? 6.5D : SPLASH_RADIUS;
+        AxisAlignedBB area = new AxisAlignedBB(impact, impact).grow(radius, 2.5D, radius);
         for (EntityLivingBase target : world.getEntitiesWithinAABB(EntityLivingBase.class, area)) {
             Vec3d point = target.getEntityBoundingBox().getCenter();
-            if (validVictim(shooter, target) && target.getDistanceSq(impact.x, target.posY, impact.z) <= SPLASH_RADIUS * SPLASH_RADIUS
+            if (validVictim(shooter, target) && target.getDistanceSq(impact.x, target.posY, impact.z) <= radius * radius
                     && visible(world, impact.add(0, 0.1D, 0), point)) {
                 target.addPotionEffect(new PotionEffect(PotionBluefire.potion, 100, 0, false, false));
             }
         }
-        if (shooter != null && !ForgeEventFactory.getMobGriefingEvent(world, shooter)) return;
+        if (shooter != null ? !ForgeEventFactory.getMobGriefingEvent(world, shooter)
+                : !world.getGameRules().getBoolean("mobGriefing")) return;
         List<BlockPos> offsets = new ArrayList<>();
-        for (int z = -4; z <= 4; z++) for (int x = -4; x <= 4; x++) {
-            if (x * x + z * z <= SPLASH_RADIUS * SPLASH_RADIUS) offsets.add(new BlockPos(x, 0, z));
+        int extent = MathHelper.floor(radius);
+        for (int z = -extent; z <= extent; z++) for (int x = -extent; x <= extent; x++) {
+            if (x * x + z * z <= radius * radius) offsets.add(new BlockPos(x, 0, z));
         }
         Collections.shuffle(offsets, world.rand);
         int fires = 0;
@@ -170,7 +183,7 @@ public final class PlagueMawAttacks {
             BlockPos fire = findSurface(world, center.add(offset));
             if (fire == null || !visible(world, from, new Vec3d(fire).add(0.5D, 0.15D, 0.5D))) continue;
             BlockBlueFire.summon(world, fire);
-            if (world.getBlockState(fire).getBlock() == BlockBlueFire.block && ++fires >= MAX_FIRES) break;
+            if (world.getBlockState(fire).getBlock() == BlockBlueFire.block && ++fires >= (bossVolley ? 72 : MAX_FIRES)) break;
         }
     }
 

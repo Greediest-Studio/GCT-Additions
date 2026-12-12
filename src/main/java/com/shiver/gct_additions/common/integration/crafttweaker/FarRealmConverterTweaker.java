@@ -7,6 +7,8 @@ import crafttweaker.annotations.ZenRegister;
 import crafttweaker.api.item.IIngredient;
 import crafttweaker.api.item.IItemStack;
 import crafttweaker.api.minecraft.CraftTweakerMC;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.item.ItemStack;
 import stanhebben.zenscript.annotations.ZenClass;
 import stanhebben.zenscript.annotations.ZenMethod;
@@ -49,9 +51,20 @@ public final class FarRealmConverterTweaker {
         final String recipeId = id.trim();
         final ItemStack savedOutput = nativeOutput.copy();
         CraftTweakerAPI.apply(new RegistryAction("Adding Far Realm Converter recipe " + recipeId,
-                () -> FarRealmConversionRecipes.add(recipeId,
+                () -> FarRealmConversionRecipes.addWithDisplayInputs(recipeId,
                         stack -> !stack.isEmpty() && input.matches(CraftTweakerMC.getIItemStack(stack.copy())),
-                        savedOutput.copy(), energyCost)));
+                        savedOutput.copy(), energyCost, () -> displayInputs(input))));
+    }
+
+    private static List<ItemStack> displayInputs(IIngredient input) {
+        List<ItemStack> result = new ArrayList<>();
+        List<IItemStack> examples = input.getItems();
+        if (examples != null) {
+            for (IItemStack example : examples) {
+                if (example != null) result.add(CraftTweakerMC.getItemStack(example));
+            }
+        }
+        return result;
     }
 
     @ZenMethod

@@ -120,6 +120,8 @@ public final class GctAdditionsEntityRegistry {
         LootTableList.register(id("entities/plague_crystal"));
         registerWithLoot(event, EntityBeholder.class,
                 "beholder", Tags.MOD_ID + ".beholder", nextEntityId++, 96, 1, true, 0x583024, 0xDCA54A);
+        registerWithLoot(event, com.shiver.gct_additions.common.entity.EntityTheMadMow.class,
+                "the_mad_mow", nextEntityId++, 160, 1, true, 0x141D2B, 0x64E8FF);
     }
 
     private static void registerElemental(RegistryEvent.Register<EntityEntry> event, Class<? extends Entity> entityClass,

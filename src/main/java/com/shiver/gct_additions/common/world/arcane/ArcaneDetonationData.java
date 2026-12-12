@@ -85,6 +85,7 @@ public final class ArcaneDetonationData extends WorldSavedData {
         public final long startTime;
         public long detonateTime;
         public final boolean plague;
+        public final boolean waveOnly;
         public final int radius;
         public final int fringe;
         public final int blastRadius;
@@ -102,15 +103,22 @@ public final class ArcaneDetonationData extends WorldSavedData {
         private final Map<Long, BitSet> landscapeFinished = new HashMap<>();
 
         Detonation(UUID id, BlockPos center, long start, boolean plague) {
+            this(id, center, start, plague, false, Math.max(256, ArcaneDetonationConfig.plagueRadius),
+                    Math.max(400, ArcaneDetonationConfig.conversionTicks));
+        }
+
+        Detonation(UUID id, BlockPos center, long start, boolean plague, boolean waveOnly, int radius, int duration) {
             this.id = id;
             this.center = center.toImmutable();
             startTime = start;
-            detonateTime = start + Math.max(40, ArcaneDetonationConfig.fuseTicks);
+            detonateTime = waveOnly ? start : start + Math.max(40, ArcaneDetonationConfig.fuseTicks);
             this.plague = plague;
-            radius = Math.max(256, ArcaneDetonationConfig.plagueRadius);
-            fringe = Math.max(0, ArcaneDetonationConfig.fringeWidth);
-            blastRadius = Math.max(4, ArcaneDetonationConfig.blastRadius);
-            duration = Math.max(400, ArcaneDetonationConfig.conversionTicks);
+            this.waveOnly = waveOnly;
+            this.radius = radius;
+            this.duration = duration;
+            fringe = waveOnly ? 0 : Math.max(0, ArcaneDetonationConfig.fringeWidth);
+            blastRadius = waveOnly ? 0 : Math.max(4, ArcaneDetonationConfig.blastRadius);
+            detonated = waveOnly;
             seed = id.getMostSignificantBits() ^ id.getLeastSignificantBits();
             deformTerrain = plague && ArcaneDetonationConfig.terrainAnomalies;
             surfaceFireChance = Math.max(0.0, Math.min(0.1, ArcaneDetonationConfig.surfaceFireChance));
@@ -123,10 +131,11 @@ public final class ArcaneDetonationData extends WorldSavedData {
             startTime = tag.getLong("Start");
             detonateTime = tag.getLong("DetonateAt");
             plague = tag.getBoolean("Plague");
-            radius = Math.max(256, tag.getInteger("Radius"));
-            fringe = Math.max(0, tag.getInteger("Fringe"));
-            blastRadius = Math.max(4, tag.getInteger("BlastRadius"));
-            duration = Math.max(400, tag.getInteger("Duration"));
+            waveOnly = tag.getBoolean("WaveOnly");
+            radius = Math.max(waveOnly ? 1 : 256, tag.getInteger("Radius"));
+            fringe = waveOnly ? 0 : Math.max(0, tag.getInteger("Fringe"));
+            blastRadius = waveOnly ? 0 : Math.max(4, tag.getInteger("BlastRadius"));
+            duration = Math.max(waveOnly ? 1 : 400, tag.getInteger("Duration"));
             seed = tag.getLong("Seed");
             // Old events retain their terrain; newly created events opt in explicitly.
             deformTerrain = tag.getBoolean("DeformTerrain");
@@ -151,6 +160,8 @@ public final class ArcaneDetonationData extends WorldSavedData {
         private void planRifts() {
             Random random = new Random(seed);
             int count = 10 + random.nextInt(11);
+            // Keep the density of the original blast and its 24-block rift spacing.
+            if (waveOnly) count = Math.max(1, (int) Math.round(count * Math.min(1.0, radius * (double) radius / 65536.0)));
             double rotation = random.nextDouble() * Math.PI * 2.0;
             for (int i = 0; i < count; i++) {
                 // Stratified annuli and angular separation avoid a cluster around the blast.
@@ -219,6 +230,7 @@ public final class ArcaneDetonationData extends WorldSavedData {
             tag.setBoolean("DeformTerrain", deformTerrain);
             tag.setDouble("SurfaceFireChance", surfaceFireChance);
             tag.setBoolean("Plague", plague);
+            tag.setBoolean("WaveOnly", waveOnly);
             tag.setBoolean("Detonated", detonated);
             tag.setBoolean("Cancelled", cancelled);
             tag.setDouble("EntityWaveRadius", entityWaveRadius);

@@ -34,7 +34,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 
 /** Five-block elite aberration with committed, visibly telegraphed attack windows. */
-public final class EntityPlaguechangedMaw extends EntityMob {
+public class EntityPlaguechangedMaw extends EntityMob {
     public static final int IDLE = 0;
     public static final int MELEE = 1;
     public static final int SLAM = 2;
@@ -119,6 +119,15 @@ public final class EntityPlaguechangedMaw extends EntityMob {
     public float getLockedYaw() { return dataManager.get(LOCKED_YAW); }
     public float getLockedPitch() { return dataManager.get(LOCKED_PITCH); }
 
+    public float getMawScale() { return 1.0F; }
+    public double getBreathRange() { return BREATH_RANGE; }
+    public double getBreathRadius() { return PlagueMawAttacks.BREATH_RADIUS; }
+    protected float getBreathDamage() { return 6.0F; }
+    protected double getMeleeReach() { return MELEE_REACH; }
+    protected float getSlamRadius() { return SLAM_RADIUS; }
+    protected float getSlamDamage() { return 16.0F; }
+    protected int getVolleyInterval() { return 6; }
+
     /** Minecraft pitch convention: negative angles raise the mouth towards the sky. */
     public float getHeadPitch() {
         if (getAction() == BREATH) return getLockedPitch();
@@ -134,7 +143,8 @@ public final class EntityPlaguechangedMaw extends EntityMob {
         double pitch = getHeadPitch() * Math.PI / 180.0D;
         double forward = MOUTH_FORWARD * Math.cos(pitch) + MOUTH_UP * Math.sin(pitch);
         double up = HEAD_PIVOT_Y + MOUTH_UP * Math.cos(pitch) - MOUTH_FORWARD * Math.sin(pitch);
-        return getPositionVector().add(-MathHelper.sin(yaw) * forward, up, MathHelper.cos(yaw) * forward);
+        double scale = getMawScale();
+        return getPositionVector().add(-MathHelper.sin(yaw) * forward * scale, up * scale, MathHelper.cos(yaw) * forward * scale);
     }
 
     public Vec3d getBreathDirection() {
@@ -144,10 +154,10 @@ public final class EntityPlaguechangedMaw extends EntityMob {
     }
 
     public Vec3d getBreathEnd() {
-        return PlagueMawAttacks.trace(world, getMouthOrigin(), getBreathDirection(), BREATH_RANGE);
+        return PlagueMawAttacks.trace(world, getMouthOrigin(), getBreathDirection(), getBreathRange());
     }
 
-    @Override public float getEyeHeight() { return 4.0F; }
+    @Override public float getEyeHeight() { return 4.0F * getMawScale(); }
     @Override public int getMaxSpawnedInChunk() { return 1; }
     @Override public boolean attackEntityAsMob(Entity target) { return false; }
 
@@ -181,10 +191,10 @@ public final class EntityPlaguechangedMaw extends EntityMob {
         return true;
     }
 
-    private boolean beginAction(int action, EntityLivingBase target) {
+    protected final boolean beginAction(int action, EntityLivingBase target) {
         if (world.isRemote || getAction() != IDLE || !validTarget(target) || isAIDisabled() || !isEntityAlive()) return false;
         Vec3d aim = target.getPositionVector().add(0.0D, target.height * 0.65D, 0.0D);
-        Vec3d delta = aim.subtract(getPositionVector().add(0.0D, HEAD_PIVOT_Y, 0.0D));
+        Vec3d delta = aim.subtract(getPositionVector().add(0.0D, HEAD_PIVOT_Y * getMawScale(), 0.0D));
         float yaw = (float) (MathHelper.atan2(-delta.x, delta.z) * 180.0D / Math.PI);
         dataManager.set(LOCKED_YAW, yaw);
         dataManager.set(LOCKED_PITCH, 0.0F);
@@ -202,7 +212,8 @@ public final class EntityPlaguechangedMaw extends EntityMob {
         volleyTarget = target.getPositionVector();
         castPosition = getPositionVector();
         double radians = yaw * Math.PI / 180.0D;
-        slamCenter = getPositionVector().add(-Math.sin(radians) * 2.25D, 0.0D, Math.cos(radians) * 2.25D);
+        double slamOffset = 2.25D * getMawScale();
+        slamCenter = getPositionVector().add(-Math.sin(radians) * slamOffset, 0.0D, Math.cos(radians) * slamOffset);
         stopForAction();
         faceLocked();
         playSound(action == MELEE ? SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP : SoundEvents.EVOCATION_ILLAGER_PREPARE_ATTACK,
@@ -238,8 +249,8 @@ public final class EntityPlaguechangedMaw extends EntityMob {
             if (elapsed < SLAM_IMPACT_TICK && elapsed % 4 == 0) warnSlam();
             if (elapsed == SLAM_IMPACT_TICK) slamImpact();
         }
-        if (action == VOLLEY && elapsed >= 40 && elapsed <= 64 && (elapsed - 40) % 6 == 0 && volleyTarget != null) {
-            PlagueMawAttacks.launchVolley(world, this, getMouthOrigin(), volleyTarget, (elapsed - 40) / 6);
+        if (action == VOLLEY && elapsed >= 40 && elapsed <= 64 && (elapsed - 40) % getVolleyInterval() == 0 && volleyTarget != null) {
+            PlagueMawAttacks.launchVolley(world, this, getMouthOrigin(), volleyTarget, (elapsed - 40) / getVolleyInterval());
         }
         if (action == BREATH) {
             if (elapsed < BREATH_CHARGE_TICKS && elapsed % 4 == 0) warnBreath();
@@ -248,9 +259,19 @@ public final class EntityPlaguechangedMaw extends EntityMob {
                 PlagueMawAttacks.breath(world, this, getMouthOrigin(), getBreathDirection());
             }
         }
-        int duration = action == MELEE ? MELEE_TICKS : action == SLAM ? SLAM_TICKS : action == VOLLEY ? VOLLEY_TICKS : BREATH_TICKS;
+        int duration;
+        switch (action) {
+            case MELEE: duration = MELEE_TICKS; break;
+            case SLAM: duration = SLAM_TICKS; break;
+            case VOLLEY: duration = VOLLEY_TICKS; break;
+            case BREATH: duration = BREATH_TICKS; break;
+            default: duration = updateSpecialAction(action, elapsed);
+        }
         if (elapsed >= duration) finishAction(action);
     }
+
+    protected boolean trySpecialAction(EntityLivingBase target, double distanceSq) { return false; }
+    protected int updateSpecialAction(int action, int elapsed) { return 0; }
 
     private void stopForAction() {
         navigator.clearPath();
@@ -269,8 +290,8 @@ public final class EntityPlaguechangedMaw extends EntityMob {
 
     private void meleeImpact() {
         EntityLivingBase target = actionTarget;
-        if (!validTarget(target) || getDistanceSq(target) > MELEE_REACH * MELEE_REACH
-                || Math.abs(target.posY - posY) > 3.0D || !withinArc(target, 70.0D) || !clearTo(target)) return;
+        if (!validTarget(target) || getDistanceSq(target) > getMeleeReach() * getMeleeReach()
+                || Math.abs(target.posY - posY) > 3.0D * getMawScale() || !withinArc(target, 70.0D) || !clearTo(target)) return;
         float damage = (float) getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue();
         if (target.attackEntityFrom(DamageSource.causeMobDamage(this), damage)) {
             target.knockBack(this, 0.7F, posX - target.posX, posZ - target.posZ);
@@ -298,8 +319,8 @@ public final class EntityPlaguechangedMaw extends EntityMob {
         WorldServer server = (WorldServer) world;
         for (int i = 0; i < 24; i++) {
             double angle = i * Math.PI / 12.0D;
-            server.spawnParticle(EnumParticleTypes.SPELL_MOB, slamCenter.x + Math.cos(angle) * SLAM_RADIUS,
-                    slamCenter.y + 0.1D, slamCenter.z + Math.sin(angle) * SLAM_RADIUS, 0, 0.08D, 0.55D, 1.0D, 1.0D);
+            server.spawnParticle(EnumParticleTypes.SPELL_MOB, slamCenter.x + Math.cos(angle) * getSlamRadius(),
+                    slamCenter.y + 0.1D, slamCenter.z + Math.sin(angle) * getSlamRadius(), 0, 0.08D, 0.55D, 1.0D, 1.0D);
         }
     }
 
@@ -324,13 +345,14 @@ public final class EntityPlaguechangedMaw extends EntityMob {
             ((WorldServer) world).spawnParticle(EnumParticleTypes.EXPLOSION_LARGE, slamCenter.x, slamCenter.y + 0.2D,
                     slamCenter.z, 6, 1.5D, 0.1D, 1.5D, 0.0D);
         }
-        AxisAlignedBB box = new AxisAlignedBB(slamCenter.x - SLAM_RADIUS, slamCenter.y - 1.0D, slamCenter.z - SLAM_RADIUS,
-                slamCenter.x + SLAM_RADIUS, slamCenter.y + 3.0D, slamCenter.z + SLAM_RADIUS);
+        float radius = getSlamRadius();
+        AxisAlignedBB box = new AxisAlignedBB(slamCenter.x - radius, slamCenter.y - getMawScale(), slamCenter.z - radius,
+                slamCenter.x + radius, slamCenter.y + 3.0D * getMawScale(), slamCenter.z + radius);
         for (EntityLivingBase victim : world.getEntitiesWithinAABB(EntityLivingBase.class, box)) {
             double dx = victim.posX - slamCenter.x, dz = victim.posZ - slamCenter.z;
-            if (!validTarget(victim) || dx * dx + dz * dz > SLAM_RADIUS * SLAM_RADIUS
-                    || Math.abs(victim.posY - slamCenter.y) > 2.5D || !clearTo(victim)) continue;
-            if (victim.attackEntityFrom(DamageSource.causeMobDamage(this), 16.0F)) {
+            if (!validTarget(victim) || dx * dx + dz * dz > radius * radius
+                    || Math.abs(victim.posY - slamCenter.y) > 2.5D * getMawScale() || !clearTo(victim)) continue;
+            if (victim.attackEntityFrom(DamageSource.causeMobDamage(this), getSlamDamage())) {
                 Potion stun = Potion.REGISTRY.getObject(GIANT_STUN);
                 // GCT-Core's hill giant uses the same registered 60-tick
                 // immobilization. Standalone installations retain a movement lock.
@@ -394,14 +416,17 @@ public final class EntityPlaguechangedMaw extends EntityMob {
             getLookHelper().setLookPositionWithEntity(target, 25.0F, 25.0F);
             double distance = getDistanceSq(target);
             if (recoveryCooldown == 0 && getEntitySenses().canSee(target)) {
-                if (onGround && distance <= 6.0D * 6.0D && Math.abs(target.posY - posY) <= 2.5D
-                        && slamCooldown == 0 && (distance > MELEE_REACH * MELEE_REACH || meleeSinceSlam >= 2)) {
+                if (trySpecialAction(target, distance)) return;
+                double meleeReach = getMeleeReach();
+                double slamReach = getSlamRadius() + 2.0D * getMawScale();
+                if (onGround && distance <= slamReach * slamReach && Math.abs(target.posY - posY) <= 2.5D * getMawScale()
+                        && slamCooldown == 0 && (distance > meleeReach * meleeReach || meleeSinceSlam >= 2)) {
                     if (beginAction(SLAM, target)) return;
                 }
-                if (distance <= MELEE_REACH * MELEE_REACH && Math.abs(target.posY - posY) <= 3.0D && meleeCooldown == 0) {
+                if (distance <= meleeReach * meleeReach && Math.abs(target.posY - posY) <= 3.0D * getMawScale() && meleeCooldown == 0) {
                     if (beginAction(MELEE, target)) return;
                 }
-                if (distance >= 8.0D * 8.0D && distance <= BREATH_RANGE * BREATH_RANGE) {
+                if (distance >= 8.0D * 8.0D && distance <= getBreathRange() * getBreathRange()) {
                     if (volleyCooldown == 0 && (preferVolley || breathCooldown > 0)) {
                         if (beginAction(VOLLEY, target)) return;
                     }

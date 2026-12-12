@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.shiver.gct_additions.Tags;
 import com.shiver.gct_additions.common.entity.EntityPlaguechangedMaw;
+import com.shiver.gct_additions.common.entity.EntityTheMadMow;
 import com.shiver.gct_additions.common.entity.PlagueMawAttacks;
 import java.io.IOException;
 import java.io.InputStream;
@@ -38,23 +39,34 @@ import org.lwjgl.opengl.GL14;
 /** The editable Blockbench rig and its exported attack keyframes drive the in-game model. */
 @SideOnly(Side.CLIENT)
 public final class RenderPlaguechangedMaw extends RenderLiving<EntityPlaguechangedMaw> {
-    private static final ResourceLocation SKIN = new ResourceLocation(Tags.MOD_ID, "textures/entity/plaguechanged_maw.png");
-    private static final ResourceLocation GLOW = new ResourceLocation(Tags.MOD_ID, "textures/entity/plaguechanged_maw_glow.png");
+    private final ResourceLocation skin;
+    private final ResourceLocation glow;
 
     public RenderPlaguechangedMaw(RenderManager manager) {
-        super(manager, new MawModel(), 1.5F);
+        this(manager, "plaguechanged_maw");
+    }
+
+    public RenderPlaguechangedMaw(RenderManager manager, String modelName) {
+        super(manager, new MawModel(modelName), "the_mad_mow".equals(modelName) ? 2.0F : 1.5F);
+        skin = new ResourceLocation(Tags.MOD_ID, "textures/entity/" + modelName + ".png");
+        glow = new ResourceLocation(Tags.MOD_ID, "textures/entity/" + modelName + "_glow.png");
         addLayer(new GlowLayer());
     }
 
-    @Override protected ResourceLocation getEntityTexture(EntityPlaguechangedMaw entity) { return SKIN; }
+    @Override protected ResourceLocation getEntityTexture(EntityPlaguechangedMaw entity) { return skin; }
+
+    @Override protected void preRenderCallback(EntityPlaguechangedMaw entity, float partial) {
+        float scale = entity.getMawScale();
+        GlStateManager.scale(scale, scale, scale);
+    }
 
     @Override
     public boolean shouldRender(EntityPlaguechangedMaw entity, ICamera camera, double x, double y, double z) {
         if (super.shouldRender(entity, camera, x, y, z)) return true;
         if (entity.getAction() != EntityPlaguechangedMaw.BREATH || !entity.isEntityAlive()) return false;
         Vec3d start = entity.getMouthOrigin();
-        Vec3d end = PlagueMawAttacks.trace(entity.world, start, direction(entity), 28.0D);
-        return camera.isBoundingBoxInFrustum(new AxisAlignedBB(start, end).grow(1.3D));
+        Vec3d end = PlagueMawAttacks.trace(entity.world, start, direction(entity), entity.getBreathRange());
+        return camera.isBoundingBoxInFrustum(new AxisAlignedBB(start, end).grow(entity.getBreathRadius() + 0.3D));
     }
 
     @Override
@@ -65,10 +77,11 @@ public final class RenderPlaguechangedMaw extends RenderLiving<EntityPlaguechang
         float elapsed = entity.getActionTicks() + partial;
         if (elapsed >= 80.0F) return;
         Vec3d mouth = entity.getMouthOrigin();
-        Vec3d end = PlagueMawAttacks.trace(entity.world, mouth, direction(entity), 28.0D);
+        Vec3d end = PlagueMawAttacks.trace(entity.world, mouth, direction(entity), entity.getBreathRange());
         Vec3d origin = mouth.subtract(entity.getPositionVector());
         Vec3d relativeEnd = origin.add(end.subtract(mouth));
         double clock = entity.ticksExisted + partial;
+        double breathScale = entity.getBreathRadius() / PlagueMawAttacks.BREATH_RADIUS;
         RenderState before = new RenderState();
         GlStateManager.pushMatrix();
         try {
@@ -84,7 +97,7 @@ public final class RenderPlaguechangedMaw extends RenderLiving<EntityPlaguechang
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
             if (elapsed < 40.0F) {
                 double charge = elapsed / 40.0D;
-                glob(origin, 0.12D + 0.36D * charge, clock, 0.22F, 0.67F, 1.0F, 0.45F);
+                glob(origin, (0.12D + 0.36D * charge) * breathScale, clock, 0.22F, 0.67F, 1.0F, 0.45F);
                 Vec3d delta = relativeEnd.subtract(origin);
                 double length = delta.length();
                 Vec3d forward = delta.normalize();
@@ -95,8 +108,8 @@ public final class RenderPlaguechangedMaw extends RenderLiving<EntityPlaguechang
             } else {
                 float fade = MathHelper.clamp((elapsed - 40.0F) / 3.0F, 0.0F, 1.0F)
                         * MathHelper.clamp((80.0F - elapsed) / 3.0F, 0.0F, 1.0F);
-                stream(origin, relativeEnd, clock, 1.0D, 0.06F, 0.22F, 0.68F, 0.65F * fade);
-                stream(origin, relativeEnd, clock + 2.0D, 0.64D, 0.13F, 0.66F, 0.98F, 0.70F * fade);
+                stream(origin, relativeEnd, clock, breathScale, 0.06F, 0.22F, 0.68F, 0.65F * fade);
+                stream(origin, relativeEnd, clock + 2.0D, 0.64D * breathScale, 0.13F, 0.66F, 0.98F, 0.70F * fade);
                 Vec3d delta = relativeEnd.subtract(origin);
                 double length = delta.length();
                 Vec3d forward = delta.normalize();
@@ -170,7 +183,7 @@ public final class RenderPlaguechangedMaw extends RenderLiving<EntityPlaguechang
         public void doRenderLayer(EntityPlaguechangedMaw entity, float limb, float amount,
                 float partial, float age, float yaw, float pitch, float scale) {
             if (entity.isInvisible() || renderOutlines) return;
-            bindTexture(GLOW);
+            bindTexture(glow);
             OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240, 240);
             try { getMainModel().render(entity, limb, amount, age, yaw, pitch, scale); }
             finally { setLightmap(entity); }
@@ -182,7 +195,8 @@ public final class RenderPlaguechangedMaw extends RenderLiving<EntityPlaguechang
         final Map<String, RenderNothicMindwarp.Bone> bones = new LinkedHashMap<>();
         final Map<String, RenderNothicMindwarp.Animation> clips = new LinkedHashMap<>();
         final RenderNothicMindwarp.Bone body, head;
-        MawModel() { this(load()); }
+        MawModel() { this("plaguechanged_maw"); }
+        MawModel(String modelName) { this(load(modelName)); }
         MawModel(JsonObject data) {
             textureWidth = data.has("texture_width") ? data.get("texture_width").getAsInt() : 256;
             textureHeight = data.has("texture_height") ? data.get("texture_height").getAsInt() : 256;
@@ -208,10 +222,11 @@ public final class RenderPlaguechangedMaw extends RenderLiving<EntityPlaguechang
             for (RenderNothicMindwarp.Bone bone : bones.values()) bone.resetPose();
             EntityPlaguechangedMaw maw = entity instanceof EntityPlaguechangedMaw ? (EntityPlaguechangedMaw) entity : null;
             int action = maw == null ? 0 : maw.getAction();
-            if (action > 0 && action <= 4) {
-                String name = new String[] {"idle", "melee", "slam", "volley", "breath"}[action];
+            if (action > 0 && action <= EntityTheMadMow.PLAGUE_ROAR) {
+                String name = new String[] {"idle", "melee", "slam", "volley", "breath", "plague_roar"}[action];
                 float partial = MathHelper.clamp(age - entity.ticksExisted, 0, 1);
-                clips.get(name).apply((maw.getActionTicks() + partial) / 20.0F, 1.0F);
+                RenderNothicMindwarp.Animation clip = clips.get(name);
+                if (clip != null) clip.apply((maw.getActionTicks() + partial) / 20.0F, 1.0F);
                 if (action == EntityPlaguechangedMaw.BREATH) head.part.rotateAngleX += maw.getLockedPitch() * (float) Math.PI / 180.0F;
             } else {
                 float movement = MathHelper.clamp(amount * 3.0F, 0, 1);
@@ -223,8 +238,8 @@ public final class RenderPlaguechangedMaw extends RenderLiving<EntityPlaguechang
             }
         }
         @Override public void render(Entity entity, float limb, float amount, float age, float yaw, float pitch, float scale) { body.part.render(scale); }
-        private static JsonObject load() {
-            String path = "/assets/" + Tags.MOD_ID + "/models/entity/plaguechanged_maw.json";
+        private static JsonObject load(String modelName) {
+            String path = "/assets/" + Tags.MOD_ID + "/models/entity/" + modelName + ".json";
             try (InputStream stream = MawModel.class.getResourceAsStream(path)) {
                 if (stream == null) throw new IllegalStateException("Missing Maw model " + path);
                 return new JsonParser().parse(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();

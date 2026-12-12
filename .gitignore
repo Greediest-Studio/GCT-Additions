@@ -48,13 +48,16 @@ run
 !/tools/nothic_anatomy.py
 !/tools/draw_plague_landscape.py
 !/tools/build_plaguechanged_maw.py
+!/tools/build_mad_mow.py
 !/tools/maw_models/
 !/tools/build_plague_crystal.py
 !/tools/rift_crystal_models/
 !/tools/draw_far_realm_machines.py
 !/tools/draw_plague_crystal_shard.py
 !/tools/draw_plagued_soul.py
+!/tools/draw_warped_eye.py
 !/tools/build_ordinary_beholder.py
 !/tools/beholder_models/
 /tools/beholder_models/*
 !/tools/beholder_models/beholder.bbmodel
+/tools

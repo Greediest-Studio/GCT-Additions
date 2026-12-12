@@ -97,12 +97,12 @@ public final class ArcaneDetonationEffects {
             state.lastParticleTick = now;
             BlockPos center = message.getCenter();
             double distance = mc.player.getDistanceSq(center);
-            if (elapsed < 0.0D && now >= message.getStartTime() && distance < 80.0D * 80.0D) {
+            if (!message.isWaveOnly() && elapsed < 0.0D && now >= message.getStartTime() && distance < 80.0D * 80.0D) {
                 chargeParticles(world, state, now, mc.gameSettings.particleSetting);
-            } else if (elapsed >= 0.0D && elapsed <= 8.0D && !state.burstPlayed && distance < 144.0D * 144.0D) {
+            } else if (!message.isWaveOnly() && elapsed >= 0.0D && elapsed <= 8.0D && !state.burstPlayed && distance < 144.0D * 144.0D) {
                 state.burstPlayed = true;
                 explosionParticles(world, center, mc.gameSettings.particleSetting);
-            } else if (message.hasPlague() && elapsed >= 0.0D && elapsed < message.getDuration() + 80) {
+            } else if ((message.hasPlague() || message.isWaveOnly()) && elapsed >= 0.0D && elapsed < message.getDuration() + 80) {
                 waveParticles(world, state, now, mc.gameSettings.particleSetting);
             }
         }
@@ -189,7 +189,7 @@ public final class ArcaneDetonationEffects {
                 double y = message.getCenter().getY() + 0.6D;
                 double z = message.getCenter().getZ() + 0.5D;
                 double distance = Math.hypot(x - cx, z - cz);
-                if (age < 0.0D && time >= message.getStartTime() && distance < 96.0D) {
+                if (!message.isWaveOnly() && age < 0.0D && time >= message.getStartTime() && distance < 96.0D) {
                     double charge = charge(message, time);
                     double collapse = age > -40.0D ? Math.max(0.12D, -age / 40.0D) : 1.0D;
                     for (int ring = 0; ring < 3; ring++) {
@@ -198,13 +198,13 @@ public final class ArcaneDetonationEffects {
                                 ring == 1 ? 0.62F : 0.2F, ring == 1 ? 0.34F : 0.68F, 1.0F,
                                 (float) (0.3D + charge * 0.32D));
                     }
-                } else if (age >= 0.0D && age < 65.0D && distance < 192.0D) {
+                } else if (!message.isWaveOnly() && age >= 0.0D && age < 65.0D && distance < 192.0D) {
                     float fade = (float) (1.0D - age / 65.0D);
                     flatRing(x, y + 0.3D, z, 0.5D + age * 1.25D, 1.2D + age * 0.025D,
                             0.0D, 0.75F, 0.95F, 1.0F, fade * 0.65F);
                     if (age < 44.0D) burstColumn(x, y, z, age, fade);
                 }
-                if (message.hasPlague() && age >= 0.0D && age <= message.getDuration() + 60) {
+                if ((message.hasPlague() || message.isWaveOnly()) && age >= 0.0D && age <= message.getDuration() + 60) {
                     double radius = state.radius(time);
                     if (radius > 1.0D && Math.abs(distance - radius) < 112.0D) groundWave(mc.world, state, radius, time, cx, cz);
                 }
@@ -308,6 +308,7 @@ public final class ArcaneDetonationEffects {
         double time = camera.world.getTotalWorldTime() + Minecraft.getMinecraft().getRenderPartialTicks();
         double strength = 0.0D;
         for (Snapshot state : EVENTS.values()) {
+            if (state.message.isWaveOnly()) continue;
             double distance = camera.getDistanceSq(state.message.getCenter());
             double age = time - state.message.getDetonateTime();
             double proximity = Math.max(0.0D, 1.0D - Math.sqrt(distance) / 96.0D);
@@ -330,6 +331,7 @@ public final class ArcaneDetonationEffects {
         double time = mc.world.getTotalWorldTime() + event.getPartialTicks();
         double flash = 0.0D;
         for (Snapshot state : EVENTS.values()) {
+            if (state.message.isWaveOnly()) continue;
             double age = time - state.message.getDetonateTime();
             if (age >= 0.0D && age < 12.0D) {
                 double proximity = Math.max(0.0D, 1.0D - mc.player.getDistance(state.message.getCenter().getX() + 0.5D,
@@ -350,6 +352,7 @@ public final class ArcaneDetonationEffects {
         double time = camera.world.getTotalWorldTime() + partial;
         for (Snapshot state : EVENTS.values()) {
             ArcaneDetonationMessage message = state.message;
+            if (message.isWaveOnly()) continue;
             double age = time - message.getDetonateTime();
             double distance = camera.getDistance(message.getCenter().getX() + 0.5D,
                     message.getCenter().getY() + 0.5D, message.getCenter().getZ() + 0.5D);

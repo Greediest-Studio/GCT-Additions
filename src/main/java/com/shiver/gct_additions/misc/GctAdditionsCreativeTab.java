@@ -283,7 +283,7 @@ public final class GctAdditionsCreativeTab {
     }
 
     private static boolean isMobDropOrRitualItem(String id) {
-        return startsWithAny(id, "essence", "warped_soul", "plagued_soul", "further_soul", "ancient", "shoggoth", "shoggoth",
+        return startsWithAny(id, "essence", "warped_soul", "warped_eye", "plagued_soul", "further_soul", "ancient", "shoggoth", "shoggoth",
                 "shoggy", "shadow", "gravity", "resonated", "naturalline", "bligtz", "bnatuz", "bninz", "bthdz",
                 "earth_", "holy", "elf_", "apocalypse_ruin", "apocalypsium_scrap", "order_crystal",
                 "ordered_core", "witherium_dust");

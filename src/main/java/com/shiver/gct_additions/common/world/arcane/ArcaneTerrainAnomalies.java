@@ -36,6 +36,7 @@ public final class ArcaneTerrainAnomalies {
         List<Patch> result = new ArrayList<>();
         Random random = new Random(event.seed ^ 0x617263616e65544cL);
         int count = Math.min(96, Math.max(24, event.radius * event.radius / 2100));
+        if (event.waveOnly) count = Math.max(2, Math.min(count, event.radius * event.radius / 64));
         double rotation = random.nextDouble() * Math.PI * 2.0;
         for (int i = 0; i < count; i++) {
             double distance = event.radius * Math.sqrt(0.06 + 0.80 * (i + random.nextDouble()) / count);
@@ -43,10 +44,11 @@ public final class ArcaneTerrainAnomalies {
             int x = event.center.getX() + (int) Math.round(Math.cos(angle) * distance);
             int z = event.center.getZ() + (int) Math.round(Math.sin(angle) * distance);
             int radius = 6 + random.nextInt(6);
+            if (event.waveOnly) radius = Math.min(radius, Math.max(2, event.radius / 4));
             int amount = (i & 1) == 0 ? -(4 + random.nextInt(5)) : 7 + random.nextInt(6);
             StructureBoundingBox bounds = new StructureBoundingBox(x - radius - 3, 0, z - radius - 3,
                     x + radius + 3, 255, z + radius + 3);
-            if (distance - radius < event.blastRadius + 8
+            if ((!event.waveOnly && distance - radius < event.blastRadius + 8)
                     || WarpedRuinStructures.reservesVillageBounds(worldSeed, bounds)
                     || StructureSeekAltarStructure.terrainAnchor(worldSeed, bounds.minX, bounds.minZ,
                             bounds.maxX, bounds.maxZ, 6) != null) continue;
