@@ -70,11 +70,15 @@ public final class BlockArcaneBomb extends Block {
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
             EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
         if (world.isRemote) return true;
-        if (!player.capabilities.isCreativeMode) {
-            player.sendStatusMessage(new TextComponentTranslation("message.gct_additions.arcane_bomb.creative_only"), true);
-            return true;
-        }
-        if (!state.getValue(ARMED) && world instanceof WorldServer) {
+        TileEntity tile = world.getTileEntity(pos);
+        if (state.getValue(ARMED) || !(tile instanceof TileEntityArcaneBomb)) return true;
+        TileEntityArcaneBomb bomb = (TileEntityArcaneBomb) tile;
+        if (bomb.isArmed()) return true;
+        if (!bomb.getEnergies().isBalanced()) {
+            bomb.getEnergies().clear();
+            bomb.energyChanged();
+            player.sendStatusMessage(new TextComponentTranslation("message.gct_additions.arcane_bomb.unbalanced"), true);
+        } else if (world instanceof WorldServer) {
             ArcaneDetonationData.start((WorldServer) world, pos);
             player.sendStatusMessage(new TextComponentTranslation("message.gct_additions.arcane_bomb.armed"), true);
         }

@@ -108,6 +108,16 @@ dependencies {
     // Optional recipe viewer integration; JEI is not bundled or required by the mod.
     compileOnly 'mezz.jei:jei_1.12.2:4.16.1.1013:api'
     runtimeOnly rfg.deobf('mezz.jei:jei_1.12.2:4.16.1.1013')
+    // Compile against the exact optional energy APIs shipped with this pack; never bundle the mods.
+    def arcaneIntegrationMods = file(providers.gradleProperty('arcane_integration_mods_dir')
+            .orElse('D:/Minecraft/.minecraft/versions/GreedyCraft2_20261205/mods').get())
+    compileOnly modUtils.deobfuscate(files(
+            new File(arcaneIntegrationMods, 'Botania r1.10-364.4.jar'),
+            new File(arcaneIntegrationMods, 'embers-1.27.0.jar'),
+            new File(arcaneIntegrationMods, 'ThaumicAugmentation-1.12.2-2.1.14.jar'),
+            new File(arcaneIntegrationMods, 'Thaumcraft-1.12.2-6.1.BETA26.jar'),
+            new File(arcaneIntegrationMods, 'TheOneProbe-CE-1.12-1.4.1.jar')))
+    compileOnly rfg.deobf('curse.maven:hwyla-253449:2568751')
 }
 
 // Need reobfJar to use uber jars, so dependencies that are shaded in are present

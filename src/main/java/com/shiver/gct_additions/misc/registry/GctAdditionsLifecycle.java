@@ -18,6 +18,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
+import net.minecraftforge.fml.common.event.FMLInterModComms;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.registry.GameRegistry;
 
@@ -41,6 +42,10 @@ public final class GctAdditionsLifecycle {
     }
 
     public static void init(FMLInitializationEvent event) {
+        FMLInterModComms.sendMessage("waila", "register",
+                "com.shiver.gct_additions.client.integration.waila.ArcaneBombWailaPlugin.register");
+        FMLInterModComms.sendFunctionMessage("theoneprobe", "getTheOneProbe",
+                "com.shiver.gct_additions.client.integration.waila.ArcaneBombProbePlugin");
         GctAdditionsBiomes.init();
         GctAdditionsOreDictionary.register();
         GctAdditionsRecipes.registerSmelting();

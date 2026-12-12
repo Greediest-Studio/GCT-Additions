@@ -56,6 +56,8 @@ public final class GctAdditionsJeiPlugin implements IModPlugin {
         registry.addRecipes(PlagueConversionRecipe.all(), PlagueConversionCategory.UID);
         registry.addRecipes(shownWrappers.values(), FarRealmConversionCategory.UID);
         registry.addRecipeCatalyst(new ItemStack(BlockArcaneBomb.block), PlagueConversionCategory.UID);
+        registry.addIngredientInfo(new ItemStack(BlockArcaneBomb.block), VanillaTypes.ITEM,
+                "jei.gct_additions.arcane_bomb.info");
         registry.addRecipeCatalyst(new ItemStack(ArcanePlagueBlocks.BLUEFLAME_LAVA), PlagueConversionCategory.UID);
         registry.addRecipeCatalyst(new ItemStack(FarRealmMachines.CONVERTER), FarRealmConversionCategory.UID);
         registry.addIngredientInfo(new ItemStack(FarRealmMachines.CONVERTER), VanillaTypes.ITEM,

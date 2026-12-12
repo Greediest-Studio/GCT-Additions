@@ -5,7 +5,6 @@ import com.shiver.gct_additions.misc.GctAdditionsCreativeTab;
 import com.shiver.gct_additions.common.items.InfoItem;
 import com.shiver.gct_additions.common.items.ItemCommandDismantler;
 import com.shiver.gct_additions.common.items.ItemCreepyWitherDoll;
-import com.shiver.gct_additions.common.items.ItemCreepyWitherstormDoll;
 import com.shiver.gct_additions.common.items.ItemDoorKeyOfOrderland;
 import com.shiver.gct_additions.common.items.ItemEarthOrb;
 import com.shiver.gct_additions.common.items.ItemFruitOfMind;
@@ -61,8 +60,6 @@ public final class GctAdditionsItems {
     public static final Item ANCIENT_MUD = info("ancientmud", 64, 0, "§e在灵神台座上右击以召唤远古修格斯", false);
     public static final Item ANCIENT_SHOGGOTH_MUD = info("ancient_shoggoth_mud", 64, 0,
             "§f在一只§c血红修格斯融合体§f面前击杀一只§c远古修格斯§f获得", true);
-    public static final Item SHOGGOTH_CLUMP = info("shoggoth_clump", 64, 0,
-            "§c命令一只修格斯融合体击杀一只远古修格斯……？", true);
     public static final Item KEY_OF_WARPED = info("key_of_warped", 1, 0, "§2似乎不能正常使用", false);
 
     public static final Item APOCALYPSE_RUIN = info("apocalypse_ruin", 64, 0, "§e右键天启祭坛以召唤天启骑士", true);
@@ -89,7 +86,6 @@ public final class GctAdditionsItems {
                 ANCIENT_MUD,
                 ANCIENT_SHOGGOTH_MUD,
                 ItemMuddyFlesh.block,
-                SHOGGOTH_CLUMP,
                 ItemShoggothTancale.block,
                 ItemShoggothTancaleSoup.block,
                 SHOGGOTH_TOOTH,
@@ -134,7 +130,6 @@ public final class GctAdditionsItems {
                 SANITY_OBSERVER,
 
                 ItemCreepyWitherDoll.block,
-                ItemCreepyWitherstormDoll.block,
                 ItemGreedycraftModChanger.block,
                 RAINBOQUARTZ,
                 ItemRNGRelinquisher.block,
@@ -160,7 +155,6 @@ public final class GctAdditionsItems {
         GctAdditionsModels.item(ANCIENT_MUD, "ancientmud");
         GctAdditionsModels.item(ANCIENT_SHOGGOTH_MUD, "ancient_shoggoth_mud");
         GctAdditionsModels.item(ItemMuddyFlesh.block, "muddy_flesh");
-        GctAdditionsModels.item(SHOGGOTH_CLUMP, "shoggoth_clump");
         GctAdditionsModels.item(ItemShoggothTancale.block, "shoggothtancale");
         GctAdditionsModels.item(ItemShoggothTancaleSoup.block, "shoggoth_tancale_soup");
         GctAdditionsModels.item(SHOGGOTH_TOOTH, "shoggothtooth");
@@ -205,7 +199,6 @@ public final class GctAdditionsItems {
         GctAdditionsModels.item(SANITY_OBSERVER, "sanity_observer");
 
         GctAdditionsModels.item(ItemCreepyWitherDoll.block, "creepy_wither_doll");
-        GctAdditionsModels.item(ItemCreepyWitherstormDoll.block, "creepy_witherstorm_doll");
         GctAdditionsModels.item(ItemGreedycraftModChanger.block, "greedycraft_mod_changer");
         GctAdditionsModels.item(RAINBOQUARTZ, "rainboquartz");
         GctAdditionsModels.item(ItemRNGRelinquisher.block, "rng_relinquisher");

@@ -29,6 +29,9 @@ public class CommonProxy {
         return null;
     }
 
+    public void openSpellplagueOrigins() {
+    }
+
     public void serverLoad(FMLServerStartingEvent event) {
         GctAdditionsLifecycle.serverLoad(event);
     }
