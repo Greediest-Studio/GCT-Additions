@@ -7,6 +7,7 @@ import com.shiver.gct_additions.client.GctAdditionsModels;
 import com.shiver.gct_additions.common.potions.PotionBluefire;
 import com.shiver.gct_additions.misc.GctAdditionsCreativeTab;
 import com.shiver.gct_additions.misc.registry.GctAdditionsFluidRegistry;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -116,6 +117,11 @@ public final class ArcanePlagueBlocks {
 
     public static boolean isConvertible(Block block) {
         return CONVERSIONS.containsKey(block);
+    }
+
+    /** The same immutable mapping used by the detonation and item conversion recipes. */
+    public static Map<Block, Block> getConversions() {
+        return Collections.unmodifiableMap(CONVERSIONS);
     }
 
     public static boolean isPlagued(Block block) {

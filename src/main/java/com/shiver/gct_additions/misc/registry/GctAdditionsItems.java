@@ -50,6 +50,7 @@ public final class GctAdditionsItems {
     public static final Item SHALLOITE = simple("shalloite");
     public static final Item WITHERIUM_DUST = simple("witherium_dust");
     public static final Item PLAGUED_SOUL = simple("plagued_soul");
+    public static final Item SPELLSCARRED_CRYSTAL = simple("spellscarred_crystal");
     public static final Item WARPED_EYE = simple("warped_eye");
     public static final Item MAW_TOOTH = simple("maw_tooth");
     public static final Item MAW_HORN = simple("maw_horn");
@@ -136,6 +137,7 @@ public final class GctAdditionsItems {
                 SHALLOITE,
                 WITHERIUM_DUST,
                 PLAGUED_SOUL,
+                SPELLSCARRED_CRYSTAL,
                 WARPED_EYE,
                 MAW_TOOTH,
                 MAW_HORN
@@ -147,6 +149,7 @@ public final class GctAdditionsItems {
         GctAdditionsModels.item(ESSENCE_OF_DARKERREALM, "essenceofdarkerrealm");
         GctAdditionsModels.item(WARPED_SOUL, "warped_soul");
         GctAdditionsModels.item(PLAGUED_SOUL, "plagued_soul");
+        GctAdditionsModels.item(SPELLSCARRED_CRYSTAL, "spellscarred_crystal");
         GctAdditionsModels.item(WARPED_EYE, "warped_eye");
         GctAdditionsModels.item(MAW_TOOTH, "maw_tooth");
         GctAdditionsModels.item(MAW_HORN, "maw_horn");
