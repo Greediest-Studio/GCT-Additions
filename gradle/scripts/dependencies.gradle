@@ -116,7 +116,7 @@ dependencies {
             new File(arcaneIntegrationMods, 'embers-1.27.0.jar'),
             new File(arcaneIntegrationMods, 'ThaumicAugmentation-1.12.2-2.1.14.jar'),
             new File(arcaneIntegrationMods, 'Thaumcraft-1.12.2-6.1.BETA26.jar'),
-            new File(arcaneIntegrationMods, 'TheOneProbe-CE-1.12-1.4.1.jar')))
+            new File(arcaneIntegrationMods, 'TheOneProbe-CE-1.12-1.4.2.jar')))
     compileOnly rfg.deobf('curse.maven:hwyla-253449:2568751')
 }
 

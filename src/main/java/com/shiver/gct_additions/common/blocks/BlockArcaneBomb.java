@@ -2,9 +2,7 @@ package com.shiver.gct_additions.common.blocks;
 
 import com.shiver.gct_additions.Tags;
 import com.shiver.gct_additions.common.tile.TileEntityArcaneBomb;
-import com.shiver.gct_additions.common.world.arcane.ArcaneDetonationData;
 import com.shiver.gct_additions.misc.GctAdditionsCreativeTab;
-import javax.annotation.Nullable;
 import net.minecraft.block.Block;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
@@ -17,9 +15,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
-import net.minecraft.world.WorldServer;
 import net.minecraft.world.IBlockAccess;
 
 public final class BlockArcaneBomb extends Block {
@@ -67,21 +63,30 @@ public final class BlockArcaneBomb extends Block {
     }
 
     @Override
+    public boolean canConnectRedstone(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+        return true;
+    }
+
+    @Override
+    public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+        updateRedstone(world, pos);
+    }
+
+    @Override
+    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block neighbor, BlockPos fromPos) {
+        updateRedstone(world, pos);
+    }
+
+    private void updateRedstone(World world, BlockPos pos) {
+        if (world.isRemote) return;
+        TileEntity tile = world.getTileEntity(pos);
+        if (tile instanceof TileEntityArcaneBomb) ((TileEntityArcaneBomb) tile).checkRedstonePower();
+    }
+
+    @Override
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player,
             EnumHand hand, EnumFacing side, float hitX, float hitY, float hitZ) {
-        if (world.isRemote) return true;
-        TileEntity tile = world.getTileEntity(pos);
-        if (state.getValue(ARMED) || !(tile instanceof TileEntityArcaneBomb)) return true;
-        TileEntityArcaneBomb bomb = (TileEntityArcaneBomb) tile;
-        if (bomb.isArmed()) return true;
-        if (!bomb.getEnergies().isBalanced()) {
-            bomb.getEnergies().clear();
-            bomb.energyChanged();
-            player.sendStatusMessage(new TextComponentTranslation("message.gct_additions.arcane_bomb.unbalanced"), true);
-        } else if (world instanceof WorldServer) {
-            ArcaneDetonationData.start((WorldServer) world, pos);
-            player.sendStatusMessage(new TextComponentTranslation("message.gct_additions.arcane_bomb.armed"), true);
-        }
-        return true;
+        // Let energy linkers and receiver items handle right-click without consuming or igniting anything.
+        return false;
     }
 }

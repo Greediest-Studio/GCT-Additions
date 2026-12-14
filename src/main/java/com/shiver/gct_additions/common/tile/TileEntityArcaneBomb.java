@@ -1,9 +1,11 @@
 package com.shiver.gct_additions.common.tile;
 
 import com.shinoow.abyssalcraft.api.energy.IEnergyCollector;
+import com.shiver.gct_additions.common.blocks.BlockArcaneBomb;
 import com.shiver.gct_additions.common.energy.ArcaneBombEnergyStorage;
 import com.shiver.gct_additions.common.energy.ArcaneBombEnergyStorage.Energy;
 import com.shiver.gct_additions.common.integration.arcanebomb.ArcaneBombImpetusHooks;
+import com.shiver.gct_additions.common.world.arcane.ArcaneDetonationData;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.block.state.IBlockState;
@@ -14,6 +16,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ITickable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.common.Optional;
 import vazkii.botania.api.mana.IManaReceiver;
 
@@ -24,6 +27,8 @@ import vazkii.botania.api.mana.IManaReceiver;
 public final class TileEntityArcaneBomb extends TileEntity implements ITickable, IManaReceiver, IEnergyCollector {
     private final ArcaneBombEnergyStorage energies = new ArcaneBombEnergyStorage();
     private boolean pendingEnergySync;
+    private boolean redstonePowered;
+    private boolean pendingRedstoneCheck = true;
     private long nextEnergySync;
     private long startTime = -1L;
     @Nullable private UUID eventId;
@@ -52,7 +57,30 @@ public final class TileEntityArcaneBomb extends TileEntity implements ITickable,
         pendingEnergySync = true;
     }
 
+    /** A continuous signal is one attempt, including after a save and chunk reload. */
+    public void checkRedstonePower() {
+        if (!(world instanceof WorldServer) || world.isRemote || isInvalid()) return;
+        pendingRedstoneCheck = false;
+        if (isArmed()) return;
+        IBlockState state = world.getBlockState(pos);
+        if (state.getBlock() != BlockArcaneBomb.block || state.getValue(BlockArcaneBomb.ARMED)) return;
+        boolean powered = world.isBlockPowered(pos);
+        if (redstonePowered == powered) return;
+        redstonePowered = powered;
+        markDirty();
+        if (!powered) return;
+        // Latch before invoking the event, whose block notifications may re-enter this method.
+        if (energies.isBalanced()) {
+            ArcaneDetonationData.start((WorldServer) world, pos);
+        } else {
+            energies.clear();
+            energyChanged();
+        }
+    }
+
     @Override public void update() {
+        if (world == null) return;
+        if (pendingRedstoneCheck && !world.isRemote) checkRedstonePower();
         ArcaneBombImpetusHooks.tick(this);
         if (world.isRemote || !pendingEnergySync || world.getTotalWorldTime() < nextEnergySync) return;
         pendingEnergySync = false;
@@ -63,6 +91,7 @@ public final class TileEntityArcaneBomb extends TileEntity implements ITickable,
 
     @Override public void onLoad() {
         super.onLoad();
+        pendingRedstoneCheck = true;
         ArcaneBombImpetusHooks.onLoad(this);
     }
 
@@ -98,6 +127,7 @@ public final class TileEntityArcaneBomb extends TileEntity implements ITickable,
     public NBTTagCompound writeToNBT(NBTTagCompound data) {
         super.writeToNBT(data);
         data.setLong("StartTime", startTime);
+        data.setBoolean("RedstonePowered", redstonePowered);
         if (eventId != null) data.setUniqueId("Event", eventId);
         NBTTagCompound energyData = new NBTTagCompound();
         for (Energy energy : Energy.values()) energyData.setDouble(energy.name(), energies.getStored(energy));
@@ -109,6 +139,8 @@ public final class TileEntityArcaneBomb extends TileEntity implements ITickable,
     public void readFromNBT(NBTTagCompound data) {
         super.readFromNBT(data);
         startTime = data.hasKey("StartTime") ? data.getLong("StartTime") : -1L;
+        redstonePowered = data.getBoolean("RedstonePowered");
+        pendingRedstoneCheck = true;
         eventId = data.hasUniqueId("Event") ? data.getUniqueId("Event") : null;
         NBTTagCompound energyData = data.getCompoundTag("ArcaneEnergies");
         for (Energy energy : Energy.values()) energies.setStored(energy, energyData.getDouble(energy.name()));
